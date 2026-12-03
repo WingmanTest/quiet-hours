@@ -177,7 +177,7 @@ export class Game {
     I({ id: 'plate', pos: () => [-1.4, 1.65, -20.1], r: 0.35, tap: () => { if (L() >= 7 && F().f_padlock_open && !F().f_grille_open) return this.puzzles.open('grille', { focus: { pos: [-0.5, 1.5, -20.1], yaw: 90, pitch: -6 } }); this.read(['OBSERVATION NINE', 'AUTHORISED STAFF ONLY'], false); this.bark('f_S1_13', 'S1-13'); } });
     I({ id: 'grille', pos: () => [-1.4, 1.1, -20.4], r: 0.45, when: () => L() >= 7 && F().f_padlock_open && !F().f_grille_open, usable: () => true, tap: () => this.puzzles.open('grille', { focus: { pos: [-0.5, 1.5, -20.1], yaw: 90, pitch: -6 } }) });
     I({ id: 'padlock', pos: () => [-1.38, 1.05, -19.4], r: 0.3, when: () => !F().f_padlock_open, usable: () => this.loop >= 7 && !!inv().itm_key_ring_obs, tap: () => this.tapPadlock() });
-    I({ id: 'bolt', pos: () => [-1.38, 0.9, -18.3], r: 0.3, when: () => !F().f_bolt_open, usable: () => this.loop >= 7 && !!this.l7 && this.l7.act >= 5, tap: () => this.tapBolt() });
+    I({ id: 'bolt', pos: () => { const p = this.world.anchors.bolt.position; return [p.x, p.y, p.z]; }, r: 0.3, when: () => !F().f_bolt_open, usable: () => this.loop >= 7 && !!this.l7 && this.l7.act >= 5, tap: () => this.tapBolt() });
     // L2 / L3 decks
     I({ id: 'deckAB', pos: () => [2.0, 0.95, -11.3], r: 0.45, when: () => L() === 2, tap: () => this.puzzles.open('deck', { which: 'AB', focus: { pos: [2.0, 1.5, -12.05], yaw: 0, pitch: -38 } }) });
     I({ id: 'rack', pos: () => [-3.0, 1.1, -7.25], r: 0.45, when: () => L() === 2 || L() === 3, tap: () => this.takeReel() });
@@ -480,7 +480,7 @@ export class Game {
     this.audio.setVacuum(this.figures.vacuum ? 1 : 0);
     if (this.inOverlay) this.puzzles.update(dt);
     const nearest = this.ai.nearest();
-    this.audio.setRing(this._ringLevel(nearest), (this.room === 'AUDC' || this.room === 'R9') ? 3 : 0);
+    this.audio.setRing(this._ringLevel(nearest), (this.room === 'AUDC' || this.room === 'R9') ? 3 : 0, this.entered ? this.corrT : -1);
     const u = this.eng.post.comp.uniforms;
     const dread = nearest && nearest.d < 8 ? (1 - nearest.d / 8) * (nearest.a.s || 0) : 0;
     u.uDread.value += (dread - u.uDread.value) * Math.min(1, dt * 2);
@@ -717,6 +717,8 @@ export class Game {
       tap(id) { const it = g.inter.find((x) => x.id === id); if (it) it.tap(); },
       takeRing() { g.setBoardRing(true); g.takeRing(); },
       fastForward(sec, dt = 1 / 30) { const n = Math.round(sec / dt); for (let i = 0; i < n; i++) g.update(dt); },
+      get ring() { const A = g.audio; return { env: A.ringCycle(g.entered ? g.corrT : -1), level: A.ringLevel, gate: A.tinGate ? A.tinGate.gain.value : 0, corrT: g.corrT, entered: g.entered, hold: !!(A._ringHoldUntil && A.ctx && A.ctx.currentTime < A._ringHoldUntil) }; },
+
       get vo() { return { cur: g.voCur && g.voCur.id, q: g.voQ.map((x) => x.id), active: g.audio.voActive(), entered: g.entered, corrT: g.corrT }; },
       release() { g.save.f['f_release_L' + g.loop] = true; g.checkRelease(); g.loopArmed = true; },
       l7(act) { if (g.loop !== 7) g.qaApi().setLoop(7); g.save.f.f_padlock_open = true; g.save.f.f_grille_open = true; g.world.setGrille(1); g.world.anchors.padlock.visible = false; g.l7 = { act: act || 1, t: 0, w9T: 0, away: false, turnT: 0 }; },

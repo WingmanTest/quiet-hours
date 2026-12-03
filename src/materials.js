@@ -22,6 +22,17 @@ float bh3(vec3 p){ return fract(sin(dot(p, vec3(12.9898,78.233,37.719)))*43758.5
 float bn3(vec3 p){ vec3 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f); return mix(mix(mix(bh3(i),bh3(i+vec3(1,0,0)),f.x),mix(bh3(i+vec3(0,1,0)),bh3(i+vec3(1,1,0)),f.x),f.y),mix(mix(bh3(i+vec3(0,0,1)),bh3(i+vec3(1,0,1)),f.x),mix(bh3(i+vec3(0,1,1)),bh3(i+vec3(1,1,1)),f.x),f.y),f.z); }
 float qhRingK(float r){ return r < uRings.x ? 0.0 : (r < uRings.y ? 0.75 : (r < uRings.z ? 1.5 : 99.0)); }
 float qhRingW(float r){ return r < uRings.x ? 1.0 : (r < uRings.y ? 0.85 : (r < uRings.z ? 0.6 * (1.0 - smoothstep(uRings.z - 3.0, uRings.z, r)) : 0.0)); }`;
+export function patchSafeRough(mat, minR = 0.08) {
+  if (!mat || mat.userData.safeRough) return; mat.userData.safeRough = true;
+  if (mat.roughness != null) mat.roughness = Math.max(mat.roughness, minR);
+  const prev = mat.onBeforeCompile;
+  mat.onBeforeCompile = (sh, r) => {
+    if (prev) prev(sh, r);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\n  roughnessFactor = max(roughnessFactor, ${minR.toFixed(3)});`);
+  };
+  const pk = mat.customProgramCacheKey ? mat.customProgramCacheKey.bind(mat) : () => '';
+  mat.customProgramCacheKey = () => pk() + '|sr' + minR;
+}
 export function patchBurn(mat, kind) { // kind: 0 wall/prop, 1 ceiling, 2 floor, 3 door/frame
   if (mat.userData.burnPatched) return; mat.userData.burnPatched = true;
   const prev = mat.onBeforeCompile;

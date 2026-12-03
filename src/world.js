@@ -125,8 +125,8 @@ export class World {
       if (d.id === 'D9') { this.anchors.d9_leaf_charred = this.assets.inst('hero_d9_leaf_charred', { cast: true }); piv.add(this.anchors.d9_leaf_charred); this.anchors.d9_leaf_charred.visible = false; }
       this.doors[d.id] = door; this.setDoor(d.id, 0, true);
     }
-    // D9 exterior slide-bolt (spine face) and FD mag-lock
-    this.anchors.bolt = this.put('door_slidebolt_r9', -1.385, 0.9, -18.3, 'E', { name: 'bolt' });
+    // D9 exterior slide-bolt: corridor face of the leaf, bridging the latch edge and the south jamb.
+    this._mountBolt();
     this.anchors.maglock = this.put('maglock_exit', 0.42, 2.18, -33.99, 'S');
   }
   setDoor(id, deg, snap = false) { const d = this.doors[id]; if (!d) return; d.target = deg; if (snap) { d.angle = deg; this._poseDoor(d); } }
@@ -135,6 +135,31 @@ export class World {
     d.piv.rotation.y = leafYaw(dx, dz); d.piv.updateMatrixWorld(true);
     const len = d.width * 0.96; d.seg.ax = d.def.hinge[0] + dx * 0.02; d.seg.az = d.def.hinge[1] + dz * 0.02; d.seg.bx = d.def.hinge[0] + dx * len; d.seg.bz = d.def.hinge[1] + dz * len;
     d.dir = [dx, dz];
+  }
+  // Slide-bolt GLB is authored with the barrel along +X (keep at +X, slider travels on X) and the back face at local z=0
+  // (protrusion +Z). D9 sits in the west wall, hinge at z=-19, latch edge at ~z=-18.12, corridor face at local -Z of the leaf
+  // (world +X). A Y-only "face E" rotation points the keep toward the hinge; we use face W + a Z-flip so the keep sits on
+  // the south jamb and the body stays flush on the corridor face of the leaf, just below the lever.
+  _mountBolt() {
+    const d = this.doors.D9; if (!d) return;
+    d.piv.updateMatrixWorld(true);
+    // door_leaf_r9 panel is 0.88 m along local +X and 76 mm thick (local z ∈ [-0.038, +0.038]). Closed: local -Z is the
+    // corridor (east) face, local +X runs toward the south latch. Ignore the lever, which sticks out past the panel.
+    const thick = 0.038, leafLen = 0.88;
+    const faceX = d.def.hinge[0] + thick;     // -1.6 + 0.038 = -1.562
+    const latchZ = d.def.hinge[1] + leafLen;  // -19.0 + 0.88 = -18.12
+    const y = 0.78;                           // below the lever (lever is at y=1.0)
+    const keepLocalX = 0.12, keepOntoJamb = 0.06;
+    const z0 = latchZ + keepOntoJamb - keepLocalX;
+    const o = this.assets.inst('door_slidebolt_r9');
+    o.position.set(faceX, y, z0);
+    o.rotation.order = 'YXZ';
+    o.rotation.set(0, -Math.PI / 2, 0);
+    o.scale.set(1, 1, -1);
+    this.root.add(o);
+    o.updateMatrixWorld(true);
+    this.anchors.bolt = o; o.name = 'bolt';
+    o.traverse((m) => { m.userData.dynamic = true; if (m.isMesh) { m.material = m.material.clone(); m.material.side = THREE.DoubleSide; m.castShadow = true; } }); // scale.z = -1 flips winding; DoubleSide keeps the latch visible
   }
   // ---------------------------------------------------------------- fixtures (troffers + cages)
   _fixtures() {

@@ -1,22 +1,34 @@
-// Post chain (Lumen lab v2): HalfFloat MSAA scene RT -> half-res bright-pass + separable blur (bloom) -> quarter-res
+// Post chain (Lumen lab v2): scene RT -> half-res bright-pass + separable blur (bloom) -> quarter-res
 // double-blurred halation (#c8553a) -> composite: NeutralToneMapping (three's own chunk), grade, zero-green guard,
 // black floor, vignette, lens falloff, CA, luma-only grain, dither; plus engine fades (catch blackout, iris for replay).
+// iOS Safari Metal/WebGL: HalfFloatType linear filtering of Inf/NaN HDR samples blooms into RGB firefly speckles
+// around bright troffers. Scene stays HalfFloat on desktop; bloom/halation are always UnsignedByte after a clamped,
+// NaN-sanitized extract. iOS also uses an UnsignedByte scene target (no MSAA) so no half-float filtering at all.
 import * as THREE from 'three';
 const FSV = `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`;
+const SANE = `vec3 sane(vec3 c){ c = clamp(c, 0.0, 4.0); if (!(c.r == c.r)) c.r = 0.0; if (!(c.g == c.g)) c.g = 0.0; if (!(c.b == c.b)) c.b = 0.0; return c; }`;
+const isIOS = () => /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
 export class Post {
   constructor(renderer, tier, bw, bh) {
     this.r = renderer; this.T = tier; const BL = tier.bloom;
-    this.rt = new THREE.WebGLRenderTarget(bw, bh, { samples: tier.msaa, depthBuffer: true, stencilBuffer: false, type: THREE.HalfFloatType });
+    this.ios = isIOS();
+    const sceneType = this.ios ? THREE.UnsignedByteType : THREE.HalfFloatType;
+    const sceneSamples = this.ios ? 0 : tier.msaa;
+    const bloomType = THREE.UnsignedByteType; // clamped extract; never half-float-filter HDR fireflies
+    this.rt = new THREE.WebGLRenderTarget(bw, bh, { samples: sceneSamples, depthBuffer: true, stencilBuffer: false, type: sceneType });
     this.rt.texture.minFilter = this.rt.texture.magFilter = THREE.LinearFilter;
     this.qw = Math.max(1, Math.round(bw * BL.res)); this.qh = Math.max(1, Math.round(bh * BL.res));
-    this.bA = new THREE.WebGLRenderTarget(this.qw, this.qh, { type: THREE.HalfFloatType, depthBuffer: false }); this.bB = this.bA.clone();
+    this.bA = new THREE.WebGLRenderTarget(this.qw, this.qh, { type: bloomType, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }); this.bB = this.bA.clone();
     this.hw = Math.max(1, Math.round(bw * (BL.halationRes || 0.25))); this.hh = Math.max(1, Math.round(bh * (BL.halationRes || 0.25)));
-    this.hA = BL.halation ? new THREE.WebGLRenderTarget(this.hw, this.hh, { type: THREE.HalfFloatType, depthBuffer: false }) : null; this.hB = this.hA ? this.hA.clone() : null;
+    this.hA = BL.halation ? new THREE.WebGLRenderTarget(this.hw, this.hh, { type: bloomType, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }) : null; this.hB = this.hA ? this.hA.clone() : null;
     this.bright = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { tScene: { value: this.rt.texture }, uTh: { value: 1 }, uExp: { value: 1 } }, vertexShader: FSV,
-      fragmentShader: `uniform sampler2D tScene; uniform float uTh; uniform float uExp; varying vec2 vUv; void main(){ vec3 c = texture2D(tScene, vUv).rgb * uExp; float m = max(c.r, max(c.g, c.b)); gl_FragColor = vec4(c * smoothstep(uTh, uTh * 1.8, m), 1.0); }` });
+      fragmentShader: `uniform sampler2D tScene; uniform float uTh; uniform float uExp; varying vec2 vUv; ${SANE}
+        void main(){ vec3 c = sane(texture2D(tScene, vUv).rgb * uExp); float m = max(c.r, max(c.g, c.b)); gl_FragColor = vec4(sane(c * smoothstep(uTh, uTh * 1.8, m)), 1.0); }` });
     this.blur = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { tSrc: { value: null }, uDir: { value: new THREE.Vector2() } }, vertexShader: FSV,
-      fragmentShader: `uniform sampler2D tSrc; uniform vec2 uDir; varying vec2 vUv; void main(){ vec3 c = texture2D(tSrc, vUv).rgb * 0.227;
-        c += (texture2D(tSrc, vUv + uDir*1.385).rgb + texture2D(tSrc, vUv - uDir*1.385).rgb) * 0.316; c += (texture2D(tSrc, vUv + uDir*3.231).rgb + texture2D(tSrc, vUv - uDir*3.231).rgb) * 0.070; gl_FragColor = vec4(c, 1.0); }` });
+      fragmentShader: `uniform sampler2D tSrc; uniform vec2 uDir; varying vec2 vUv; ${SANE}
+        void main(){ vec3 c = sane(texture2D(tSrc, vUv).rgb) * 0.227;
+        c += (sane(texture2D(tSrc, vUv + uDir*1.385).rgb) + sane(texture2D(tSrc, vUv - uDir*1.385).rgb)) * 0.316; c += (sane(texture2D(tSrc, vUv + uDir*3.231).rgb) + sane(texture2D(tSrc, vUv - uDir*3.231).rgb)) * 0.070; gl_FragColor = vec4(sane(c), 1.0); }` });
     const TMCH = THREE.ShaderChunk.tonemapping_pars_fragment.replace('uniform float toneMappingExposure;', 'const float toneMappingExposure = 1.0;');
     const G = tier.grade;
     this.comp = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false,
@@ -28,15 +40,16 @@ export class Post {
       vertexShader: FSV,
       fragmentShader: `precision highp float; uniform sampler2D tScene; uniform sampler2D tBloom; uniform vec2 uRes; uniform float uTime, uExposure, uBloom, uSat, uContrast, uFloor, uGrain, uVig, uCA; uniform vec3 uShadowTint; uniform sampler2D tHalo; uniform float uPivot, uHalo, uKnee, uBloomMul, uContrastMul, uShadowCool, uWarmKeep, uLensVig, uGrainSize, uFade, uIris, uDread, uMono; uniform vec3 uHaloTint; uniform vec2 uIrisC; varying vec2 vUv;
         ${TMCH}
+        ${SANE}
         float h21(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
         void main(){
           vec2 cc = vUv - 0.5; float r2 = dot(cc*vec2(1.0,0.56), cc*vec2(1.0,0.56));
           vec2 ca = cc * (uCA + uDread * 0.002) * (0.5 + 4.0*r2);
-          vec3 c = vec3(texture2D(tScene, vUv + ca).r, texture2D(tScene, vUv).g, texture2D(tScene, vUv - ca).b);
-          vec3 bl = max(texture2D(tBloom, vUv).rgb - uKnee, 0.0);
+          vec3 c = sane(vec3(texture2D(tScene, vUv + ca).r, texture2D(tScene, vUv).g, texture2D(tScene, vUv - ca).b));
+          vec3 bl = max(sane(texture2D(tBloom, vUv).rgb) - uKnee, 0.0);
           c = c * uExposure + bl * uBloom * uBloomMul;
-          if (uHalo > 0.0) { vec3 hl = max(texture2D(tHalo, vUv).rgb - uKnee * 0.5, 0.0); c += dot(hl, vec3(0.3333)) * uHaloTint * uHalo * 4.0; }
-          c = NeutralToneMapping(c);
+          if (uHalo > 0.0) { vec3 hl = max(sane(texture2D(tHalo, vUv).rgb) - uKnee * 0.5, 0.0); c += dot(hl, vec3(0.3333)) * uHaloTint * uHalo * 4.0; }
+          c = NeutralToneMapping(sane(c));
           float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
           c = mix(vec3(l), c, uSat * (1.0 - uMono));
           float sh = 1.0 - smoothstep(0.0, 0.16, l);

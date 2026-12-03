@@ -41,7 +41,7 @@ export class Engine {
     const archMats = { wainscot: pick('qh_wall_tile_wainscot', 'qh_wall_paint'), paint: pick('qh_wall_paint'), floor: pick('qh_vct_floor'), quarry: pick('qh_quarry_tile', 'qh_vct_floor'),
       ceil: pick('qh_ceiling_tile'), plaster: pick('qh_ceiling_plaster', 'qh_ceiling_tile'), booth: pick('qh_booth_perforated', 'qh_wall_paint'), foam: pick('qh_foam_eggcrate_sooted', 'qh_foam_eggcrate') };
     for (const [k, m] of Object.entries(archMats)) { patchBurn(m, k === 'floor' || k === 'quarry' ? 2 : (k === 'ceil' || k === 'plaster') ? 1 : 0); }
-    for (const k of ['floor', 'quarry']) patchFloor(archMats[k], this.planar, this.T.floorReflection.puddleRoughMul);
+    for (const k of ['floor', 'quarry']) { patchFloor(archMats[k], this.planar, this.T.floorReflection.puddleRoughMul); archMats[k].color.multiplyScalar(0.76); } // ~24% darker: blend with the wainscot, keep grain
     for (const m of Object.values(archMats)) for (const t of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap']) if (m[t]) { m[t].wrapS = m[t].wrapT = THREE.RepeatWrapping; }
     this.archMats = archMats;
     this.world = new World({ scene: this.scene, grid: this.grid, assets: A, layout: this.layout, archMats }); this.world.build();
@@ -51,7 +51,7 @@ export class Engine {
     if (this.planar) this._floorMirror();
   }
   _floorMirror() {
-    const FR = this.T.floorReflection; this.fRT = new THREE.WebGLRenderTarget(Math.round(this.bw * FR.res), Math.round(this.bh * FR.res), { type: THREE.HalfFloatType, samples: 0, depthBuffer: true });
+    const FR = this.T.floorReflection; this.fRT = new THREE.WebGLRenderTarget(Math.round(this.bw * FR.res), Math.round(this.bh * FR.res), { type: (this.post && this.post.ios) ? THREE.UnsignedByteType : THREE.HalfFloatType, samples: 0, depthBuffer: true });
     this.fRT.texture.minFilter = this.fRT.texture.magFilter = THREE.LinearFilter; this.fCam = new THREE.PerspectiveCamera();
     FLOOR.tFloorRef.value = this.fRT.texture; FLOOR.uFRI.value = FR.strength; FLOOR.uFRTexel.value.set(1 / this.fRT.width, 1 / this.fRT.height);
     this._fm = { cp: new THREE.Vector3(), d: new THREE.Vector3(), up: new THREE.Vector3(), q: new THREE.Quaternion(), bias: new THREE.Matrix4().set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1) };

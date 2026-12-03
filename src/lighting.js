@@ -218,7 +218,7 @@ export class Lighting {
     const FC = COL(PS.fluor.color); let fi = [0, 0, 0, 0];
     for (const f of this.world.fixtures) {
       const lv = this.fixtureLevel(f, t); if (f.fixIndex >= 0) fi[f.fixIndex] = lv;
-      if (f.tubeMats) for (const m of f.tubeMats) { m.emissive.copy(FC); m.emissiveIntensity = (0.02 + lv * 4.0 * this.T.practicals.tubeEmissiveMul) * (/lens/.test(m.name) ? 0.12 : 1); }
+      if (f.tubeMats) for (const m of f.tubeMats) { m.emissive.copy(FC); m.emissiveIntensity = Math.min(2.2, (0.02 + lv * 2.2 * this.T.practicals.tubeEmissiveMul) * (/lens/.test(m.name) ? 0.12 : 1)); }
     }
     FLOOR.uFixI.value.set(...fi);
     for (const { sp, f } of this.glows) { const lv = this.fixtureLevel(f, t); const allowed = this._allowed(f, ctx); const gI = f.kind === 'cage' ? 0.08 * (allowed ? 1 : 0.0) : lv * PS.fluor.glow * this.T.practicals.glowMul; sp.material.color.copy(f.kind === 'cage' ? COL(CAGE_COL) : FC).multiplyScalar(gI); sp.visible = gI > 0.001; }

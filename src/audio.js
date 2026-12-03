@@ -116,14 +116,37 @@ export class Audio {
     } else if (v <= 0.5 && was > 0.5) {
       for (const g of this.gates) { g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(1, t + 0.4); }
       this.vacGain.gain.cancelScheduledValues(t); this.vacGain.gain.setValueAtTime(this.vacGain.gain.value, t); this.vacGain.gain.linearRampToValueAtTime(0, t + 2.0);
-      const ring = this.ringLevel ?? 1; this.tinGate.gain.cancelScheduledValues(t); this.tinGate.gain.setValueAtTime(0, t + 1.2);
-      const N = 16; const curve = new Float32Array(N); for (let i = 0; i < N; i++) curve[i] = ring * (0.5 - 0.5 * Math.cos(Math.PI * i / (N - 1))); this.tinGate.gain.setValueCurveAtTime(curve, t + 1.2 + 0.001, 1.6); this._ringCurveEnd = t + 1.2 + 1.6 + 0.02;
+      const peak = Math.max(0.2, (this.ringLevel ?? 0.35) * Math.max(this.ringCycleEnv || 0, 0.7));
+      this.tinGate.gain.cancelScheduledValues(t); this.tinGate.gain.setValueAtTime(0, t + 1.2);
+      const N = 16; const curve = new Float32Array(N); for (let i = 0; i < N; i++) curve[i] = peak * (0.5 - 0.5 * Math.cos(Math.PI * i / (N - 1))); this.tinGate.gain.setValueCurveAtTime(curve, t + 1.2 + 0.001, 1.6); this._ringCurveEnd = t + 1.2 + 1.6 + 0.02;
       const hh = this.heart; this.heart = null; if (hh) setTimeout(() => hh.stop(0.2), 2100);
     }
   }
-  setRing(level, boothDb = 0) { this.ringLevel = level; if (!this.ctx || this.vacuum > 0.5 || this.ctx.currentTime < (this._ringCurveEnd || 0)) return; this.tinGate.gain.setTargetAtTime(level, this.ctx.currentTime, 0.4); this.tinBoost.gain.setTargetAtTime(dB(boothDb), this.ctx.currentTime, 0.3); }
-  catchFx() { // t=0: shush, tinnitus +6 dB 1.2 s, master LP 1.8 kHz
+  // Intermittent tinnitus: ~180 s cycle, quiet most of the time, then a soft 7 s fade-in, ~18 s linger, 9 s fade-out.
+  // corrT < 0 keeps it off (vestibule / not yet entered). First swell starts 12 s after entering the wing.
+  ringCycle(corrT) {
+    if (corrT == null || corrT < 0) return 0;
+    const PERIOD = 180, IN = 7, HOLD = 18, OUT = 9, DELAY = 12;
+    const t = corrT - DELAY; if (t < 0) return 0;
+    const p = t - Math.floor(t / PERIOD) * PERIOD;
+    const sm = (u) => { const x = Math.max(0, Math.min(1, u)); return x * x * (3 - 2 * x); };
+    if (p < IN) return sm(p / IN);
+    if (p < IN + HOLD) return 1;
+    if (p < IN + HOLD + OUT) return 1 - sm((p - IN - HOLD) / OUT);
+    return 0;
+  }
+  setRing(level, boothDb = 0, corrT = null) {
+    this.ringLevel = level; this.ringCycleEnv = this.ringCycle(corrT);
+    if (!this.ctx || this.vacuum > 0.5 || this.ctx.currentTime < (this._ringCurveEnd || 0)) return;
+    if (this._ringHoldUntil && this.ctx.currentTime < this._ringHoldUntil) { this.tinBoost.gain.setTargetAtTime(dB(boothDb), this.ctx.currentTime, 0.3); return; }
+    this.tinGate.gain.setTargetAtTime(level * this.ringCycleEnv, this.ctx.currentTime, 0.4);
+    this.tinBoost.gain.setTargetAtTime(dB(boothDb), this.ctx.currentTime, 0.3);
+  }
+  catchFx() { // t=0: shush, tinnitus +6 dB 1.2 s, master LP 1.8 kHz (forces the bed open even if the cycle is in its quiet stretch)
     if (!this.ctx) return; const t = this.ctx.currentTime; this.play('catch_blackout_shush', { bus: 'sfx_3d' });
+    const open = Math.max(0.35, this.ringLevel || 0.35);
+    this.tinGate.gain.cancelScheduledValues(t); this.tinGate.gain.setValueAtTime(open, t); this.tinGate.gain.setValueAtTime(open, t + 1.2); this.tinGate.gain.linearRampToValueAtTime(open, t + 1.6);
+    this._ringHoldUntil = t + 1.8; this._catchRing = open;
     this.tinBoost.gain.cancelScheduledValues(t); this.tinBoost.gain.setValueAtTime(dB(6), t); this.tinBoost.gain.setValueAtTime(dB(6), t + 1.2); this.tinBoost.gain.linearRampToValueAtTime(1, t + 1.6);
     this.masterLP.frequency.cancelScheduledValues(t); this.masterLP.frequency.setValueAtTime(1800, t); this.masterLP.frequency.setValueAtTime(1800, t + 2.4); this.masterLP.frequency.exponentialRampToValueAtTime(20000, t + 5.4);
     for (const h of [...this.voices]) if (h.tapeVoice) h.setRate(0.0001, 0.03);
