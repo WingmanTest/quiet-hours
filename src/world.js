@@ -7,6 +7,13 @@ import { LOOPS, CRACK } from './config.js';
 import { patchBurn } from './materials.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
+const FRAME_SQUEEZE_X = 0.994, FRAME_SQUEEZE_Y = 0.998;
+// inner half-width of the jamb faces, and depth of the stop's back face behind the frame origin (from the GLBs' cross-sections)
+const FRAME_INFO = { arch_door_frame_1p0: { half: 0.5, back: 0.11 }, arch_door_frame_0p9: { half: 0.45, back: 0.11 }, arch_door_frame_ext_1p0: { half: 0.5, back: 0.165 },
+  hero_door_frame_scorched: { half: 0.5, back: 0.11 }, hero_d9_frame_charred: { half: 0.45, back: 0.11 }, arch_exit_wall_fd: { half: 0.55, back: 0.068 } };
+// leaf panel width (local +X) and half thickness per GLB
+const LEAF = { door_leaf_1p0_wired: { w: 0.96, t: 0.031 }, door_leaf_1p0_frosted: { w: 0.96, t: 0.031 }, door_leaf_1p0_peeling: { w: 0.96, t: 0.023 }, door_leaf_1p0_gasketed: { w: 0.96, t: 0.023 },
+  door_leaf_1p0_blank: { w: 0.96, t: 0.023 }, door_leaf_ext_pushbar: { w: 0.96, t: 0.027 }, door_leaf_r9: { w: 0.88, t: 0.038 }, door_leaf_fd: { w: 1.06, t: 0.036 }, door_leaf_burnt: { w: 0.88, t: 0.023 } };
 const D2R = Math.PI / 180;
 const FACE = { S: 0, E: Math.PI / 2, N: Math.PI, W: -Math.PI / 2 };
 export const SEAM = new THREE.Vector3(-6.3, 0.34, 42.3); // CELLA -> VEST
@@ -96,8 +103,7 @@ export class World {
   // ---------------------------------------------------------------- seam cell prefab (VEST and Seam Cell A are the same object set)
   _seamCell(o, name) {
     const g = new THREE.Group(); g.name = 'seam_' + name; g.position.copy(o); this.root.add(g);
-    this.put('arch_door_frame_ext_1p0', 0, 0, 2.6, 'N', { parent: g });
-    this.put('arch_door_frame_ext_1p0', 0, 0, 0.2, 'S', { parent: g });
+    (this.seamFrames || (this.seamFrames = [])).push(this._seatFrame(this.put('arch_door_frame_ext_1p0', 0, 0, 2.6, 'N', { parent: g })), this._seatFrame(this.put('arch_door_frame_ext_1p0', 0, 0, 0.2, 'S', { parent: g })));
     const lamp = this.put('lamp_caged', 0, 2.6, 1.4, 'S', { parent: g, rx: Math.PI / 2 });
     this.put('sign_exit_1988', 0, 2.22, 2.57, 'N', { parent: g });
     this.put('radiator_cast', 1.24, 0, 1.5, 'W', { parent: g });
@@ -105,35 +111,62 @@ export class World {
   }
   // ---------------------------------------------------------------- doors
   _doors() {
+    this.anchors.fdwall = this.put('arch_exit_wall_fd', 0, 0, -34.0, 'S'); // before the leaves so FD can be fitted to its jamb/stop
     const frames = { LIN: ['arch_door_frame_1p0', 1.4, -4.4, 'W'], NS: ['arch_door_frame_1p0', -1.4, -8.6, 'E'], AUD: ['arch_door_frame_1p0', 1.4, -12.6, 'W'],
       UT: ['arch_door_frame_1p0', 1.4, -21.5, 'W'], D9: ['arch_door_frame_0p9', -1.4, -18.55, 'E'], TR9: ['arch_door_frame_0p9', -4.3, -21.4, 'S'] };
-    for (const [id, [glb, x, z, f]] of Object.entries(frames)) { const fr = this.put(glb, x, 0, z, f); this.anchors['frame_' + id] = fr; }
-    this.anchors.frame_D9_scorched = this.put('hero_door_frame_scorched', -1.4, 0, -18.55, 'E', { loops: [5, 6] });
-    this.anchors.frame_D9_charred = this.put('hero_d9_frame_charred', -1.4, 0, -18.55, 'E', { loops: [7, 8] });
+    for (const [id, [glb, x, z, f]] of Object.entries(frames)) { const fr = this.put(glb, x, 0, z, f); this.anchors['frame_' + id] = fr; this._seatFrame(fr); }
+    this.anchors.frame_D9_scorched = this.put('hero_door_frame_scorched', -1.4, 0, -18.55, 'E', { loops: [5, 6] }); this._seatFrame(this.anchors.frame_D9_scorched);
+    this.anchors.frame_D9_charred = this.put('hero_d9_frame_charred', -1.4, 0, -18.55, 'E', { loops: [7, 8] }); this._seatFrame(this.anchors.frame_D9_charred);
     this.byLoop.push({ obj: this.anchors.frame_D9, loops: [1, 2, 3, 4] });
     for (const d of this.L.doors) {
       const y = this.grid.floorAt((d.cut[0] + d.cut[2]) / 2, (d.cut[1] + d.cut[3]) / 2);
       const piv = new THREE.Group(); piv.position.set(d.hinge[0], y, d.hinge[1]); this.root.add(piv);
       const glb = DOOR_GLB[d.id]; const leaf = this.assets.inst(glb, { cast: true }); piv.add(leaf); leaf.traverse((m) => { if (m.isMesh) m.userData.dynamic = true; });
       const door = { id: d.id, def: d, piv, leaf, y, angle: 0, target: 0, speed: 110, width: d.width, kind: d.kind, unlock: d.unlock, latched: false, locked: false, hold: 0 };
+      this._fitDoor(door);
       door.seg = this.grid.addSeg({ ax: 0, az: 0, bx: 0, bz: 0, h0: y, h1: y + 2.1, occlude: true, thick: 0.04, id: 'door_' + d.id, door: d.id });
       if (d.id === 'S0' || d.id === 'V1' || d.id === 'SD' || d.id === 'V1A') { // closer arm + seam back-card behind the pane
         this.put('door_closer_arm', 0.05, 2.15, 0, 'S', { parent: piv });
         const bc = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.62), new THREE.MeshBasicMaterial({ color: new THREE.Color('#121218') }));
         bc.position.set(0.5, 1.55, -0.1); bc.rotation.y = Math.PI; piv.add(bc);
       }
-      if (d.id === 'D9') { this.anchors.d9_leaf_charred = this.assets.inst('hero_d9_leaf_charred', { cast: true }); piv.add(this.anchors.d9_leaf_charred); this.anchors.d9_leaf_charred.visible = false; }
+      if (d.id === 'D9') { this.anchors.d9_leaf_charred = this.assets.inst('hero_d9_leaf_charred', { cast: true }); this.anchors.d9_leaf_charred.scale.x = leaf.scale.x; piv.add(this.anchors.d9_leaf_charred); this.anchors.d9_leaf_charred.visible = false; }
       this.doors[d.id] = door; this.setDoor(d.id, 0, true);
     }
     // D9 exterior slide-bolt: corridor face of the leaf, bridging the latch edge and the south jamb.
     this._mountBolt();
     this.anchors.maglock = this.put('maglock_exit', 0.42, 2.18, -33.99, 'S');
   }
+
+  // ---------------------------------------------------------------- door / frame fit
+  // The arch generator cuts every doorway to the jamb planes (cut edges) and the steel frame's inner jamb faces sit on exactly the same
+  // planes (reveal face == jamb face == z-fight; the cove end-cap did too). Seat each hallway frame 3 mm inside the opening (x) and
+  // 4 mm under the head (y): the wall reveal is then permanently hidden behind the steel and nothing is coplanar.
+  _seatFrame(fr) { fr.scale.set(FRAME_SQUEEZE_X, FRAME_SQUEEZE_Y, 1); fr.updateMatrixWorld(true); return fr; }
+  // Leaf: fitted between the jamb faces (1.5 mm each side) and in depth so its corridor face sits 2 mm behind the stop's back face
+  // (every door in this wing swings toward the back of its frame). The layout hinge is moved to the new pivot so collision, prompts
+  // and the slide-bolt follow the visible leaf.
+  _fitDoor(door) {
+    const d = door.def, glb = DOOR_GLB[d.id], lf = LEAF[glb]; if (!lf) return;
+    const cands = [...(this.seamFrames || []), this.anchors['frame_' + d.id], d.id === 'FD' ? this.anchors.fdwall : null].filter(Boolean);
+    const cc = [(d.cut[0] + d.cut[2]) / 2, (d.cut[1] + d.cut[3]) / 2]; const wp = new THREE.Vector3(); let best = null, bd = 0.5;
+    for (const fr of cands) { fr.getWorldPosition(wp); const dist = Math.hypot(wp.x - cc[0], wp.z - cc[1]); if (dist < bd && FRAME_INFO[fr.userData.assetId]) { bd = dist; best = fr; } }
+    if (!best) return;
+    const info = FRAME_INFO[best.userData.assetId]; best.getWorldPosition(wp);
+    const zd = new THREE.Vector3(0, 0, 1).applyQuaternion(best.getWorldQuaternion(new THREE.Quaternion()));
+    const b = [-zd.x, -zd.z], cd = d.closed_dir, sw = d.swing_dir;
+    if (b[0] * sw[0] + b[1] * sw[1] < 0.5 || Math.abs(b[0] * cd[0] + b[1] * cd[1]) > 0.1) return; // only doors that swing to the back of their frame
+    const half = info.half * best.scale.x;
+    const hc = (d.hinge[0] - wp.x) * cd[0] + (d.hinge[1] - wp.z) * cd[1]; if (Math.abs(hc + info.half) > 0.08) return; // hinge must be on the frame's jamb
+    const pb = wp.x * b[0] + wp.z * b[1] + info.back + 0.002 + lf.t, pc = wp.x * cd[0] + wp.z * cd[1] - half + 0.0015;
+    const px = b[0] * pb + cd[0] * pc, pz = b[1] * pb + cd[1] * pc, W = 2 * half + 0.0005; // latch edge runs 2 mm into the (hidden) jamb steel: zero slit; hinge side keeps 1.5 mm to swing free
+    door.piv.position.set(px, door.y, pz); door.leaf.scale.x = W / lf.w; d.hinge = [px, pz]; door.leafW = W; door.width = W;
+  }
   setDoor(id, deg, snap = false) { const d = this.doors[id]; if (!d) return; d.target = deg; if (snap) { d.angle = deg; this._poseDoor(d); } }
   _poseDoor(d) {
     const c = d.def.closed_dir, s = d.def.swing_dir, a = d.angle * D2R; const dx = c[0] * Math.cos(a) + s[0] * Math.sin(a), dz = c[1] * Math.cos(a) + s[1] * Math.sin(a);
     d.piv.rotation.y = leafYaw(dx, dz); d.piv.updateMatrixWorld(true);
-    const len = d.width * 0.96; d.seg.ax = d.def.hinge[0] + dx * 0.02; d.seg.az = d.def.hinge[1] + dz * 0.02; d.seg.bx = d.def.hinge[0] + dx * len; d.seg.bz = d.def.hinge[1] + dz * len;
+    const len = d.leafW || d.width * 0.96; d.seg.ax = d.def.hinge[0] + dx * 0.02; d.seg.az = d.def.hinge[1] + dz * 0.02; d.seg.bx = d.def.hinge[0] + dx * len; d.seg.bz = d.def.hinge[1] + dz * len;
     d.dir = [dx, dz];
   }
   // Slide-bolt GLB is authored with the barrel along +X (keep at +X, slider travels on X) and the back face at local z=0
@@ -145,11 +178,11 @@ export class World {
     d.piv.updateMatrixWorld(true);
     // door_leaf_r9 panel is 0.88 m along local +X and 76 mm thick (local z ∈ [-0.038, +0.038]). Closed: local -Z is the
     // corridor (east) face, local +X runs toward the south latch. Ignore the lever, which sticks out past the panel.
-    const thick = 0.038, leafLen = 0.88;
+    const thick = 0.038, leafLen = d.leafW || 0.88;
     const faceX = d.def.hinge[0] + thick;     // -1.6 + 0.038 = -1.562
     const latchZ = d.def.hinge[1] + leafLen;  // -19.0 + 0.88 = -18.12
     const y = 0.78;                           // below the lever (lever is at y=1.0)
-    const keepLocalX = 0.12, keepOntoJamb = 0.06;
+    const keepLocalX = 0.12, keepOntoJamb = 0.035;
     const z0 = latchZ + keepOntoJamb - keepLocalX;
     const o = this.assets.inst('door_slidebolt_r9');
     o.position.set(faceX, y, z0);
@@ -280,7 +313,6 @@ export class World {
     this.put('box_archive_crushed', -5.9, 0, -24.6, 'S'); this.put('burnt_debris_pile', -4.8, 0, -23.8, 1.2); this.put('reel_tape_hero_melted', -4.2, 0.02, -24.9, 0.3);
   }
   _east() {
-    this.anchors.fdwall = this.put('arch_exit_wall_fd', 0, 0, -34.0, 'S');
     this.exitMats = []; this.anchors.fdwall.traverse((m) => { if (m.isMesh && m.material && /exit/i.test(m.material.name)) { m.material = m.material.clone(); m.material.userData.base = m.material.emissiveIntensity || 1; this.exitMats.push(m.material); } });
     for (const z of [-38.9, -37.95, -37.2]) this.put('arch_mesh_guard_1m', 7.7, 0, z, 'W');
     this.put('arch_stair_flight_down', 8.8, 0, -34.7, 'S');

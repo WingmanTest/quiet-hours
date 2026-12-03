@@ -8,7 +8,7 @@ export const DEV = Q.get('dev') === '1';
 export const PLAYER = {
   eye: 1.57, eyeCrouch: 0.95, eyePeek: 1.20, radius: 0.35, radiusCrouch: 0.30, squeeze: 0.22,
   walk: 1.25, crouch: 0.55, hurry: 2.6, micCap: 0.60, stillness: 0.15, creepMax: 0.60, stride: 0.64,
-  accel: 3.0, decel: 4.0, strafeMul: 0.70, vfov: 72, near: 0.05, far: 70,
+  accel: 3.0, decel: 4.0, strafeMul: 0.70, vfov: 72, near: 0.1, far: 70,
 };
 
 // §5.3 qh_input.json

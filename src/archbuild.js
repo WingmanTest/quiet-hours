@@ -28,7 +28,13 @@ export function buildArch(grid, materials) {
   };
   // Institutional rubber cove base (~0.11 m tall, 0.025 m deep) + a dark contact-AO skirt on the floor.
   // Called once per wall run that meets the floor; already broken at door openings because wall runs are.
+  const doorAt = (axis, plane, a, dir) => { // is the cell just beyond a run end (inside the wall mass) a door-opening cell?
+    const px = axis === 'x' ? plane - dir * 0.06 : a, pz = axis === 'x' ? a : plane - dir * 0.06; const k = grid.at(px, pz); return k >= 0 && grid.type[k] === T_DOOR;
+  };
   const addBase = (axis, plane, a0, a1, y0, dir) => {
+    const CASING = 0.052; // steel casing width (0.05) + 2 mm
+    if (doorAt(axis, plane, a0 - 0.03, dir)) a0 += CASING;
+    if (doorAt(axis, plane, a1 + 0.03, dir)) a1 -= CASING;
     if (a1 - a0 < 0.04) return;
     const H = 0.11, prof = [[0.000, 0.0018], [0.014, 0.0018], [0.025, 0.030], [0.025, 0.100], [0.019, 0.110], [0.000, 0.110]];
     const pt = (a, pr) => axis === 'x' ? [plane + dir * (pr[0] + 0.001), y0 + pr[1], a] : [a, y0 + pr[1], plane + dir * (pr[0] + 0.001)];
@@ -73,8 +79,8 @@ export function buildArch(grid, materials) {
   const interval = (k) => { if (k < 0) return null; const t = grid.type[k]; if (t === T_SOLID) return null; return [grid.floor[k], grid.ceil[k]]; };
   const minus = (I, J) => { if (!I) return []; if (!J) return [I]; const out = []; if (J[0] > I[0] + 0.005) out.push([I[0], Math.min(I[1], J[0])]); if (J[1] < I[1] - 0.005) out.push([Math.max(I[0], J[1]), I[1]]); return out.filter((s) => s[1] - s[0] > 0.005); };
   // ------------------------------------------------ walls (split at 0.15 m trim line)
-  const wallQuad = (axis, plane, a0, a1, y0, y1, dir, mat) => {
-    if (y1 - y0 > 0.02 && y0 < 0.08) addBase(axis, plane, a0, a1, y0, dir);
+  const wallQuad = (axis, plane, a0, a1, y0, y1, dir, mat, noBase = false) => {
+    if (!noBase && y1 - y0 > 0.02 && y0 < 0.08) addBase(axis, plane, a0, a1, y0, dir);
     const segs = y0 < 0.15 && y1 > 0.15 ? [[y0, 0.15], [0.15, y1]] : [[y0, y1]];
     for (const [s0, s1] of segs) {
       const trim = s1 <= 0.1501 ? 1 : 0; const vS = mat === 'foam' ? 1.2 : 2.8; const uS = mat === 'paint' ? 0.5 : 1.0;
@@ -91,17 +97,19 @@ export function buildArch(grid, materials) {
   const faceSet = (ka, kb) => { // faces on the boundary between a and b -> [{dir:-1 toward a / +1 toward b, y0,y1, mat}]
     if ((ka >= 0 && grid.noFace[ka]) || (kb >= 0 && grid.noFace[kb])) return [];
     const Ia = interval(ka), Ib = interval(kb); const out = [];
-    for (const s of minus(Ia, Ib)) out.push({ d: -1, y0: s[0], y1: s[1], mat: wallMatFor(roomName(ka), grid.type[ka]) });
-    for (const s of minus(Ib, Ia)) out.push({ d: 1, y0: s[0], y1: s[1], mat: wallMatFor(roomName(kb), grid.type[kb]) });
+    // nb=1: this face is a door-opening reveal (jamb/head) -> the steel frame sits there; never put a cove on it
+    const nb = (ka >= 0 && grid.type[ka] === T_DOOR) || (kb >= 0 && grid.type[kb] === T_DOOR) ? 1 : 0;
+    for (const s of minus(Ia, Ib)) out.push({ d: -1, y0: s[0], y1: s[1], mat: wallMatFor(roomName(ka), grid.type[ka]), nb });
+    for (const s of minus(Ib, Ia)) out.push({ d: 1, y0: s[0], y1: s[1], mat: wallMatFor(roomName(kb), grid.type[kb]), nb });
     return out;
   };
   // x-planes (between columns), runs along z
   for (let i = 0; i < nx - 1; i++) {
     const plane = grid.gx + (i + 1) * cs; const runs = new Map();
-    const flush = (key, jEnd) => { const r = runs.get(key); runs.delete(key); const [d, y0, y1, mat] = key.split('|'); wallQuad('x', plane, grid.gz + r * cs, grid.gz + jEnd * cs, +y0, +y1, d === '1' ? 1 : -1, mat); };
+    const flush = (key, jEnd) => { const r = runs.get(key); runs.delete(key); const [d, y0, y1, mat, nb] = key.split('|'); wallQuad('x', plane, grid.gz + r * cs, grid.gz + jEnd * cs, +y0, +y1, d === '1' ? 1 : -1, mat, nb === '1'); };
     for (let j = 0; j <= nz; j++) {
       const present = new Set();
-      if (j < nz) for (const f of faceSet(grid.idx(i, j), grid.idx(i + 1, j))) present.add(`${f.d}|${f.y0.toFixed(3)}|${f.y1.toFixed(3)}|${f.mat}`);
+      if (j < nz) for (const f of faceSet(grid.idx(i, j), grid.idx(i + 1, j))) present.add(`${f.d}|${f.y0.toFixed(3)}|${f.y1.toFixed(3)}|${f.mat}|${f.nb}`);
       for (const k of [...runs.keys()]) if (!present.has(k)) flush(k, j);
       for (const k of present) if (!runs.has(k)) runs.set(k, j);
     }
@@ -109,10 +117,10 @@ export function buildArch(grid, materials) {
   // z-planes (between rows), runs along x
   for (let j = 0; j < nz - 1; j++) {
     const plane = grid.gz + (j + 1) * cs; const runs = new Map();
-    const flush = (key, iEnd) => { const r = runs.get(key); runs.delete(key); const [d, y0, y1, mat] = key.split('|'); wallQuad('z', plane, grid.gx + r * cs, grid.gx + iEnd * cs, +y0, +y1, d === '1' ? 1 : -1, mat); };
+    const flush = (key, iEnd) => { const r = runs.get(key); runs.delete(key); const [d, y0, y1, mat, nb] = key.split('|'); wallQuad('z', plane, grid.gx + r * cs, grid.gx + iEnd * cs, +y0, +y1, d === '1' ? 1 : -1, mat, nb === '1'); };
     for (let i = 0; i <= nx; i++) {
       const present = new Set();
-      if (i < nx) for (const f of faceSet(grid.idx(i, j), grid.idx(i, j + 1))) present.add(`${f.d}|${f.y0.toFixed(3)}|${f.y1.toFixed(3)}|${f.mat}`);
+      if (i < nx) for (const f of faceSet(grid.idx(i, j), grid.idx(i, j + 1))) present.add(`${f.d}|${f.y0.toFixed(3)}|${f.y1.toFixed(3)}|${f.mat}|${f.nb}`);
       for (const k of [...runs.keys()]) if (!present.has(k)) flush(k, i);
       for (const k of present) if (!runs.has(k)) runs.set(k, i);
     }

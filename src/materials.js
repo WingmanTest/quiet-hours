@@ -2,6 +2,17 @@
 // (uBurn rings from the Room 9 epicentre, _burnmask attribute, qh_arch_trim_burn_01 sheet). Rings keep both seam
 // cells (> 20 m from uEpi) and the vestibule end of the spine untouched, so the seam never shows burn.
 import * as THREE from 'three';
+
+// Apple's Metal shader compiler uses fast-math: NaN/Inf in one channel (GGX/spot/normal-map edge cases) survives `x==x` tests and then
+// round-trips through 8-bit/half-float targets as a single-channel spike -> magenta/cyan/yellow fireflies once bloomed. Kill any Inf/NaN
+// channel of every built-in material's final colour by testing the IEEE exponent bits (compiler can't optimise that away).
+if (!THREE.ShaderChunk.__qhSafe) {
+  THREE.ShaderChunk.__qhSafe = true;
+  THREE.ShaderChunk.common += `
+float qhSafeF(float x){ return ((floatBitsToUint(x) & 0x7F800000u) == 0x7F800000u) ? 0.0 : clamp(x, 0.0, 64.0); }
+vec3 qhSafe(vec3 c){ return vec3(qhSafeF(c.r), qhSafeF(c.g), qhSafeF(c.b)); }`;
+  THREE.ShaderChunk.opaque_fragment = THREE.ShaderChunk.opaque_fragment.replace('gl_FragColor = vec4( outgoingLight, diffuseColor.a );', 'gl_FragColor = vec4( qhSafe( outgoingLight ), diffuseColor.a );');
+}
 const COL = (h) => new THREE.Color(h);
 export const FIX_Z = [-6.2, -14.5, -23.0, -31.0];
 export const BURN = {

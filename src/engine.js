@@ -57,7 +57,7 @@ export class Engine {
   }
   _floorMirror() {
     const FR = this.T.floorReflection; this.fRT = new THREE.WebGLRenderTarget(Math.round(this.bw * FR.res), Math.round(this.bh * FR.res), { type: (this.post && this.post.ios) ? THREE.UnsignedByteType : THREE.HalfFloatType, samples: 0, depthBuffer: true });
-    this.fRT.texture.minFilter = this.fRT.texture.magFilter = THREE.LinearFilter; this.fCam = new THREE.PerspectiveCamera();
+    this.fRT.texture.minFilter = this.fRT.texture.magFilter = THREE.LinearFilter; if (this.post && this.post.ios) this.fRT.texture.colorSpace = THREE.SRGBColorSpace; this.fCam = new THREE.PerspectiveCamera();
     FLOOR.tFloorRef.value = this.fRT.texture; FLOOR.uFRI.value = FR.strength; FLOOR.uFRTexel.value.set(1 / this.fRT.width, 1 / this.fRT.height);
     this._fm = { cp: new THREE.Vector3(), d: new THREE.Vector3(), up: new THREE.Vector3(), q: new THREE.Quaternion(), bias: new THREE.Matrix4().set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1) };
   }
