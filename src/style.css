@@ -1,0 +1,45 @@
+:root { --sat: env(safe-area-inset-top, 0px); --sab: env(safe-area-inset-bottom, 0px); --sal: env(safe-area-inset-left, 0px); --sar: env(safe-area-inset-right, 0px); --bone: #b9b4b0; }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+html, body { margin: 0; padding: 0; width: 100%; height: 100%; height: 100dvh; overflow: hidden; background: #050507; overscroll-behavior: none; touch-action: none; position: fixed; inset: 0; }
+body { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; color: var(--bone); }
+#stage, #stage canvas { position: fixed; inset: 0; width: 100vw !important; height: 100dvh !important; display: block; touch-action: none; }
+.hidden { display: none !important; }
+#hud { position: fixed; inset: 0; pointer-events: none; }
+#reticle { position: absolute; left: 50%; top: 50%; width: 3px; height: 3px; margin: -1.5px 0 0 -1.5px; border-radius: 50%; background: rgba(185,180,176,0.55); transition: opacity .3s, transform .2s; }
+#reticle.hot { transform: scale(1.8); background: rgba(185,180,176,0.85); }
+#stickBase { position: absolute; width: 104px; height: 104px; margin: -52px 0 0 -52px; border-radius: 50%; border: 1px solid rgba(185,180,176,0.07); opacity: 0; transition: opacity .25s; }
+#stickBase.on { opacity: 1; }
+#stickKnob { position: absolute; left: 50%; top: 50%; width: 34px; height: 34px; margin: -17px 0 0 -17px; border-radius: 50%; background: rgba(185,180,176,0.06); }
+.glyph { position: absolute; width: 44px; height: 44px; margin: -22px 0 0 -22px; padding: 11px; border: 0; background: none; color: var(--bone); opacity: 0.06; pointer-events: auto; transition: opacity .6s; touch-action: none; }
+.glyph svg { width: 22px; height: 22px; display: block; }
+.glyph.active { opacity: 0.18; }
+.glyph.fade { opacity: 0.03; }
+#vu { position: absolute; left: 50%; bottom: calc(20px + var(--sab)); width: 150px; margin-left: -75px; height: 34px; opacity: 0; transition: opacity .3s; }
+#vu.on { opacity: 0.55; }
+#vu::before { content: ""; position: absolute; left: 0; right: 0; bottom: 12px; height: 1px; background: rgba(185,180,176,0.35); }
+#vuNeedle { position: absolute; left: 50%; bottom: 12px; width: 1px; height: 20px; background: #c84a32; transform-origin: 50% 100%; }
+#vuScale { position: absolute; left: 0; right: 0; bottom: 0; font-size: 8px; letter-spacing: .08em; text-align: center; color: rgba(185,180,176,0.5); }
+#subs { position: absolute; left: 8%; right: 8%; bottom: calc(76px + var(--sab)); text-align: center; font-size: 13.5px; line-height: 1.38; letter-spacing: .01em; color: rgba(205,200,196,0.92); text-shadow: 0 0 4px #000, 0 0 10px #000; font-weight: 300; min-height: 1em; transition: opacity .25s; }
+#subs .who { font-size: 10px; letter-spacing: .14em; opacity: .55; display: block; margin-bottom: 2px; }
+#overlay { position: absolute; left: 0; right: 0; bottom: 0; top: 34%; pointer-events: auto; touch-action: none; }
+#ovBody { position: absolute; inset: 0; }
+#ovClose { position: absolute; right: calc(10px + var(--sar)); top: -6px; width: 44px; height: 44px; border: 0; background: none; color: rgba(185,180,176,0.35); font-size: 22px; font-weight: 200; }
+.ov-canvas { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+#title { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; touch-action: none; transition: opacity 1.4s; }
+#title.out { opacity: 0; pointer-events: none; }
+#tWrap { margin-top: -8vh; }
+#title h1 { font-weight: 200; letter-spacing: .42em; font-size: 26px; margin: 0 0 0 .42em; color: #c9c4c0; text-shadow: 0 0 18px rgba(0,0,0,.9); }
+#tTap { margin-top: 38px; font-size: 12px; letter-spacing: .3em; color: #eeeae4; text-shadow: 0 1px 2px rgba(0,0,0,.92), 0 0 14px rgba(0,0,0,.8), 0 2px 8px rgba(0,0,0,.6); animation: breathe 3.2s ease-in-out infinite; }
+#tTap.wait { opacity: .25; animation: none; }
+#tLoad { width: 90px; height: 1px; margin: 18px auto 0; background: rgba(185,180,176,0.10); }
+#tBar { height: 1px; width: 0; background: rgba(185,180,176,0.45); transition: width .2s; }
+#tHead { margin-top: 30px; font-size: 10px; letter-spacing: .2em; color: #d8d3cc; text-shadow: 0 1px 2px rgba(0,0,0,.9), 0 0 12px rgba(0,0,0,.72); }
+#tNew { margin-top: 44px; font-size: 10px; letter-spacing: .2em; color: rgba(185,180,176,0.22); padding: 12px; }
+@keyframes breathe { 0%,100% { opacity: .78 } 50% { opacity: 1 } }
+#land { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; background: #050507; font-size: 12px; letter-spacing: .2em; color: rgba(185,180,176,.5); z-index: 50; }
+@media (orientation: landscape) and (max-height: 500px) { #land { display: flex; } }
+#paused { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(5,5,7,.7); font-size: 11px; letter-spacing: .25em; color: rgba(185,180,176,.5); z-index: 40; }
+#credits { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; pointer-events: none; z-index: 30; }
+#credBody { font-size: 11px; line-height: 2.1; letter-spacing: .25em; color: rgba(185,180,176,.7); transition: opacity 1.5s; }
+#fatal { position: fixed; left: 10px; right: 10px; bottom: 10px; font-size: 10px; color: #a55; z-index: 60; }
+.ov-label { position: absolute; font-size: 10px; letter-spacing: .14em; color: rgba(185,180,176,.55); pointer-events: none; }

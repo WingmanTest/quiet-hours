@@ -1,0 +1,72 @@
+{
+ "id": "prefab_seam_cell",
+ "note": "VEST and Seam Cell A are the SAME prefab (manifest \u00a7A seam twins). Instance it twice with identical decal seeds; both cells are outside the 20 m burn ring (uBurn never affects them).",
+ "instances": [
+  {
+   "name": "VEST",
+   "note": "place at the layout VEST cell origin"
+  },
+  {
+   "name": "SEAM_A",
+   "note": "place at the layout Seam Cell A origin"
+  }
+ ],
+ "decal_seed": 1988,
+ "parts": [
+  {
+   "asset": "arch_wall_2m",
+   "count": "per layout",
+   "manifest": "A-01"
+  },
+  {
+   "asset": "arch_wall_ext_doorway_1p0",
+   "manifest": "A-07"
+  },
+  {
+   "asset": "arch_wall_ext_0p8",
+   "manifest": "A-08"
+  },
+  {
+   "asset": "arch_door_frame_ext_1p0",
+   "manifest": "A-24"
+  },
+  {
+   "asset": "arch_floor_slab_2m_quarry",
+   "manifest": "A-25 quarry"
+  },
+  {
+   "asset": "door_leaf_ext_pushbar",
+   "manifest": "B-02",
+   "local": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "note": "hinge-edge pivot"
+  },
+  {
+   "asset": "door_closer_arm",
+   "manifest": "B-09",
+   "local_y": 2.15
+  },
+  {
+   "asset": "lamp_caged",
+   "manifest": "C-02"
+  },
+  {
+   "asset": "sign_exit_1988",
+   "manifest": "C-04",
+   "node": "sign_face_exit"
+  },
+  {
+   "asset": "radiator_cast",
+   "manifest": "C-19"
+  },
+  {
+   "asset": "decals_qh_01",
+   "node": "seam_glass_backcard",
+   "manifest": "D-19",
+   "note": "behind the S0/SD pane, single-sided, emissive night-grey"
+  }
+ ]
+}

@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<link rel="icon" href="data:,">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#050507">
+<meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="./manifest.webmanifest">
+<title>Quiet Hours</title>
+<link rel="stylesheet" href="./src/style.css">
+<script type="importmap">{"imports":{"three":"./vendor/three/three.module.js","three/addons/":"./vendor/three/addons/"}}</script>
+</head>
+<body>
+<div id="stage"></div>
+<!-- zero-chrome HUD: reticle dot, three near-invisible glyphs, VU (mic raised), subtitles, inspection overlay -->
+<div id="hud" class="hidden">
+  <div id="reticle"></div>
+  <div id="stickBase"><div id="stickKnob"></div></div>
+  <button id="ui_light" class="glyph" aria-label="Flashlight"><svg viewBox="0 0 24 24"><path d="M9 3h6l-1 6h-4zM10 9h4v11a2 2 0 0 1-4 0z" fill="none" stroke="currentColor" stroke-width="1.4"/></svg></button>
+  <button id="ui_crouch" class="glyph" aria-label="Crouch or hide"><svg viewBox="0 0 24 24"><path d="M5 14l7-6 7 6M5 19l7-6 7 6" fill="none" stroke="currentColor" stroke-width="1.4"/></svg></button>
+  <button id="ui_mic" class="glyph" aria-label="Recorder"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4" fill="none" stroke="currentColor" stroke-width="1.4"/></svg></button>
+  <div id="vu"><div id="vuNeedle"></div><div id="vuScale">-20 · -10 · -5 · 0 · +3 VU</div></div>
+  <div id="subs"></div>
+  <div id="overlay" class="hidden"><div id="ovBody"></div><button id="ovClose" aria-label="Close">×</button></div>
+</div>
+<div id="title">
+  <div id="tWrap">
+    <h1>QUIET HOURS</h1>
+    <div id="tTap">Tap to Begin</div>
+    <div id="tLoad"><div id="tBar"></div></div>
+    <div id="tHead">Best with headphones</div>
+    <div id="tNew" class="hidden">start over</div>
+  </div>
+</div>
+<div id="land"><div>Turn your phone upright</div></div>
+<div id="paused" class="hidden"><div>Paused · tap to continue</div></div>
+<div id="credits" class="hidden"><div id="credBody"></div></div>
+<div id="fatal" class="hidden"></div>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>

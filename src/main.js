@@ -1,0 +1,126 @@
+// Quiet Hours bootstrap: title corridor, WebAudio unlock on first tap, locked-30 (cinematic30) game loop,
+// visibility pause, landscape guard, QA hooks (?qa=1&loop=N).
+import * as THREE from 'three';
+import { Engine } from './engine.js';
+import { Audio } from './audio.js';
+import { Input } from './input.js';
+import { Hud } from './hud.js';
+import { Game, presetFor } from './game.js';
+import { Replay } from './replay.js';
+import { Q, QA } from './config.js';
+
+window.__errors = [];
+window.addEventListener('error', (e) => window.__errors.push('error: ' + (e.message || e)));
+window.addEventListener('unhandledrejection', (e) => window.__errors.push('reject: ' + ((e.reason && e.reason.message) || e.reason || e)));
+
+const stage = document.getElementById('stage');
+const titleEl = document.getElementById('title');
+const tapEl = document.getElementById('tTap');
+const barEl = document.getElementById('tBar');
+const newEl = document.getElementById('tNew');
+const pausedEl = document.getElementById('paused');
+const fatalEl = document.getElementById('fatal');
+
+const eng = new Engine(stage);
+const audio = new Audio();
+let game = null, input = null, hud = null, started = false, paused = false, acc = 0, last = performance.now();
+
+try {
+  await audio.init();
+  await eng.load((p) => { barEl.style.width = (Math.max(2, p * 100)).toFixed(0) + '%'; });
+} catch (e) {
+  fatalEl.classList.remove('hidden'); fatalEl.textContent = 'Failed to load: ' + (e && e.message || e);
+  window.__errors.push('load: ' + (e && e.message || e)); throw e;
+}
+
+// title: Loop 1 corridor, looking north from the vestibule
+eng.world.applyLoop(1); eng.applyPreset(presetFor(1), 1);
+eng.camera.position.set(0, 1.57, 1.65); eng.camera.rotation.set(0, 0, 0);
+eng.lighting.flashOn = false; eng.lighting.flashLevel = 0;
+
+const saved = await Game.loadSave();
+if (saved && saved.loop >= 1 && saved.f && saved.f.f_spawned) newEl.classList.remove('hidden');
+
+function titleTick(t) {
+  eng.world.update(0.033);
+  eng.lighting.update(0.033, t, { room: 'VEST', v1Open: true, sdOpen: false, camZ: eng.camera.position.z });
+  eng.post.comp.uniforms.uFade.value = 1;
+  eng.renderFrame(t);
+}
+
+const clock = { t: 0 };
+function bootLoop(now) {
+  if (started) return;
+  requestAnimationFrame(bootLoop);
+  const dt = Math.min(0.05, (now - last) / 1000); last = now; acc += dt;
+  const step = 1 / (eng.T.targetFps || 30);
+  if (eng.cine && acc < step) return;
+  const used = eng.cine ? step : Math.min(acc, 0.05); acc = eng.cine ? acc - step : 0; if (acc > step * 3) acc = 0;
+  clock.t += used; titleTick(clock.t);
+}
+
+tapEl.textContent = 'Tap to Begin';
+requestAnimationFrame(bootLoop);
+window.__READY = true;
+window.__eng = eng;
+window.__boot = { title: true };
+
+function makeGame() {
+  input = new Input(stage);
+  hud = new Hud();
+  game = new Game({ eng, audio, hud, input });
+  game.onCredits = () => { game.replay = new Replay(game); };
+  window.__qh = game.qaApi();
+  window.__game = game;
+}
+
+async function begin(fresh) {
+  if (started) return; started = true;
+  audio.unlock();
+  titleEl.classList.add('out');
+  setTimeout(() => titleEl.classList.add('hidden'), 1500);
+  makeGame();
+  if (QA && Q.get('loop')) { game.wipeSave(); game.save.loop = +Q.get('loop') || 1; game.save.f.f_spawned = true; }
+  else if (fresh || !saved) game.wipeSave();
+  else game.save = saved;
+  await game.start(game.save);
+  // warm a handful of common cues (decode counters feed QA)
+  audio.preload(['flashlight_on', 'flashlight_off', 'door_latch', 'maglock_release', 'footstep_walk_1', 'bay_room_tone', 'corridor_dread_bed', 'title_theme'].filter((id) => audio.cue(id)));
+  last = performance.now(); acc = 0;
+  requestAnimationFrame(playLoop);
+}
+
+function playLoop(now) {
+  requestAnimationFrame(playLoop);
+  if (paused) return;
+  const dtRaw = Math.min(0.05, (now - last) / 1000); last = now; acc += dtRaw;
+  const step = 1 / (eng.T.targetFps || 30);
+  if (eng.cine && acc < step) return;
+  const dt = eng.cine ? step : Math.min(acc, 0.05); acc = eng.cine ? acc - step : 0; if (acc > step * 3) acc = 0;
+  clock.t += dt;
+  try { game.update(dt); } catch (e) { window.__errors.push('tick: ' + (e && e.message || e)); console.error(e); }
+  eng.renderFrame(clock.t);
+}
+
+function onFirstTap(ev) {
+  ev.preventDefault(); ev.stopPropagation();
+  titleEl.removeEventListener('pointerdown', onFirstTap);
+  newEl.removeEventListener('pointerdown', onNew);
+  begin(false);
+}
+function onNew(ev) { ev.preventDefault(); ev.stopPropagation(); titleEl.removeEventListener('pointerdown', onFirstTap); newEl.removeEventListener('pointerdown', onNew); begin(true); }
+
+// QA: skip the title only when a loop is requested
+if (QA && Q.get('loop')) {
+  titleEl.classList.add('hidden', 'out');
+  begin(false);
+} else {
+  titleEl.addEventListener('pointerdown', onFirstTap);
+  newEl.addEventListener('pointerdown', onNew);
+}
+
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { paused = true; audio.suspend(); if (started) pausedEl.classList.remove('hidden'); }
+});
+pausedEl.addEventListener('pointerdown', (e) => { e.preventDefault(); paused = false; audio.resume(); pausedEl.classList.add('hidden'); last = performance.now(); });
+window.addEventListener('resize', () => { if (input) input.layoutButtons(); });
