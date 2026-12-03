@@ -43,3 +43,16 @@ body { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; color: var(-
 #credBody { font-size: 11px; line-height: 2.1; letter-spacing: .25em; color: rgba(185,180,176,.7); transition: opacity 1.5s; }
 #fatal { position: fixed; left: 10px; right: 10px; bottom: 10px; font-size: 10px; color: #a55; z-index: 60; }
 .ov-label { position: absolute; font-size: 10px; letter-spacing: .14em; color: rgba(185,180,176,.55); pointer-events: none; }
+
+/* proximity interaction button: clear round glass, thin crisp ring, one dot. Hidden (and untappable) until you are within reach. */
+.prox { position: absolute; left: -26px; top: -26px; width: 52px; height: 52px; border-radius: 50%; opacity: 0; pointer-events: none; touch-action: none; will-change: transform, opacity; transition: opacity .22s ease;
+  background: radial-gradient(circle at 50% 38%, rgba(240,236,230,0.13), rgba(240,236,230,0.04) 62%, rgba(240,236,230,0.02));
+  -webkit-backdrop-filter: blur(2.5px) brightness(1.12); backdrop-filter: blur(2.5px) brightness(1.12);
+  border: 1px solid rgba(240,236,230,0.62); box-shadow: 0 0 0 1px rgba(0,0,0,0.38), 0 0 14px rgba(0,0,0,0.45), inset 0 0 10px rgba(255,255,255,0.05); }
+.prox.live { pointer-events: auto; }
+.prox::before { content: ""; position: absolute; inset: -14px; border-radius: 50%; } /* generous invisible touch target (80px) */
+.prox i { position: absolute; left: 50%; top: 50%; width: 5px; height: 5px; margin: -2.5px 0 0 -2.5px; border-radius: 50%; background: rgba(244,241,236,0.92); box-shadow: 0 0 6px rgba(255,255,255,0.45); transition: transform .15s; }
+.prox.live i { animation: proxBreath 2.6s ease-in-out infinite; }
+.prox.press { border-color: rgba(255,255,255,0.95); background: rgba(240,236,230,0.2); } .prox.press i { transform: scale(1.5); }
+.prox.hold::after { content: ""; position: absolute; inset: -4px; border-radius: 50%; background: conic-gradient(rgba(244,241,236,0.9) var(--p, 0deg), transparent 0); -webkit-mask: radial-gradient(circle, transparent 24px, #000 25px, #000 27px, transparent 28px); mask: radial-gradient(circle, transparent 24px, #000 25px, #000 27px, transparent 28px); }
+@keyframes proxBreath { 0%,100% { opacity: .55 } 50% { opacity: 1 } }

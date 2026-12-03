@@ -98,7 +98,7 @@ function playLoop(now) {
   if (eng.cine && acc < step) return;
   const dt = eng.cine ? step : Math.min(acc, 0.05); acc = eng.cine ? acc - step : 0; if (acc > step * 3) acc = 0;
   clock.t += dt;
-  try { game.update(dt); } catch (e) { window.__errors.push('tick: ' + (e && e.message || e)); console.error(e); }
+  if (!window.__qaManual) { try { game.update(dt); } catch (e) { window.__errors.push('tick: ' + (e && e.message || e)); console.error(e); } }
   eng.renderFrame(clock.t);
 }
 

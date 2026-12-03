@@ -70,7 +70,7 @@ export class Audio {
       s.onended = () => { this.voices.delete(h); if (h.hrtf) this.hrtfCount--; h.ended = true; opts.onended && opts.onended(h); };
       if (opts.own) this._own(id, buf, opts);
     };
-    const b = this.buffers.get(id); if (b) go(b); else this.buffer(id).then(go);
+    const b = this.buffers.get(id); if (b) go(b); else this.buffer(id).then((bb) => { if (!bb && !h.stopped) { h.ended = true; opts.onended && opts.onended(h); return; } go(bb); });
     h.stop = (fade = 0.03) => { h.stopped = true; if (!h.src) return; const t = this.ctx.currentTime; h.g.gain.setTargetAtTime(0, t, fade / 3); try { h.src.stop(t + fade + 0.02); } catch (e) {} };
     h.setRate = (r, tc = 0.04) => { h.rate = r; if (h.src) h.src.playbackRate.setTargetAtTime(r, this.ctx.currentTime, tc); };
     h.setPos = (x, y, z) => { if (h.p) { h.p.positionX.value = x; h.p.positionY.value = y; h.p.positionZ.value = z; } };
@@ -91,9 +91,17 @@ export class Audio {
   }
   forceEcho(id, pos) { this.lastSplice = -99; const e = this.echoPosFn; this.echoPosFn = () => pos; this.buffer(id).then((b) => { if (b) this._own(this.cueId(id), b, {}); this.echoPosFn = e; }); }
   // ------------------------------------------------ VO with subtitles
+  // Strict single-channel VO: exactly one voice AudioBufferSourceNode may be alive. A second say() is refused unless
+  // opts.interrupt (catch/wake), which hard-stops the current line first. VO never feeds the splice echo (the echo
+  // would replay the line 2 s later on top of the next one); L7-10 uses forceEcho explicitly.
+  voActive() { const h = this.curVo; return !!(h && !h.stopped && !h.ended); }
+  stopVo(fade = 0.02) { const h = this.curVo; this.curVo = null; if (h && !h.ended) { try { h.stop(fade); } catch (e) {} h.ended = true; } }
   say(id, opts = {}) {
     const c = this.cue(id); if (!c) return null; const sid = this.cueId(id);
-    const h = this.play(sid, { bus: 'vo', own: opts.own !== false && c.speaker === 'tessa' && !opts.noEcho, gain: opts.gain || 0, onended: opts.onended });
+    if (this.voActive()) { if (!opts.interrupt) return null; this.stopVo(0.015); }
+    let h = null;
+    h = this.play(sid, { bus: 'vo', own: false, gain: opts.gain || 0, onended: (x) => { if (this.curVo === h) this.curVo = null; opts.onended && opts.onended(x); } });
+    if (!h) return null; this.curVo = h; this.voStartedAt = this.ctx ? this.ctx.currentTime : 0;
     if (this.subs && c.segments) this.subs.track(h, c.segments, c.speaker === 'tessa' ? null : (c.speaker || null), this, 1);
     return h;
   }
@@ -109,11 +117,11 @@ export class Audio {
       for (const g of this.gates) { g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(1, t + 0.4); }
       this.vacGain.gain.cancelScheduledValues(t); this.vacGain.gain.setValueAtTime(this.vacGain.gain.value, t); this.vacGain.gain.linearRampToValueAtTime(0, t + 2.0);
       const ring = this.ringLevel ?? 1; this.tinGate.gain.cancelScheduledValues(t); this.tinGate.gain.setValueAtTime(0, t + 1.2);
-      const N = 16; const curve = new Float32Array(N); for (let i = 0; i < N; i++) curve[i] = ring * (0.5 - 0.5 * Math.cos(Math.PI * i / (N - 1))); this.tinGate.gain.setValueCurveAtTime(curve, t + 1.2 + 0.001, 1.6);
+      const N = 16; const curve = new Float32Array(N); for (let i = 0; i < N; i++) curve[i] = ring * (0.5 - 0.5 * Math.cos(Math.PI * i / (N - 1))); this.tinGate.gain.setValueCurveAtTime(curve, t + 1.2 + 0.001, 1.6); this._ringCurveEnd = t + 1.2 + 1.6 + 0.02;
       const hh = this.heart; this.heart = null; if (hh) setTimeout(() => hh.stop(0.2), 2100);
     }
   }
-  setRing(level, boothDb = 0) { this.ringLevel = level; if (!this.ctx || this.vacuum > 0.5) return; this.tinGate.gain.setTargetAtTime(level, this.ctx.currentTime, 0.4); this.tinBoost.gain.setTargetAtTime(dB(boothDb), this.ctx.currentTime, 0.3); }
+  setRing(level, boothDb = 0) { this.ringLevel = level; if (!this.ctx || this.vacuum > 0.5 || this.ctx.currentTime < (this._ringCurveEnd || 0)) return; this.tinGate.gain.setTargetAtTime(level, this.ctx.currentTime, 0.4); this.tinBoost.gain.setTargetAtTime(dB(boothDb), this.ctx.currentTime, 0.3); }
   catchFx() { // t=0: shush, tinnitus +6 dB 1.2 s, master LP 1.8 kHz
     if (!this.ctx) return; const t = this.ctx.currentTime; this.play('catch_blackout_shush', { bus: 'sfx_3d' });
     this.tinBoost.gain.cancelScheduledValues(t); this.tinBoost.gain.setValueAtTime(dB(6), t); this.tinBoost.gain.setValueAtTime(dB(6), t + 1.2); this.tinBoost.gain.linearRampToValueAtTime(1, t + 1.6);

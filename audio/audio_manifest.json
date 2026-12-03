@@ -204,8 +204,8 @@
  "totals": {
   "vo": {
    "count": 89,
-   "m4a_bytes": 4813067,
-   "ogg_bytes": 2161732
+   "m4a_bytes": 4733601,
+   "ogg_bytes": 2126072
   },
   "tape": {
    "count": 22,
@@ -214,8 +214,8 @@
   },
   "sfx": {
    "count": 57,
-   "m4a_bytes": 422576,
-   "ogg_bytes": 330006
+   "m4a_bytes": 422798,
+   "ogg_bytes": 325736
   },
   "amb": {
    "count": 7,
@@ -550,48 +550,43 @@
    ],
    "category": "vo",
    "bus": "vo",
-   "duration_sec": 16.6555,
+   "duration_sec": 15.229,
    "channels": 1,
    "loop": false,
    "spatial": false,
    "speaker": "tessa",
    "loop_num": 2,
    "chapter": "loop_2",
-   "text": "Field log. Twenty-two fourteen. Pass two. Same time. I came in through that door and left through the other end, and I'm standing at the same door. I'm logging it. I'll deal with it later.",
+   "text": "Field log. 10:14 PM. Same time. I came in through that door and left through the other end, and I'm standing at the same door. I'm logging it. I'll deal with it later.",
    "segments": [
     {
      "start_sec": 0.1,
-     "end_sec": 1.124,
+     "end_sec": 1.167,
      "text": "Field log."
     },
     {
-     "start_sec": 1.424,
-     "end_sec": 2.811,
-     "text": "Twenty-two fourteen."
+     "start_sec": 1.467,
+     "end_sec": 2.832,
+     "text": "10:14 PM."
     },
     {
-     "start_sec": 3.161,
-     "end_sec": 4.163,
-     "text": "Pass two."
-    },
-    {
-     "start_sec": 5.013,
-     "end_sec": 6.016,
+     "start_sec": 3.682,
+     "end_sec": 4.685,
      "text": "Same time."
     },
     {
-     "start_sec": 6.436,
-     "end_sec": 11.641,
+     "start_sec": 5.105,
+     "end_sec": 10.374,
      "text": "I came in through that door and left through the other end, and I'm standing at the same door."
     },
     {
-     "start_sec": 12.491,
-     "end_sec": 13.473,
+     "start_sec": 11.224,
+     "end_sec": 12.248,
      "text": "I'm logging it."
     },
     {
-     "start_sec": 13.853,
-     "end_sec": 15.389,
+     "start_sec": 12.628,
+     "end_sec": 14.036,
      "text": "I'll deal with it later."
     }
    ],
@@ -599,8 +594,8 @@
    "whisper": false,
    "lufs_target": -18.0,
    "bytes": {
-    "m4a": 141007,
-    "ogg": 65520
+    "m4a": 127117,
+    "ogg": 60125
    },
    "kbps": {
     "m4a": 64,
@@ -921,48 +916,43 @@
    ],
    "category": "vo",
    "bus": "vo",
-   "duration_sec": 12.5655,
+   "duration_sec": 11.0962,
    "channels": 1,
    "loop": false,
    "spatial": false,
    "speaker": "tessa",
    "loop_num": 3,
    "chapter": "loop_3",
-   "text": "Field log. Twenty-two fourteen. Pass three. Gurney's moved. Signs on the wall. 'Quiet Hours.' I remember that sign.",
+   "text": "Field log. 10:14 PM. Gurney's moved. Signs on the wall. 'Quiet Hours.' I remember that sign.",
    "segments": [
     {
      "start_sec": 0.1,
-     "end_sec": 1.124,
+     "end_sec": 1.167,
      "text": "Field log."
     },
     {
-     "start_sec": 1.424,
-     "end_sec": 2.875,
-     "text": "Twenty-two fourteen."
+     "start_sec": 1.467,
+     "end_sec": 2.917,
+     "text": "10:14 PM."
     },
     {
-     "start_sec": 3.225,
-     "end_sec": 4.398,
-     "text": "Pass three."
-    },
-    {
-     "start_sec": 4.898,
-     "end_sec": 5.943,
+     "start_sec": 3.417,
+     "end_sec": 4.463,
      "text": "Gurney's moved."
     },
     {
-     "start_sec": 6.343,
-     "end_sec": 7.559,
+     "start_sec": 4.863,
+     "end_sec": 6.057,
      "text": "Signs on the wall."
     },
     {
-     "start_sec": 7.959,
-     "end_sec": 9.133,
+     "start_sec": 6.457,
+     "end_sec": 7.609,
      "text": "'Quiet Hours.'"
     },
     {
-     "start_sec": 10.133,
-     "end_sec": 11.498,
+     "start_sec": 8.609,
+     "end_sec": 10.017,
      "text": "I remember that sign."
     }
    ],
@@ -970,8 +960,8 @@
    "whisper": false,
    "lufs_target": -18.5,
    "bytes": {
-    "m4a": 105188,
-    "ogg": 48335
+    "m4a": 92286,
+    "ogg": 42394
    },
    "kbps": {
     "m4a": 64,
@@ -1272,38 +1262,33 @@
    ],
    "category": "vo",
    "bus": "vo",
-   "duration_sec": 9.4285,
+   "duration_sec": 7.9004,
    "channels": 1,
    "loop": false,
    "spatial": false,
    "speaker": "tessa",
    "loop_num": 4,
    "chapter": "loop_4",
-   "text": "Field log. Twenty-two fourteen. Pass four. Infrasound's high. Watch the VU.",
+   "text": "Field log. 10:14 PM. Infrasound's high. Watch the VU.",
    "segments": [
     {
      "start_sec": 0.1,
-     "end_sec": 1.295,
+     "end_sec": 1.273,
      "text": "Field log."
     },
     {
-     "start_sec": 1.595,
+     "start_sec": 1.573,
      "end_sec": 3.301,
-     "text": "Twenty-two fourteen."
+     "text": "10:14 PM."
     },
     {
-     "start_sec": 3.651,
-     "end_sec": 4.867,
-     "text": "Pass four."
-    },
-    {
-     "start_sec": 5.317,
-     "end_sec": 6.704,
+     "start_sec": 3.751,
+     "end_sec": 5.117,
      "text": "Infrasound's high."
     },
     {
-     "start_sec": 7.104,
-     "end_sec": 8.405,
+     "start_sec": 5.517,
+     "end_sec": 6.797,
      "text": "Watch the VU."
     }
    ],
@@ -1311,8 +1296,8 @@
    "whisper": true,
    "lufs_target": -24.0,
    "bytes": {
-    "m4a": 79855,
-    "ogg": 35989
+    "m4a": 66580,
+    "ogg": 29982
    },
    "kbps": {
     "m4a": 64,
@@ -1588,38 +1573,33 @@
    ],
    "category": "vo",
    "bus": "vo",
-   "duration_sec": 10.1323,
+   "duration_sec": 8.3835,
    "channels": 1,
    "loop": false,
    "spatial": false,
    "speaker": "tessa",
    "loop_num": 5,
    "chapter": "loop_5",
-   "text": "Field log. Twenty-two fourteen. Pass five. It's... quiet. I don't like how quiet it is.",
+   "text": "Field log. 10:14 PM. It's... quiet. I don't like how quiet it is.",
    "segments": [
     {
      "start_sec": 0.1,
-     "end_sec": 1.231,
+     "end_sec": 1.188,
      "text": "Field log."
     },
     {
-     "start_sec": 1.531,
-     "end_sec": 3.067,
-     "text": "Twenty-two fourteen."
+     "start_sec": 1.488,
+     "end_sec": 3.045,
+     "text": "10:14 PM."
     },
     {
-     "start_sec": 3.417,
-     "end_sec": 4.633,
-     "text": "Pass five."
-    },
-    {
-     "start_sec": 5.483,
-     "end_sec": 6.635,
+     "start_sec": 3.895,
+     "end_sec": 5.026,
      "text": "It's... quiet."
     },
     {
-     "start_sec": 7.085,
-     "end_sec": 9.026,
+     "start_sec": 5.476,
+     "end_sec": 7.289,
      "text": "I don't like how quiet it is."
     }
    ],
@@ -1627,8 +1607,8 @@
    "whisper": false,
    "lufs_target": -19.0,
    "bytes": {
-    "m4a": 85745,
-    "ogg": 39079
+    "m4a": 70586,
+    "ogg": 32067
    },
    "kbps": {
     "m4a": 64,
@@ -1974,53 +1954,48 @@
    ],
    "category": "vo",
    "bus": "vo",
-   "duration_sec": 14.4512,
+   "duration_sec": 13.1764,
    "channels": 1,
    "loop": false,
    "spatial": false,
    "speaker": "tessa",
    "loop_num": 6,
    "chapter": "loop_6",
-   "text": "Field log. Twenty-two fourteen. Pass six. Lights are out. Same corridor. Same spots. It was there the whole time. I walked past it.",
+   "text": "Field log. 10:14 PM. Lights are out. Same corridor. Same spots. It was there the whole time. I walked past it.",
    "segments": [
     {
      "start_sec": 0.1,
-     "end_sec": 1.209,
+     "end_sec": 1.188,
      "text": "Field log."
     },
     {
-     "start_sec": 1.509,
-     "end_sec": 2.981,
-     "text": "Twenty-two fourteen."
+     "start_sec": 1.488,
+     "end_sec": 3.045,
+     "text": "10:14 PM."
     },
     {
-     "start_sec": 3.331,
-     "end_sec": 4.398,
-     "text": "Pass six."
-    },
-    {
-     "start_sec": 4.848,
-     "end_sec": 6.021,
+     "start_sec": 3.495,
+     "end_sec": 4.69,
      "text": "Lights are out."
     },
     {
-     "start_sec": 6.401,
-     "end_sec": 7.575,
+     "start_sec": 5.07,
+     "end_sec": 6.222,
      "text": "Same corridor."
     },
     {
-     "start_sec": 7.875,
-     "end_sec": 8.984,
+     "start_sec": 6.522,
+     "end_sec": 7.695,
      "text": "Same spots."
     },
     {
-     "start_sec": 9.834,
-     "end_sec": 11.498,
+     "start_sec": 8.545,
+     "end_sec": 10.209,
      "text": "It was there the whole time."
     },
     {
-     "start_sec": 11.918,
-     "end_sec": 13.305,
+     "start_sec": 10.629,
+     "end_sec": 12.123,
      "text": "I walked past it."
     }
    ],
@@ -2028,8 +2003,8 @@
    "whisper": false,
    "lufs_target": -19.0,
    "bytes": {
-    "m4a": 121484,
-    "ogg": 56392
+    "m4a": 110497,
+    "ogg": 51180
    },
    "kbps": {
     "m4a": 64,
@@ -2295,42 +2270,37 @@
    ],
    "category": "vo",
    "bus": "vo",
-   "duration_sec": 8.0135,
+   "duration_sec": 7.9621,
    "channels": 1,
    "loop": false,
    "spatial": false,
    "speaker": "tessa",
    "loop_num": 7,
    "chapter": "loop_7",
-   "text": "Field log. Twenty-two fourteen. Pass seven. Last one.",
+   "text": "Field log. 10:14 PM. Still 10:14 PM.",
    "segments": [
     {
      "start_sec": 0.1,
-     "end_sec": 1.252,
+     "end_sec": 1.401,
      "text": "Field log."
     },
     {
-     "start_sec": 1.552,
-     "end_sec": 3.301,
-     "text": "Twenty-two fourteen."
+     "start_sec": 1.751,
+     "end_sec": 3.373,
+     "text": "10:14 PM."
     },
     {
-     "start_sec": 3.651,
-     "end_sec": 4.995,
-     "text": "Pass seven."
-    },
-    {
-     "start_sec": 5.845,
-     "end_sec": 6.955,
-     "text": "Last one."
+     "start_sec": 4.573,
+     "end_sec": 6.706,
+     "text": "Still 10:14 PM."
     }
    ],
    "context": "beat 1, memo at the service door",
    "whisper": false,
    "lufs_target": -19.5,
    "bytes": {
-    "m4a": 67461,
-    "ogg": 30371
+    "m4a": 66990,
+    "ogg": 29864
    },
    "kbps": {
     "m4a": 64,
@@ -2730,43 +2700,38 @@
    ],
    "category": "vo",
    "bus": "vo",
-   "duration_sec": 15.7423,
+   "duration_sec": 14.3609,
    "channels": 1,
    "loop": false,
    "spatial": false,
    "speaker": "tessa",
    "loop_num": 1,
    "chapter": "loop_1",
-   "text": "Field log. First December, twenty-two fourteen. Pass one. Vane Institute, east wing, Corridor B. Ambient's about thirty-eight dB. Ignore anything around four k, that's me.",
+   "text": "Field log. First December, 10:14 PM. Vane Institute, east wing, Corridor B. Ambient's about thirty-eight dB. Ignore anything around four k, that's me.",
    "segments": [
     {
      "start_sec": 0.1,
-     "end_sec": 1.124,
+     "end_sec": 1.167,
      "text": "Field log."
     },
     {
-     "start_sec": 1.424,
-     "end_sec": 3.728,
-     "text": "First December, twenty-two fourteen."
+     "start_sec": 1.467,
+     "end_sec": 3.899,
+     "text": "First December, 10:14 PM."
     },
     {
-     "start_sec": 4.128,
-     "end_sec": 5.045,
-     "text": "Pass one."
-    },
-    {
-     "start_sec": 5.495,
-     "end_sec": 8.461,
+     "start_sec": 4.349,
+     "end_sec": 7.079,
      "text": "Vane Institute, east wing, Corridor B."
     },
     {
-     "start_sec": 8.961,
-     "end_sec": 11.03,
+     "start_sec": 7.579,
+     "end_sec": 9.649,
      "text": "Ambient's about thirty-eight dB."
     },
     {
-     "start_sec": 11.58,
-     "end_sec": 14.567,
+     "start_sec": 10.199,
+     "end_sec": 13.185,
      "text": "Ignore anything around four k, that's me."
     }
    ],
@@ -2774,8 +2739,8 @@
    "whisper": false,
    "lufs_target": -18.0,
    "bytes": {
-    "m4a": 132938,
-    "ogg": 63205
+    "m4a": 120156,
+    "ogg": 57619
    },
    "kbps": {
     "m4a": 64,
@@ -6842,13 +6807,13 @@
    "loop": false,
    "spatial": false,
    "peak_target_dbfs": -13.0,
-   "surface": "wet_linoleum",
+   "surface": "damp_linoleum_over_concrete",
    "nz": "nz_step_creep",
    "pool": "footstep_creep",
-   "note": "Tessa's own foley (listener-locked); feeds the splice tap",
+   "note": "Tessa's own foley (listener-locked); soft rubber soles on damp hospital linoleum over concrete (v2). Feeds the splice tap.",
    "bytes": {
-    "m4a": 4454,
-    "ogg": 2967
+    "m4a": 4341,
+    "ogg": 2761
    },
    "kbps": {
     "m4a": 64,
@@ -6868,13 +6833,13 @@
    "loop": false,
    "spatial": false,
    "peak_target_dbfs": -13.0,
-   "surface": "wet_linoleum",
+   "surface": "damp_linoleum_over_concrete",
    "nz": "nz_step_creep",
    "pool": "footstep_creep",
-   "note": "Tessa's own foley (listener-locked); feeds the splice tap",
+   "note": "Tessa's own foley (listener-locked); soft rubber soles on damp hospital linoleum over concrete (v2). Feeds the splice tap.",
    "bytes": {
-    "m4a": 4303,
-    "ogg": 2961
+    "m4a": 4547,
+    "ogg": 2816
    },
    "kbps": {
     "m4a": 64,
@@ -6894,13 +6859,13 @@
    "loop": false,
    "spatial": false,
    "peak_target_dbfs": -13.0,
-   "surface": "wet_linoleum",
+   "surface": "damp_linoleum_over_concrete",
    "nz": "nz_step_creep",
    "pool": "footstep_creep",
-   "note": "Tessa's own foley (listener-locked); feeds the splice tap",
+   "note": "Tessa's own foley (listener-locked); soft rubber soles on damp hospital linoleum over concrete (v2). Feeds the splice tap.",
    "bytes": {
-    "m4a": 4283,
-    "ogg": 2990
+    "m4a": 4556,
+    "ogg": 2871
    },
    "kbps": {
     "m4a": 64,
@@ -6920,13 +6885,13 @@
    "loop": false,
    "spatial": false,
    "peak_target_dbfs": -13.0,
-   "surface": "wet_linoleum",
+   "surface": "damp_linoleum_over_concrete",
    "nz": "nz_step_creep",
    "pool": "footstep_creep",
-   "note": "Tessa's own foley (listener-locked); feeds the splice tap",
+   "note": "Tessa's own foley (listener-locked); soft rubber soles on damp hospital linoleum over concrete (v2). Feeds the splice tap.",
    "bytes": {
-    "m4a": 4407,
-    "ogg": 2992
+    "m4a": 4360,
+    "ogg": 2747
    },
    "kbps": {
     "m4a": 64,
@@ -6946,13 +6911,13 @@
    "loop": false,
    "spatial": false,
    "peak_target_dbfs": -4.5,
-   "surface": "wet_linoleum",
+   "surface": "damp_linoleum_over_concrete",
    "nz": "nz_step_hurry",
    "pool": "footstep_hurry",
-   "note": "Tessa's own foley (listener-locked); feeds the splice tap",
+   "note": "Tessa's own foley (listener-locked); soft rubber soles on damp hospital linoleum over concrete (v2). Feeds the splice tap.",
    "bytes": {
-    "m4a": 3942,
-    "ogg": 2638
+    "m4a": 3630,
+    "ogg": 1962
    },
    "kbps": {
     "m4a": 64,
@@ -6972,13 +6937,13 @@
    "loop": false,
    "spatial": false,
    "peak_target_dbfs": -4.5,
-   "surface": "wet_linoleum",
+   "surface": "damp_linoleum_over_concrete",
    "nz": "nz_step_hurry",
    "pool": "footstep_hurry",
-   "note": "Tessa's own foley (listener-locked); feeds the splice tap",
+   "note": "Tessa's own foley (listener-locked); soft rubber soles on damp hospital linoleum over concrete (v2). Feeds the splice tap.",
    "bytes": {
-    "m4a": 3886,
-    "ogg": 2559
+    "m4a": 3837,
+    "ogg": 2060
    },
    "kbps": {
     "m4a": 64,
@@ -6998,13 +6963,13 @@
    "loop": false,
    "spatial": false,
    "peak_target_dbfs": -4.5,
-   "surface": "wet_linoleum",
+   "surface": "damp_linoleum_over_concrete",
    "nz": "nz_step_hurry",
    "pool": "footstep_hurry",
-   "note": "Tessa's own foley (listener-locked); feeds the splice tap",
+   "note": "Tessa's own foley (listener-locked); soft rubber soles on damp hospital linoleum over concrete (v2). Feeds the splice tap.",
    "bytes": {
-    "m4a": 3930,
-    "ogg": 2574
+    "m4a": 3905,
+    "ogg": 2164
    },
    "kbps": {
     "m4a": 64,
@@ -7024,13 +6989,13 @@
    "loop": false,
    "spatial": false,
    "peak_target_dbfs": -4.5,
-   "surface": "wet_linoleum",
+   "surface": "damp_linoleum_over_concrete",
    "nz": "nz_step_hurry",
    "pool": "footstep_hurry",
-   "note": "Tessa's own foley (listener-locked); feeds the splice tap",
+   "note": "Tessa's own foley (listener-locked); soft rubber soles on damp hospital linoleum over concrete (v2). Feeds the splice tap.",
    "bytes": {
-    "m4a": 3910,
-    "ogg": 2611
+    "m4a": 3685,
+    "ogg": 1974
    },
    "kbps": {
     "m4a": 64,
@@ -7050,13 +7015,13 @@
    "loop": false,
    "spatial": false,
    "peak_target_dbfs": -8.0,
-   "surface": "wet_linoleum",
+   "surface": "damp_linoleum_over_concrete",
    "nz": "nz_step_walk",
    "pool": "footstep_walk",
-   "note": "Tessa's own foley (listener-locked); feeds the splice tap",
+   "note": "Tessa's own foley (listener-locked); soft rubber soles on damp hospital linoleum over concrete (v2). Feeds the splice tap.",
    "bytes": {
-    "m4a": 3971,
-    "ogg": 3495
+    "m4a": 3953,
+    "ogg": 2256
    },
    "kbps": {
     "m4a": 64,
@@ -7076,13 +7041,13 @@
    "loop": false,
    "spatial": false,
    "peak_target_dbfs": -8.0,
-   "surface": "wet_linoleum",
+   "surface": "damp_linoleum_over_concrete",
    "nz": "nz_step_walk",
    "pool": "footstep_walk",
-   "note": "Tessa's own foley (listener-locked); feeds the splice tap",
+   "note": "Tessa's own foley (listener-locked); soft rubber soles on damp hospital linoleum over concrete (v2). Feeds the splice tap.",
    "bytes": {
-    "m4a": 3972,
-    "ogg": 2442
+    "m4a": 4094,
+    "ogg": 2401
    },
    "kbps": {
     "m4a": 64,
@@ -7102,13 +7067,13 @@
    "loop": false,
    "spatial": false,
    "peak_target_dbfs": -8.0,
-   "surface": "wet_linoleum",
+   "surface": "damp_linoleum_over_concrete",
    "nz": "nz_step_walk",
    "pool": "footstep_walk",
-   "note": "Tessa's own foley (listener-locked); feeds the splice tap",
+   "note": "Tessa's own foley (listener-locked); soft rubber soles on damp hospital linoleum over concrete (v2). Feeds the splice tap.",
    "bytes": {
-    "m4a": 3928,
-    "ogg": 2408
+    "m4a": 4119,
+    "ogg": 2354
    },
    "kbps": {
     "m4a": 64,
@@ -7128,13 +7093,13 @@
    "loop": false,
    "spatial": false,
    "peak_target_dbfs": -8.0,
-   "surface": "wet_linoleum",
+   "surface": "damp_linoleum_over_concrete",
    "nz": "nz_step_walk",
    "pool": "footstep_walk",
-   "note": "Tessa's own foley (listener-locked); feeds the splice tap",
+   "note": "Tessa's own foley (listener-locked); soft rubber soles on damp hospital linoleum over concrete (v2). Feeds the splice tap.",
    "bytes": {
-    "m4a": 3912,
-    "ogg": 2439
+    "m4a": 4093,
+    "ogg": 2440
    },
    "kbps": {
     "m4a": 64,

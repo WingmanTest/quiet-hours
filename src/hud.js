@@ -24,7 +24,26 @@ export class Hud {
   constructor() {
     this.el = document.getElementById('hud'); this.ret = document.getElementById('reticle'); this.vu = document.getElementById('vu'); this.needle = document.getElementById('vuNeedle');
     this.subs = new Subs(document.getElementById('subs')); this.btn = { light: document.getElementById('ui_light'), crouch: document.getElementById('ui_crouch'), mic: document.getElementById('ui_mic') };
+    // proximity buttons: pooled round clear buttons projected over usable props (door handles etc.); shown only when in reach
+    this.prox = []; this.onProx = null; this._pt = 0;
+    for (let i = 0; i < 4; i++) {
+      const b = document.createElement('div'); b.className = 'prox'; b.setAttribute('role', 'button'); b.innerHTML = '<i></i>'; this.el.appendChild(b);
+      const down = (e) => { e.preventDefault(); e.stopPropagation(); const t = performance.now(); if (b._last === 'down') return; b._t = t; b._last = 'down'; b.classList.add('press'); this.onProx && this.onProx(i, 'down'); };
+      const up = (e) => { e.preventDefault(); e.stopPropagation(); if (b._last !== 'down') return; b._last = 'up'; b.classList.remove('press'); this.onProx && this.onProx(i, 'up'); };
+      b.addEventListener('pointerdown', down); b.addEventListener('touchstart', down, { passive: false });
+      b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('touchend', up, { passive: false }); b.addEventListener('touchcancel', up, { passive: false });
+      b.addEventListener('contextmenu', (e) => e.preventDefault());
+      this.prox.push({ el: b, on: false, x: -999, y: -999, a: 0 });
+    }
     this.overlay = document.getElementById('overlay'); this.ovBody = document.getElementById('ovBody'); this.ovClose = document.getElementById('ovClose'); this.vuVal = -20; this.lastInput = performance.now();
+  }
+  // slot i: place at (x,y) css px with opacity a (0 hides + disables hit-testing); p = hold progress 0..1 (or -1)
+  setProx(i, x, y, a, p = -1) {
+    const o = this.prox[i], el = o.el; const on = a > 0.02;
+    if (on) { el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`; el.style.opacity = a.toFixed(2); }
+    else if (o.on) el.style.opacity = '0';
+    if (on !== o.on) { el.classList.toggle('on', on); o.on = on; if (!on) el.classList.remove('press'); }
+    el.classList.toggle('live', on && a > 0.55); el.style.setProperty('--p', p >= 0 ? (p * 360).toFixed(0) + 'deg' : '0deg'); el.classList.toggle('hold', p >= 0);
   }
   show(on) { this.el.classList.toggle('hidden', !on); }
   setGlyph(k, active) { this.btn[k].classList.toggle('active', !!active); }

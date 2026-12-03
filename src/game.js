@@ -30,33 +30,76 @@ export class Game {
     Object.assign(this, { eng, audio, hud, input }); this.scene = eng.scene; this.camera = eng.camera; this.grid = eng.grid; this.world = eng.world; this.lighting = eng.lighting; this.assets = eng.assets; this.layout = eng.layout; this.nav = eng.nav; this.navL4 = eng.navL4; this.LOOPS = LOOPS;
     this.player = new Player(this); this.ai = new AI(this); this.figures = new Figures(this); this.decals = new Decals(this.world, this.assets); this.puzzles = new Puzzles(this);
     this.decks = { AB: new TapeDeck(audio, { pos: [2.0, 0.9, -11.3] }), NS: new TapeDeck(audio, { pos: [-2.05, 0.9, -9.3] }), dict: new TapeDeck(audio, {}) };
-    this.ctxFlags = {}; this.voQ = []; this.voBusy = false; this.runT = 0; this.loopT = 0; this.mode = 'idle'; this.vu = -20; this.vuT = -20; this.inOverlay = false; this.timers = [];
+    this.ctxFlags = {}; this.voQ = []; this.ambQ = []; this.voCur = null; this.voSeen = new Set(); this.voLastById = {}; this.voLastEnd = -99; this.voNextAt = 0; this.lastAmbT = -99; this.entered = false; this.corrT = 0; this.runT = 0; this.loopT = 0; this.mode = 'idle'; this.vu = -20; this.vuT = -20; this.inOverlay = false; this.timers = [];
     this._frustum = new THREE.Frustum(); this._pm = new THREE.Matrix4();
     this.save = this.freshSave();
     audio.setEchoSource(() => this.echoPos()); audio.subs = hud.subs;
-    this.ai.onState = (a, st) => this.onAtnState(a, st); this.ai.onPager = (a) => { if (!this.save.f.f_S1_15 && this.loop === 1) { this.save.f.f_S1_15 = true; this.say('S1-15'); } };
-    this.ai.onBeam = (a) => { if (!this.save.f.f_S1_16 && a.linger > 0.4) { this.save.f.f_S1_16 = true; this.say('S1-16'); } };
+    this.ai.onState = (a, st) => this.onAtnState(a, st); this.ai.onPager = (a) => { if (this.loop === 1) this.amb('S1-15', 'f_S1_15'); };
+    this.ai.onBeam = (a) => { if (a.linger > 0.4) this.amb('S1-16', 'f_S1_16'); };
     this.ai.onTutorialDone = () => {}; this.onBoard = (hung) => this.setBoardRing(hung);
     this.figures.g = this; this.onFigure = (ev, f, seen) => this.figureEvent(ev, f, seen);
-    this.inter = []; this._buildInteractables(); this.ringMesh = null;
+    this.inter = []; this._buildInteractables(); this.ringMesh = null; this.proxMap = [null, null, null, null]; this.proxHold = null; this.ringHold = 0; hud.onProx = (i, ph) => this.onProx(i, ph);
   }
   freshSave() { return { v: 1, loop: 1, f: {}, inv: {}, puz: { deck_AB: { ips: 15, vari: 0, drift: -(0.01 + Math.random() * 0.02), head: 0, reel: 'DEMO-HB' }, deck_NS: { ips: 7.5, route: 'speaker', reel: null, head: 0, swapped: false } }, samples: [], sightings: [], sub4k: false, catches: 0, wake: 0, runT: 0, ng: false, doors: {} }; }
   get loop() { return this.save.loop; }
-  // ------------------------------------------------------------------ VO queue (no overlapping lines), NG+ lines follow
-  say(id, opts = {}) { this.voQ.push({ id, opts }); this._pump(); }
-  queueSay(id) { this.say(id); }
-  _pump() {
-    if (this.voBusy || !this.voQ.length || !this.audio.ctx) return; const { id, opts } = this.voQ.shift(); this.voBusy = true;
-    if (this.loop === 4 || opts.memo) this.noise('nz_memo');
-    const h = this.audio.say(id, { ...opts, onended: () => { this.voBusy = false; opts.onended && opts.onended(); if (this.save.ng && this.audio.cue(id + '_ng') && !opts.ng) this.voQ.unshift({ id: id + '_ng', opts: { ng: true } }); setTimeout(() => this._pump(), 350); } });
-    if (!h) { this.voBusy = false; opts.onended && opts.onended(); setTimeout(() => this._pump(), 10); }
-    else this._voGuard = setTimeout(() => { if (this.voBusy) { this.voBusy = false; this._pump(); } }, ((this.audio.cue(id) || {}).duration_sec || 6) * 1000 + 4000);
+  // ------------------------------------------------------------------ VO manager: ONE voice, priority queue, dedupe, breathing gap
+  // pri 3 = critical beats (catch/wake, L7, epilogue) · pri 2 = story / direct responses · pri 1 = ambient & inspect barks (dropped, never stacked)
+  get voBusy() { return !!this.voCur; }
+  voReset() { this.voQ.length = 0; this.ambQ.length = 0; this.voCur = null; this.audio.stopVo(0.015); this.voNextAt = this.runT; }
+  say(id, opts = {}) {
+    const rej = () => { if (opts.onended) setTimeout(() => opts.onended(), 0); return false; };
+    if (!this.audio.cue(id)) return rej();
+    const pri = opts.pri ?? 2;
+    if (opts.interrupt) { this.voQ = this.voQ.filter((q) => q.pri >= 3); this.audio.stopVo(0.015); this.voCur = null; this.voNextAt = this.runT; }
+    else {
+      if (!opts.ng && !opts.repeat && this.voSeen.has(id)) return rej();
+      if (opts.repeat && this.runT - (this.voLastById[id] ?? -99) < 20) return rej();
+      if (this.voCur && this.voCur.id === id) return rej();
+      if (this.voQ.some((q) => q.id === id)) return rej();
+      if (pri <= 1 && (this.voCur || this.voQ.length || this.runT - this.voLastEnd < 7)) return false;
+      const cap = pri >= 3 ? 3 : 2;
+      if (this.voQ.length >= cap) {
+        let lo = 0; for (let i = 1; i < this.voQ.length; i++) if (this.voQ[i].pri <= this.voQ[lo].pri) lo = i;
+        if (this.voQ[lo].pri >= pri) return rej();
+        const dropped = this.voQ.splice(lo, 1)[0]; if (dropped.opts.onended) setTimeout(() => dropped.opts.onended(), 0);
+      }
+    }
+    const e = { id, opts, pri }; let at = this.voQ.length; while (at > 0 && this.voQ[at - 1].pri < pri) at--; this.voQ.splice(at, 0, e);
+    this.voSeen.add(id); if (opts.repeat) this.voLastById[id] = this.runT;
+    return true;
+  }
+  queueSay(id) { return this.say(id); }
+  // set the flag only when the line was actually accepted (a tap on a clue while she is mid-sentence just stays available)
+  bark(key, id, pri = 1) { if (this.save.f[key]) return false; if (this.say(id, { pri })) { this.save.f[key] = true; return true; } return false; }
+  // ambient trigger that must not be lost: waits (max 40 s) until the voice is idle and the 7 s ambient cooldown has passed
+  amb(id, key) { if ((key && this.save.f[key]) || this.ambQ.some((q) => q.id === id)) return; this.ambQ.push({ id, key, t: this.runT }); }
+  _voTick() {
+    if (this.voCur) {
+      const c = this.audio.cue(this.voCur.id); if (this.runT - this.voCur.t0 > ((c && c.duration_sec) || 6) + 5) { this.audio.stopVo(0.02); this._voDone(this.voCur); }
+      return;
+    }
+    if (!this.audio.ctx) return;
+    for (let i = this.ambQ.length - 1; i >= 0; i--) if (this.runT - this.ambQ[i].t > 40) this.ambQ.splice(i, 1);
+    if (this.ambQ.length && this.entered && !this.voQ.length && this.runT - this.voLastEnd >= 7 && this.runT - this.lastAmbT >= 7) {
+      const q = this.ambQ[0]; if (this.say(q.id, { pri: 1 })) { this.ambQ.shift(); if (q.key) this.save.f[q.key] = true; this.lastAmbT = this.runT; }
+    }
+    if (!this.voQ.length || this.runT < this.voNextAt) return;
+    const e = this.voQ[0]; if (e.opts.memo || (this.loop === 4 && e.opts.memo)) this.noise('nz_memo');
+    const cur = { id: e.id, opts: e.opts, pri: e.pri, t0: this.runT };
+    const h = this.audio.say(e.id, { gain: e.opts.gain, interrupt: false, onended: () => { if (this.voCur === cur) this._voDone(cur); } });
+    if (!h) { this.voNextAt = this.runT + 0.4; e.fail = (e.fail || 0) + 1; if (e.fail > 10) { this.voQ.shift(); if (e.opts.onended) e.opts.onended(); } return; }
+    this.voQ.shift(); this.voCur = cur;
+  }
+  _voDone(cur) {
+    this.voCur = null; this.voLastEnd = this.runT; this.voNextAt = this.runT + 1.4; // breathing gap
+    if (cur.opts.onended) try { cur.opts.onended(); } catch (e) { console.warn(e); }
+    if (this.save.ng && !cur.opts.ng && this.audio.cue(cur.id + '_ng')) this.say(cur.id + '_ng', { ng: true, pri: cur.pri });
   }
   tapeId(id) { return this.save.sub4k && this.audio.cue(id + '_sub4k') ? id + '_sub4k' : id; }
   after(sec, fn) { this.timers.push({ t: this.runT + sec, fn }); }
   // ------------------------------------------------------------------ noise + VU
-  noise(type, x, z) { const N = NZ[type]; if (!N) return; if (x === undefined) { x = this.player.pos.x; z = this.player.pos.y; } this.ai.noise({ type, x, z, r: type === 'nz_memo' && this.loop === 4 ? 1.0 : N.r, imp: N.imp, cls: N.cls }); this.vuT = Math.max(this.vuT, N.vu); if (N.cls === 'loud') this.lastLoud = { t: this.runT, x, z }; }
-  noiseCont(type, x, z, dt) { const N = NZ[type]; this.ai.noise({ type, x, z, r: N.r, imp: N.imp, cls: N.cls, cont: true, dt }); this.vuT = Math.max(this.vuT, N.vu); this.speakerT = this.runT; }
+  noise(type, x, z) { const N = NZ[type]; if (!N) return; if (x === undefined) { x = this.player.pos.x; z = this.player.pos.y; } if (this.entered) this.ai.noise({ type, x, z, r: type === 'nz_memo' && this.loop === 4 ? 1.0 : N.r, imp: N.imp, cls: N.cls }); this.vuT = Math.max(this.vuT, N.vu); if (N.cls === 'loud') this.lastLoud = { t: this.runT, x, z }; }
+  noiseCont(type, x, z, dt) { const N = NZ[type]; if (this.entered) this.ai.noise({ type, x, z, r: N.r, imp: N.imp, cls: N.cls, cont: true, dt }); this.vuT = Math.max(this.vuT, N.vu); this.speakerT = this.runT; }
   echoPos() { // splice echo comes from an active figure placement in this loop (scene1 §4); else from the deep end
     if (this.save.f.f_echoes_retired) return null; let best = null, bd = 1e9; const c = this.camera.position;
     for (const f of this.figures.list) if (f.loop === this.loop && f.state === 'active') { const d = f.real.distanceTo(c); if (d < bd) { bd = d; best = f; } }
@@ -71,13 +114,12 @@ export class Game {
   }
   enterLoop(n, fresh = false) {
     const S = this.save; S.loop = n; this.loopT = 0; this.world.applyLoop(n); this.eng.applyPreset(presetFor(n), n); this.lighting.overrides.exitFlicker = S.f['f_release_L' + n] ? 1 : -1;
-    this.figures.resetLoop(n); this.ai.setLoop(n); this.decals.clearLive(); this.ctxFlags = {}; this.ai.tutorialArmed = false; this.setBoardRing(false);
+    this.entered = false; this.corrT = 0; this.voSeen = new Set(); this.ambQ.length = 0; this.figures.resetLoop(n); this.ai.setLoop(n); this.decals.clearLive(); this.ctxFlags = {}; this.ai.tutorialArmed = false; this.setBoardRing(false);
     this.lighting.overrides.fx2Only = (n === 7); if (n === 7) S.sub4k = true;
     this._applyLoopProps(n); this.loopArmed = !!S.f['f_release_L' + n] && n < 8; this.sd = { latched: false, t: 0 }; this.fdOpened = false; this.l7 = null;
     if (fresh) { this.player.setPose(0, 1.75, 0); this.player.floorY = 0; }
     this._exitSign(S.f['f_release_L' + n] ? 0.9 : 0);
-    if (n === 1 && fresh && !S.f.f_spawned) { S.f.f_spawned = true; this.world.setDoor('S0', 70, true); this.after(0.4, () => { this.world.setDoor('S0', 0); this.after(0.8, () => this.audio.play('door_latch', { pos: [0, 1.1, 2.75], gain: -2 })); }); this.after(1.6, () => this.say('S1-02')); this.after(4.5, () => this.say(MEMO[1], { memo: true })); }
-    else if (MEMO[n] && n > 1) this.after(1.4, () => this.say(MEMO[n], { memo: true }));
+    if (n === 1 && fresh && !S.f.f_spawned) { S.f.f_spawned = true; this.world.setDoor('S0', 70, true); this.after(0.4, () => { this.world.setDoor('S0', 0); this.after(0.8, () => this.audio.play('door_latch', { pos: [0, 1.1, 2.75], gain: -2 })); }); this.after(3.0, () => this.say('S1-02')); }
     if (n === 8) { this.world.setTally(11); this.tallyPending = true; }
     this.persist();
   }
@@ -102,7 +144,7 @@ export class Game {
   panelUnmute() {
     const S = this.save; if (S.f.f_panel_unmuted) return; S.f.f_panel_unmuted = true; const p = [-3.4, 1.35, -10.15];
     this.audio.play('fire_panel_mute', { pos: p, gain: -2 }); this.after(0.5, () => this.audio.play('fire_panel_printer', { pos: p, gain: -4 }));
-    this.after(1.5, () => this.say('L6-05')); this.audio.forceEcho('fire_panel_mute', this.echoPos() || [0.3, 1.4, -21]);
+    this.after(1.5, () => this.say('L6-05', { pri: 2 })); this.audio.forceEcho('fire_panel_mute', this.echoPos() || [0.3, 1.4, -21]);
     this.lighting.overrides.panelAmber = 0.4; this.checkRelease();
   }
   setBoardRing(on) {
@@ -111,59 +153,85 @@ export class Game {
   }
   // ------------------------------------------------------------------ interactables
   _buildInteractables() {
-    const I = (o) => this.inter.push(Object.assign({ r: 0.35, reach: INPUT.tap.reach, when: () => true }, o));
+    const I = (o) => this.inter.push(Object.assign({ r: 0.35, reach: INPUT.tap.reach, when: () => true, usable: () => true }, o));
     const L = () => this.loop, F = () => this.save.f, inv = () => this.save.inv;
     // doors
-    for (const id of ['NS', 'AUD', 'LIN', 'BTH', 'UT', 'FD', 'S0', 'V1', 'SD', 'V1A', 'D9', 'TR9']) I({ id: 'door_' + id, door: id, r: 0.45, reach: INPUT.tap.doorReach, pos: () => this.doorCentre(id), tap: () => this.tapDoor(id) });
-    for (const s of this.layout.sealed_doors) I({ id: 'sealed_' + s.id, r: 0.45, reach: INPUT.tap.doorReach, pos: () => [s.side === 'W' ? -1.42 : 1.42, 1.1, s.pos[1]], tap: () => this.rattle([s.side === 'W' ? -1.42 : 1.42, 1.1, s.pos[1]]) });
-    for (const [id, z] of [['LK1', -22.55], ['LK2', -23.35]]) I({ id: 'locker_' + id, r: 0.4, reach: 1.4, pos: () => [-1.42, 1.2, z], tap: () => this.toggleHide(id === 'LK1' ? 'PH4' : 'PH5') });
+    // doors: the anchor is the actual lever/handle point (follows the swinging leaf); a tap anywhere on the leaf counts (ray vs leaf plane)
+    for (const id of ['NS', 'AUD', 'LIN', 'BTH', 'UT', 'FD', 'S0', 'V1', 'SD', 'V1A', 'D9', 'TR9']) I({ id: 'door_' + id, door: id, r: 0.45, reach: 2.0, pos: () => this.doorGeo(id).handle, usable: () => this.doorUsable(id), tap: () => this.tapDoor(id) });
+    for (const sd of this.layout.sealed_doors) I({ id: 'sealed_' + sd.id, r: 0.5, reach: 2.0, usable: () => false, pos: () => [sd.side === 'W' ? -1.42 : 1.42, 1.1, sd.pos[1]], tap: () => this.rattle([sd.side === 'W' ? -1.42 : 1.42, 1.1, sd.pos[1]]) });
+    // hide spots (gurney lees, linen closet, lockers); dark alcoves are automatic (hold still)
+    for (const h of this.layout.hides) {
+      if (h.kind === 'dark') continue; const P = HIDES.phys[h.id]; const v = h.volume; const cx = (v[0] + v[2]) / 2, cz = (v[1] + v[3]) / 2; const y = P.kind === 'locker' ? 1.2 : P.kind === 'closet' ? 1.15 : 0.8;
+      const ax = P.kind === 'locker' ? -1.42 : cx;
+      I({ id: 'hide_' + h.id, hide: h.id, r: 0.45, reach: P.kind === 'locker' ? 1.5 : 1.7, pos: () => [ax, y, cz], usable: () => !this.player.hide && this.canUse(h), tap: () => this.toggleHide(h.id) });
+    }
+    I({ id: 'unhide', screen: true, reach: 99, pos: () => [0, 0, 0], usable: () => !!(this.player.hide && this.player.hide.phys), tap: () => this.exitHide() });
     // L1
-    I({ id: 'cal', pos: () => [2.55, 0.9, -12.5], r: 0.5, when: () => L() === 1 || !F().f_cal_sample_taken, tap: () => this.puzzles.open('cal', { focus: { pos: [2.55, 1.57, -12.5], yaw: -90, pitch: -4 } }) });
+    I({ id: 'cal', pos: () => [2.15, 0.5, -13.0], r: 0.5, when: () => L() === 1 || !F().f_cal_sample_taken, tap: () => this.puzzles.open('cal', { focus: { pos: [2.55, 1.57, -12.5], yaw: -90, pitch: -4 } }) });
     I({ id: 'surveyor', pos: () => [-1.9, 0.85, -9.75], when: () => L() === 1, tap: () => this.puzzles.open('surveyor', { focus: { pos: [-1.25, 1.45, -9.75], yaw: 90, pitch: -38 } }) });
-    I({ id: 'board', pos: () => [-1.38, 1.6, -1.8], r: 0.4, tap: () => { const n = this.loop >= 8 ? 12 : 11; this.read(['SUBJECTS ON WING: ' + n, 'chalk · 38 years of dust'], true); if (!F().f_S1_01b) { F().f_S1_01b = true; this.say('S1-01b'); } } });
-    I({ id: 'gown', pos: () => [2.66, 1.35, -4.62], when: () => L() <= 5, tap: () => { this.read(['VANE INST. / SLEEP STUDY', '19-11-88 / SUBJ. 04-B'], true); if (L() === 3 && !F().f_L3_03) { F().f_L3_03 = true; this.say('L3-03'); } else if (!F().f_S1_04) { F().f_S1_04 = true; this.say('S1-04'); this.say('S1-04b'); } } });
-    I({ id: 'smear', pos: () => [1.4, 1.1, -4.98], r: 0.3, tap: () => { if (!F().f_S1_05) { F().f_S1_05 = true; this.say('S1-05'); } } });
-    I({ id: 'height', pos: () => [1.5, 1.44, -3.9], r: 0.3, when: () => L() >= 3, tap: () => { this.read(['T.L.  11', 'J.L.  11 — a centimetre taller'], true); if (!F().f_L3_02) { F().f_L3_02 = true; this.say('L3-02'); } } });
+    I({ id: 'board', pos: () => [-1.38, 1.6, -1.8], r: 0.4, tap: () => { const n = this.loop >= 8 ? 12 : 11; this.read(['SUBJECTS ON WING: ' + n, 'chalk · 38 years of dust'], true); this.bark('f_S1_01b', 'S1-01b'); } });
+    I({ id: 'gown', pos: () => [2.66, 1.35, -4.62], when: () => L() <= 5, tap: () => { this.read(['VANE INST. / SLEEP STUDY', '19-11-88 / SUBJ. 04-B'], true); if (L() === 3) this.bark('f_L3_03', 'L3-03'); else if (this.bark('f_S1_04', 'S1-04')) this.say('S1-04b', { pri: 2 }); } });
+    I({ id: 'smear', pos: () => [1.4, 1.1, -4.98], r: 0.3, tap: () => { this.bark('f_S1_05', 'S1-05'); } });
+    I({ id: 'height', pos: () => [1.5, 1.44, -3.9], r: 0.3, when: () => L() >= 3, tap: () => { this.read(['T.L.  11', 'J.L.  11 — a centimetre taller'], true); this.bark('f_L3_02', 'L3-02'); } });
     I({ id: 'roster', pos: () => [-1.85, 0.8, -10.12], r: 0.3, tap: () => this.read(['ROSTER · EAST WING · 19-11-88', 'twelve names · Subj. 01 – 12', 'J. LIND, 11 · T. LIND, 11'], true) });
-    I({ id: 'plate', pos: () => [-1.4, 1.65, -20.1], r: 0.35, tap: () => { if (L() >= 7 && F().f_padlock_open && !F().f_grille_open) return this.puzzles.open('grille', { focus: { pos: [-0.5, 1.5, -20.1], yaw: 90, pitch: -6 } }); this.read(['OBSERVATION NINE', 'AUTHORISED STAFF ONLY'], false); if (!F().f_S1_13) { F().f_S1_13 = true; this.say('S1-13'); } } });
-    I({ id: 'grille', pos: () => [-1.4, 1.1, -20.4], r: 0.45, when: () => L() >= 7 && F().f_padlock_open && !F().f_grille_open, tap: () => this.puzzles.open('grille', { focus: { pos: [-0.5, 1.5, -20.1], yaw: 90, pitch: -6 } }) });
-    I({ id: 'padlock', pos: () => [-1.38, 1.05, -19.4], r: 0.3, when: () => !F().f_padlock_open, tap: () => this.tapPadlock() });
-    I({ id: 'bolt', pos: () => [-1.38, 0.9, -18.3], r: 0.3, when: () => !F().f_bolt_open, tap: () => this.tapBolt() });
+    I({ id: 'plate', pos: () => [-1.4, 1.65, -20.1], r: 0.35, tap: () => { if (L() >= 7 && F().f_padlock_open && !F().f_grille_open) return this.puzzles.open('grille', { focus: { pos: [-0.5, 1.5, -20.1], yaw: 90, pitch: -6 } }); this.read(['OBSERVATION NINE', 'AUTHORISED STAFF ONLY'], false); this.bark('f_S1_13', 'S1-13'); } });
+    I({ id: 'grille', pos: () => [-1.4, 1.1, -20.4], r: 0.45, when: () => L() >= 7 && F().f_padlock_open && !F().f_grille_open, usable: () => true, tap: () => this.puzzles.open('grille', { focus: { pos: [-0.5, 1.5, -20.1], yaw: 90, pitch: -6 } }) });
+    I({ id: 'padlock', pos: () => [-1.38, 1.05, -19.4], r: 0.3, when: () => !F().f_padlock_open, usable: () => this.loop >= 7 && !!inv().itm_key_ring_obs, tap: () => this.tapPadlock() });
+    I({ id: 'bolt', pos: () => [-1.38, 0.9, -18.3], r: 0.3, when: () => !F().f_bolt_open, usable: () => this.loop >= 7 && !!this.l7 && this.l7.act >= 5, tap: () => this.tapBolt() });
     // L2 / L3 decks
     I({ id: 'deckAB', pos: () => [2.0, 0.95, -11.3], r: 0.45, when: () => L() === 2, tap: () => this.puzzles.open('deck', { which: 'AB', focus: { pos: [2.0, 1.5, -12.05], yaw: 0, pitch: -38 } }) });
     I({ id: 'rack', pos: () => [-3.0, 1.1, -7.25], r: 0.45, when: () => L() === 2 || L() === 3, tap: () => this.takeReel() });
-    I({ id: 'deckNS', pos: () => [-2.05, 0.9, -9.3], r: 0.35, when: () => (L() === 2 || L() === 3), tap: () => { if (!this.save.puz.deck_NS.reel) { this.say('TH-01'); return; } this.puzzles.open('deck', { which: 'NS', focus: { pos: [-1.35, 1.5, -9.3], yaw: 90, pitch: -40 } }); } });
+    I({ id: 'deckNS', pos: () => [-2.05, 0.9, -9.3], r: 0.35, usable: () => !!this.save.puz.deck_NS.reel, when: () => (L() === 2 || L() === 3), tap: () => { if (!this.save.puz.deck_NS.reel) { this.say('TH-01', { pri: 1, repeat: true }); return; } this.puzzles.open('deck', { which: 'NS', focus: { pos: [-1.35, 1.5, -9.3], yaw: 90, pitch: -40 } }); } });
     I({ id: 't05la', pos: () => [2.6, 1.02, -4.15], r: 0.3, when: () => L() === 3, tap: () => this.puzzles.open('dicta', { tape: 'T-05' }) });
     I({ id: 't05ab', pos: () => [3.15, 0.8, -11.2], r: 0.3, when: () => L() === 4, tap: () => this.puzzles.open('dicta', { tape: 'T-05' }) });
     // L4 key board (hold-to-lift handled in update), L5 cabinet, L6 drawer + panel
-    I({ id: 'ring', pos: () => [-5.13, 1.42, -8.6], r: 0.3, when: () => L() === 4 && this.ringOnBoard, hold: true, tap: () => {} });
-    I({ id: 'cabinet', pos: () => [-4.6, 0.9, -10.0], r: 0.45, tap: () => this.tapCabinet() });
-    I({ id: 'drawer', pos: () => [2.3, 0.82, -11.1], r: 0.35, tap: () => this.tapDrawer() });
-    I({ id: 'panel', pos: () => [-3.4, 1.35, -10.15], r: 0.35, tap: () => { if (L() === 6 || F().f_panel_unmuted) this.puzzles.open('panel', { focus: { pos: [-3.4, 1.5, -9.4], yaw: 0, pitch: -8 } }); else this.read(['FIRE PANEL · NIGHT MUTE', 'key switch: MUTE'], false); } });
+    I({ id: 'ring', pos: () => [-5.13, 1.42, -8.6], r: 0.3, when: () => L() === 4 && this.ringOnBoard, usable: () => !this.save.inv.itm_key_ring_obs, hold: true, tap: () => {} });
+    I({ id: 'cabinet', pos: () => [-4.6, 0.9, -10.0], r: 0.45, usable: () => !!this.save.inv.itm_key_ring_obs && this.loop >= 5, tap: () => this.tapCabinet() });
+    I({ id: 'drawer', pos: () => [2.5, 0.85, -11.1], r: 0.35, usable: () => this.loop >= 6 && !!this.save.inv.itm_key_ring_obs, tap: () => this.tapDrawer() });
+    I({ id: 'panel', pos: () => [-3.4, 1.35, -10.15], r: 0.35, usable: () => this.loop >= 6 || !!F().f_panel_unmuted, tap: () => { if (L() === 6 || F().f_panel_unmuted) this.puzzles.open('panel', { focus: { pos: [-3.4, 1.5, -9.4], yaw: 0, pitch: -8 } }); else this.read(['FIRE PANEL · NIGHT MUTE', 'key switch: MUTE'], false); } });
   }
-  doorCentre(id) { const d = this.world.doors[id]; if (!d) return [0, -50, 0]; const len = d.width * 0.5, c = d.def.closed_dir; return [d.def.hinge[0] + c[0] * len, (d.y || 0) + 1.1, d.def.hinge[1] + c[1] * len]; }
+  doorGeo(id) {
+    const d = this.world.doors[id]; if (!d) return { handle: [0, -50, 0], hinge: [0, 0], end: [0, 0], dir: [1, 0], y: 0, width: 1 };
+    const c = d.def.closed_dir, sw = d.def.swing_dir, a = d.angle * D2R, dx = c[0] * Math.cos(a) + sw[0] * Math.sin(a), dz = c[1] * Math.cos(a) + sw[1] * Math.sin(a);
+    const hx = d.def.hinge[0], hz = d.def.hinge[1], lx = Math.max(0.5, d.width - 0.11), y = d.y || 0;
+    let nx = -dz, nz = dx; const px = this.player.pos.x - (hx + dx * lx), pz = this.player.pos.y - (hz + dz * lx); if (nx * px + nz * pz < 0) { nx = -nx; nz = -nz; }
+    return { handle: [hx + dx * lx + nx * 0.07, y + 1.0, hz + dz * lx + nz * 0.07], hinge: [hx, hz], end: [hx + dx * d.width, hz + dz * d.width], dir: [dx, dz], y, width: d.width, seg: d.seg };
+  }
+  doorCentre(id) { return this.doorGeo(id).handle; }
+  doorUsable(id) {
+    const n = this.loop, S = this.save, d = this.world.doors[id]; if (!d) return false; const open = d.angle > 20;
+    switch (id) {
+      case 'UT': case 'V1A': case 'S0': case 'D9': return false;
+      case 'TR9': return n >= 7 && !!S.f.f_bolt_open && !open;
+      case 'BTH': return n >= 4;
+      case 'FD': return !open && (n >= 8 || !!S.f['f_release_L' + n]);
+      case 'V1': case 'SD': return !open;
+      default: return n < 7; // NS / AUD / LIN: stay shut (rattle) from Loop 7
+    }
+  }
   rattle(p) { this.audio.play(this.audio.fromPool('door_locked_rattle'), { pos: p, gain: -4, own: true }); this.noise('nz_door_soft', p[0], p[2]); }
   read(lines, paper) { this.puzzles.open('read', { lines, paper }); if (!this.save.f.f_TH01) { this.save.f.f_TH01 = true; } }
   tapDoor(id) {
     const W = this.world, d = W.doors[id], S = this.save, n = this.loop; const p = this.doorCentre(id);
     if (id === 'UT' || id === 'V1A' || (id === 'D9') || (id === 'TR9' && !(n >= 7 && S.f.f_bolt_open))) return this.rattle(p);
     if (id === 'BTH' && n < 4) return this.rattle(p);
+    if (n >= 7 && (id === 'NS' || id === 'AUD' || id === 'LIN')) return this.rattle(p);
     if (id === 'S0') { if (d.angle > 3) { W.setDoor('S0', 0); this.after(0.6, () => this.audio.play('door_latch', { pos: p, gain: -4, own: true })); return; } return this.rattle(p); }
     if (id === 'FD') {
-      if (n >= 8) { if (!this.fdOpened) { this.fdOpened = true; W.setDoor('FD', 85); this.audio.play('door_creak_2', { pos: p, gain: -6 }); this.say('E-00'); this.after(5, () => this.say('E-01')); this.after(18, () => this.say('E-02')); this.after(36, () => this.say('E-03')); } return; }
+      if (n >= 8) { if (!this.fdOpened) { this.fdOpened = true; W.setDoor('FD', 85); this.audio.play('door_creak_2', { pos: p, gain: -6 }); this.say('E-00', { pri: 3 }); this.after(5, () => this.say('E-01', { pri: 3 })); this.after(18, () => this.say('E-02', { pri: 3 })); this.after(36, () => this.say('E-03', { pri: 3 })); } return; }
       if (!S.f['f_release_L' + n]) return this.rattle(p);
-      if (d.angle < 20) { W.setDoor('FD', 85); this.fdOpened = true; this.audio.play(this.audio.fromPool('door_creak'), { pos: p, gain: -6, own: true }); this.noise('nz_door_soft'); if (n === 1 && !S.f.f_S1_17) { S.f.f_S1_17 = true; this.say('S1-17'); } }
+      if (d.angle < 20) { W.setDoor('FD', 85); this.fdOpened = true; this.audio.play(this.audio.fromPool('door_creak'), { pos: p, gain: -6, own: true }); this.noise('nz_door_soft'); if (n === 1 && !S.f.f_S1_17) { S.f.f_S1_17 = true; this.say('S1-17', { pri: 2 }); } }
       return;
     }
     if (id === 'SD') { if (d.angle < 20) { W.setDoor('SD', 80); this.sd = { latched: false, t: 0, closing: false }; this.audio.play('door_creak_1', { pos: p, gain: -6, own: true }); } return; }
     const open = d.angle < 20; const tgt = open ? (id === 'V1' ? 85 : 90) : 0;
     W.setDoor(id, tgt); this.save.doors[id] = tgt;
     this.audio.play(open ? this.audio.fromPool('door_creak') : 'door_latch', { pos: p, gain: -6, own: true }); this.noise('nz_door_soft');
-    if (!open && id === 'NS' && n === 1 && !S.f.f_S1_11) { S.f.f_S1_11 = true; this.after(1.2, () => { this.audio.play('room9_bolt_close', { pos: [-1.38, 0.9, -18.3], gain: -6 }); this.boltEchoT = this.runT; }); this.after(2.8, () => this.say('S1-11')); }
+    if (!open && id === 'NS' && n === 1 && !S.f.f_S1_11) { S.f.f_S1_11 = true; this.after(1.2, () => { this.audio.play('room9_bolt_close', { pos: [-1.38, 0.9, -18.3], gain: -6 }); this.boltEchoT = this.runT; }); this.after(2.8, () => this.say('S1-11', { pri: 2 })); }
     if (!open && id === 'V1') this.v1Closed = true;
   }
   takeReel() {
-    const ns = this.save.puz.deck_NS, n = this.loop; const want = n === 2 ? 'TH-11' : 'JL-11'; if (ns.reel === want) { this.say('TH-01'); return; }
+    const ns = this.save.puz.deck_NS, n = this.loop; const want = n === 2 ? 'TH-11' : 'JL-11'; if (ns.reel === want) { this.say('TH-01', { pri: 1, repeat: true }); return; }
     ns.reel = want; ns.head = 0; ns.swapped = false; ns.revPlays = 0; this.world.anchors.reel_ns.visible = true; this.audio.play('reel_swap', { pos: [-3.0, 1.1, -7.25], gain: -8 }); this.decks.NS.cueId = null;
   }
   tapCabinet() {
@@ -181,11 +249,11 @@ export class Game {
   }
   tapPadlock() {
     const n = this.loop, S = this.save, p = [-1.38, 1.05, -19.4];
-    if (!S.inv.itm_key_ring_obs) { this.rattle(p); if (!S.f.f_S1_13b) { S.f.f_S1_13b = true; this.say('S1-13b'); } return; }
+    if (!S.inv.itm_key_ring_obs) { this.rattle(p); this.bark('f_S1_13b', 'S1-13b'); return; }
     if (n === 4) { this.audio.play('key_resist', { pos: p, gain: -4 }); return; }
-    if (n === 5) { this.audio.play('key_resist', { pos: p, gain: -2 }); if (!S.f.f_obs_tried_L5) { S.f.f_obs_tried_L5 = true; this.say('L5-07'); } return; }
-    if (n === 6) { this.audio.play('key_resist', { pos: p, gain: -2 }); if (!S.f.f_L6_06) { S.f.f_L6_06 = true; this.say('L6-06'); } return; }
-    S.f.f_padlock_open = true; this.audio.play('padlock_unlock', { pos: p, gain: -2, own: true }); this.world.anchors.padlock.visible = false; this.say('L7-01b');
+    if (n === 5) { this.audio.play('key_resist', { pos: p, gain: -2 }); this.bark('f_obs_tried_L5', 'L5-07'); return; }
+    if (n === 6) { this.audio.play('key_resist', { pos: p, gain: -2 }); this.bark('f_L6_06', 'L6-06'); return; }
+    S.f.f_padlock_open = true; this.audio.play('padlock_unlock', { pos: p, gain: -2, own: true }); this.world.anchors.padlock.visible = false; this.say('L7-01b', { pri: 3 });
   }
   tapBolt() {
     const S = this.save; if (this.loop < 7) { this.audio.play('door_locked_rattle_1', { pos: [-1.38, 0.9, -18.3], gain: -8 }); return; }
@@ -196,7 +264,7 @@ export class Game {
     const S = this.save; if (S.f.f_bolt_open) return; S.f.f_bolt_open = true; const p = [-1.38, 0.9, -18.3];
     this.audio.play('r9_bolt_chunk', { pos: p, gain: -1 }); this.after(0.186, () => this.audio.play('r9_bolt_clack', { pos: p, gain: -1 }));
     this.after(0.9, () => { this.world.setDoor('D9', 80); this.audio.play('door_creak_2', { pos: p, gain: -6 }); });
-    this.after(1.6, () => this.say('L7-10', { noEcho: true, onended: () => { this.audio.forceEcho('L7-10', [-3.6, 1.4, -20.2]); this.after(2.6, () => { S.f.f_echoes_retired = true; this.audio.echoesRetired = true; }); } }));
+    this.after(1.6, () => this.say('L7-10', { pri: 3, onended: () => { this.audio.forceEcho('L7-10', [-3.6, 1.4, -20.2]); this.after(2.6, () => { S.f.f_echoes_retired = true; this.audio.echoesRetired = true; }); } }));
     if (this.t08) { const h = this.t08; this.after(3, () => h.stop(2.5)); this.t08 = null; }
     this.ctxFlags.revealFig = false; this.figures.forceConsume('fig_bg_corrB_7_1'); if (this.ownRefl) { this.ownRefl.visible = false; }
     // epilogue: loop 8, disarmed, board -> 12 when out of frustum, FD opens onto the east stair
@@ -243,7 +311,7 @@ export class Game {
     if (this.mode !== 'play') return; this.mode = 'catch'; this.puzzles.close(true); this.audio.catchFx(); this.save.catches++; this.ai.recordCatch(this.runT);
     if (this.t08) { this.t08.stop(0.2); this.t08 = null; }
     for (const k of ['AB', 'NS', 'dict']) this.decks[k].stop(true);
-    this.catchT = 0; this.player.locked = true; this.hud.show(false); this.hud.subs.clear(); this.voQ.length = 0;
+    this.catchT = 0; this.player.locked = true; this.hud.show(false); this.hud.subs.clear(); this.voReset();
   }
   _catchTick(dt) {
     this.catchT += dt; const u = this.eng.post.comp.uniforms; u.uFade.value = Math.max(0, 1 - this.catchT / 0.9);
@@ -251,7 +319,7 @@ export class Game {
       this.woke = true; if (this.player.hide) this.exitHide(); this.player.locked = true;
       this.ai.resetAll(); this.figures.rearm(); this.decals.clearLive(); this.world.applyLoop(this.loop); this._applyLoopProps(this.loop);
       const B = this.layout.chk_bed; this.player.floorY = 0; this.player.override = { pos: new THREE.Vector3(3.15, 0.78, -2.4), yaw: 90 * D2R, pitch: 70 * D2R };
-      this.wakeT = 0; this.say(WAKE[this.save.wake % 4]); this.save.wake++; this.persist();
+      this.wakeT = 0; this.say(WAKE[this.save.wake % 4], { pri: 3, interrupt: true, repeat: true }); this.save.wake++; this.persist();
     }
     if (this.woke) {
       this.wakeT += dt; const t = this.wakeT, cam = this.camera; u.uFade.value = Math.min(1, t / 2.0);
@@ -265,7 +333,7 @@ export class Game {
   }
   // ------------------------------------------------------------------ attendants / figures hooks
   onAtnState(a, st) { if (st === AS.GRAB) this.puzzles.close(true); if (st === AS.ALERT || st === AS.APPROACH) { if (this.inOverlay && this.puzzles.cur && this.puzzles.cur.kind !== 'read') this.puzzles.close(true); } }
-  figureEvent(ev, f, seen) { if (ev === 'consumed' && seen && f.rec) this.save.sightings.push(f.rec); if (ev === 'consumed' && f.id === 'fig_bg_corrB_1_1' && !this.save.f.f_S1_07) { this.save.f.f_S1_07 = true; this.after(1.0, () => this.say('S1-07')); } }
+  figureEvent(ev, f, seen) { if (ev === 'consumed' && seen && f.rec) this.save.sightings.push(f.rec); if (ev === 'consumed' && f.id === 'fig_bg_corrB_1_1') this.amb('S1-07', 'f_S1_07'); }
   // ------------------------------------------------------------------ L7 acts
   _l7(dt) {
     const L = this.l7 || (this.l7 = { act: 0, t: 0, w9T: 0, away: false, turnT: 0 }), pl = this.player, S = this.save; L.t += dt;
@@ -276,11 +344,11 @@ export class Game {
       this.after(0.6, () => { this.glide = null; pl.override = null; pl.setPose(-1.65, -20.1, 90); pl.locked = true; pl.lookMul = 0.35; });
       this.t08 = this.audio.play(this.tapeId('T-08') === 'T-08_sub4k' ? 'T-08_sub4k' : 'T-08_full', { pos: [-3.6, 0.9, -20.6], loop: true, gain: -2, bus: 'tapes' }); this.t08Id = this.t08 && this.t08.id;
       if (this.t08) this.hud.subs.track(this.t08, (this.audio.cue('T-08_full') || {}).segments || [], 'julian', this.audio, 1);
-      this.after(1.2, () => this.say('L7-02')); this.eng.post.setPreset(this.eng.PS, true);
+      this.after(1.2, () => this.say('L7-02', { pri: 3 })); this.eng.post.setPreset(this.eng.PS, true);
     }
     if (L.act === 2) { // beat 4: centre of the beam on W9 >= 1 s and T-08 past 03.0
       const tp = this._t08Pos(); const W9 = new THREE.Vector3(-2.2, 1.45, -20.1); const on = this.lighting.flashOn && this.lighting.flashLinger(W9) > 0.5;
-      L.w9T = on ? L.w9T + dt : Math.max(0, L.w9T - dt * 0.5); if (L.w9T >= 1.0 && tp >= 3.0) { L.act = 3; L.t = 0; this.ctxFlags.revealFig = true; this.say('L7-04'); }
+      L.w9T = on ? L.w9T + dt : Math.max(0, L.w9T - dt * 0.5); if (L.w9T >= 1.0 && tp >= 3.0) { L.act = 3; L.t = 0; this.ctxFlags.revealFig = true; this.say('L7-04', { pri: 3 }); }
       if (L.t > 40 && !this.lighting.flashOn) { this.lighting.flashOn = true; this.hud.setGlyph('light', true); }
     }
     if (L.act === 3) { // beat 6: turn away >= 70°, back <= 20°; 12 s fallback eases her round herself
@@ -290,12 +358,12 @@ export class Game {
       if (L.away && L.t > 18 && L.act === 3) { L.turnT += dt; const k = Math.min(1, L.turnT / 1.4); pl.yaw = THREE.MathUtils.lerp(pl.yaw, 90 * D2R, k * 0.2); if (k >= 1) this._beat6(); }
     }
     if (L.act === 4 && !L.subOff && L.t > 25) this.l7SubOff();
-    if (L.act === 4 && L.subOff && L.nineAt != null && this.audio.ctx.currentTime >= L.nineAt) { L.nineAt = null; this.say('L7-09', { onended: () => { L.act = 5; pl.locked = false; pl.lookMul = 1; pl.speedCap = 0.6; this.ctxFlags.l7sub = false; this.puzzles.close(true); } }); }
+    if (L.act === 4 && L.subOff && L.nineAt != null && this.audio.ctx.currentTime >= L.nineAt) { L.nineAt = null; this.say('L7-09', { pri: 3, onended: () => { L.act = 5; pl.locked = false; pl.lookMul = 1; pl.speedCap = 0.6; this.ctxFlags.l7sub = false; this.puzzles.close(true); } }); }
   }
   _beat6() {
     const L = this.l7; if (L.act !== 3) return; L.act = 4; L.t = 0; this.figures.forceConsume('fig_bg_corrB_7_1'); this.ctxFlags.revealFig = false;
     this.ownRefl = this.figures._mesh({ pose: 'room9_reflection', show: new THREE.Vector3(-2.55, 0, -20.1), yaw: Math.PI / 2 });
-    this.say('L7-06'); this.say('L7-07'); this.say('L7-08', { onended: () => { this.ctxFlags.l7sub = true; L.t = 0; this.puzzles.open('recorder', { l7: true }); } });
+    this.say('L7-06', { pri: 3 }); this.say('L7-07', { pri: 3 }); this.say('L7-08', { pri: 3, onended: () => { this.ctxFlags.l7sub = true; L.t = 0; this.puzzles.open('recorder', { l7: true }); } });
   }
   _t08Pos() { const h = this.t08; if (!h || !h.src) return 0; return ((this.audio.ctx.currentTime - h.startedAt) * h.rate) % 14.2; }
   _t08Switch() { // hard cut at the next loop boundary of T-08: start the full route exactly there, stop the old source there
@@ -359,6 +427,7 @@ export class Game {
     if (this.mode === 'idle' || this.mode === 'credits') { if (this.mode === 'credits' && this.replay) this.replay.update(dt); return; }
     this.runT += dt; this.loopT += dt; this.save.runT = this.runT;
     this._flushTimers();
+    this._voTick();
     if (this.glide) this._tickGlide(dt);
     this.input.update(dt);
     this._events();
@@ -367,6 +436,7 @@ export class Game {
     this.player.update(dt, this.input);
     if (this.inOverlay) this.player.locked = was;
     this.room = this.player.room;
+    this._enterCheck(dt);
     this._hidesAuto(dt); this._holdRing(dt); this._seam(dt); this._taps();
     if (this.loop === 1 && !this.ai.tutorialArmed && this.player.pos.y < -16 && this.player.forward().y < -0.2) this.ai.tutorialArmed = true;
     if (this.loop === 7 && this.mode === 'play') this._l7(dt);
@@ -374,20 +444,30 @@ export class Game {
     this._systems(dt);
     this._audioWorld();
     this.checkRelease();
-    if (this.afterTape && !this.voBusy && !this.voQ.length) { const id = this.afterTape; this.afterTape = null; this.say(id); }
+    if (this.afterTape && !this.voCur && !this.voQ.length) { const id = this.afterTape; this.afterTape = null; this.say(id, { pri: 2 }); }
     this.hud.update(this.input.lastActive);
     if (this.runT - (this._saveAt || 0) > 8) { this._saveAt = this.runT; this.persist(); }
+  }
+  // Nothing in the corridor (figures, Attendants, ambient lines, memo) may start until the player has opened V1 and stepped through it.
+  _enterCheck(dt) {
+    if (!this.entered) {
+      const V1 = this.world.doors.V1;
+      if (this.player.pos.y < -0.9 && V1 && V1.angle > 20) {
+        this.entered = true; this.corrT = 0; this.lastAmbT = this.runT; const n = this.loop;
+        if (MEMO[n] && this.mode === 'play') this.after(1.8, () => this.say(MEMO[n], { pri: 2, memo: true }));
+      }
+    } else this.corrT += dt;
   }
   _flushTimers() { const keep = []; for (const t of this.timers) { if (this.runT >= t.t) try { t.fn(); } catch (e) { console.warn(e); } else keep.push(t); } this.timers = keep; }
   _systems(dt) {
     this.world.update(dt);
     this.camera.updateMatrixWorld(); this._pm.multiplyMatrices(this.camera.projectionMatrix, this.camera.matrixWorldInverse); this._frustum.setFromProjectionMatrix(this._pm);
     const pl = this.player, da = this._daCompliant();
-    this.ai.update(dt, { hide: pl.hide, daCompliant: da });
+    if (this.entered) this.ai.update(dt, { hide: pl.hide, daCompliant: da });
     const beamDist = (p) => { const fl = this.lighting.flashLinger(p instanceof THREE.Vector3 ? p : new THREE.Vector3(p.x, p.y || 1.2, p.z)); return fl > 0 ? (1 - fl) : 99; };
     const atns = this.ai.list.map((a) => ({ live: a.live, pos: a.pos, inFrustum: a.inFrustum, bedAudible: a.s > 0.2, n: a.n, z: a.pos.z }));
-    this.figures.update(dt, {
-      p: pl.pos, loopT: this.loopT, loop: this.loop, room: this.room,
+    if (this.entered) this.figures.update(dt, {
+      p: pl.pos, loopT: this.corrT, loop: this.loop, room: this.room,
       t01Playing: !!(this.puzzles.cur && this.puzzles.cur.kind === 'surveyor'),
       calActive: !!this.ctxFlags.calActive, tutorialActive: this.ai.tutorialArmed,
       atnZ: atns.filter((a) => a.live).map((a) => a.pos.z),
@@ -414,7 +494,7 @@ export class Game {
     if (this.tallyPending && this.loop === 8) {
       const b = this.world.anchors.board; if (b) { const sp = new THREE.Sphere(); if (b.geometry) { /* skip */ } const c = new THREE.Vector3(-1.38, 1.6, -1.8); if (!this._frustum.containsPoint(c)) { this.world.setTally(12); this.tallyPending = false; } }
     }
-    this._hot();
+    this._proxUpdate();
     this.audio.updateListener(this.camera);
   }
   _ringLevel(nearest) {
@@ -430,8 +510,8 @@ export class Game {
     if (room === 'AUD' || room === 'AUDC' || room === 'NS') want = 'booth_room_tone';
     if (this.loop >= 5 && want === 'corridor_dread_bed') want = 'corridor_dread_bed_notched';
     if (this.ambId !== want) {
-      if (this.amb) this.amb.stop(1.0);
-      this.amb = this.audio.play(want, { loop: true, bus: 'ambience', gain: -10 }); this.ambId = want;
+      if (this.ambBed) this.ambBed.stop(1.0);
+      this.ambBed = this.audio.play(want, { loop: true, bus: 'ambience', gain: -10 }); this.ambId = want;
     }
   }
   _events() {
@@ -508,36 +588,95 @@ export class Game {
     const v = new THREE.Vector3(x, y, z).project(this.camera); if (v.z > 1) return null;
     return { x: (v.x * 0.5 + 0.5) * window.innerWidth, y: (-v.y * 0.5 + 0.5) * window.innerHeight, z: v.z };
   }
-  _hot() {
-    const pl = this.player; let hot = false, best = null, bd = 1e9;
+  // ------------------------------------------------------------------ proximity buttons + tap targeting
+  _eyeTarget(p, skip) { // can the eye see this anchor? test to a point pulled 0.35 m toward the eye so props sitting in their own solid cell don't self-occlude
+    const e = this.camera.position; let dx = e.x - p[0], dy = e.y - p[1], dz = e.z - p[2]; const l = Math.hypot(dx, dy, dz) || 1; const k = Math.min(0.35, l * 0.5) / l;
+    return this.grid.los(e.x, e.y, e.z, p[0] + dx * k, p[1] + dy * k, p[2] + dz * k, 'shape', skip);
+  }
+  reachDist(it) { // horizontal distance used for reach; doors use the nearest point of the leaf
+    const pl = this.player.pos;
+    if (it.door) { const G = this.doorGeo(it.door), ax = G.hinge[0], az = G.hinge[1], bx = G.end[0], bz = G.end[1], vx = bx - ax, vz = bz - az; const t = Math.max(0, Math.min(1, ((pl.x - ax) * vx + (pl.y - az) * vz) / (vx * vx + vz * vz || 1))); return Math.hypot(pl.x - (ax + vx * t), pl.y - (az + vz * t)); }
+    const p = it.pos(); return Math.hypot(pl.x - p[0], pl.y - p[2]);
+  }
+  _inFront(p) { const v = new THREE.Vector3(p[0], p[1], p[2]).project(this.camera); return v.z < 1 && v.z > -1; }
+  _proxUpdate() {
+    const H = this.hud, W = window.innerWidth, Ht = window.innerHeight; const map = this.proxMap || (this.proxMap = [null, null, null, null]);
+    const hide = () => { for (let i = 0; i < 4; i++) { map[i] = null; H.setProx(i, 0, 0, 0); } this.hot = null; H.setHot(false); };
+    if (this.mode !== 'play' || this.inOverlay || this.player.locked && !this.player.hide || this.player.override || this.glide) return hide();
+    const cands = [];
     for (const it of this.inter) {
-      if (it.when && !it.when()) continue; const p = it.pos(); const d = Math.hypot(pl.pos.x - p[0], pl.pos.y - p[2]);
-      if (d <= (it.reach || INPUT.tap.reach) + 0.3) { const pr = this._project(p[0], p[1], p[2]); if (pr && Math.hypot(pr.x - window.innerWidth / 2, pr.y - window.innerHeight / 2) < 46 && d < bd) { bd = d; best = it; hot = true; } }
+      if (!it.when() || !it.usable()) continue;
+      if (it.screen) { cands.push({ it, x: W / 2, y: Ht * 0.7, d: 0, a: 1 }); continue; }
+      if (this.player.hide) continue;
+      const d = this.reachDist(it); if (d > it.reach + 0.35) continue;
+      const p = it.pos(); const v = new THREE.Vector3(p[0], p[1], p[2]).project(this.camera); if (v.z >= 1 || v.z <= -1) continue;
+      let x = (v.x * 0.5 + 0.5) * W, y = (-v.y * 0.5 + 0.5) * Ht; const ov = Math.max(34 - x, x - (W - 34), 90 - y, y - (Ht - 130), 0); if (ov > 220) continue; // slightly off-screen: pin the button to the edge so it stays tappable
+      x = Math.max(34, Math.min(W - 34, x)); y = Math.max(90, Math.min(Ht - 130, y));
+      const skip = it.door ? this.world.doors[it.door].seg : null; if (!this._eyeTarget(p, skip)) continue;
+      cands.push({ it, x, y, d, a: Math.max(0, Math.min(1, (it.reach + 0.35 - d) / 0.45)) });
     }
-    this.hot = best; this.hud.setHot(hot);
+    cands.sort((q, r) => q.d - r.d); const placed = [];
+    for (const c of cands) { if (placed.length >= 4) break; if (placed.some((q) => Math.abs(q.x - c.x) < 54 && Math.abs(q.y - c.y) < 54)) continue; placed.push(c); }
+    for (let i = 0; i < 4; i++) {
+      const c = placed[i]; if (!c) { map[i] = null; H.setProx(i, 0, 0, 0); continue; }
+      map[i] = c.it; const prog = c.it.hold && this.proxHold === c.it ? Math.min(1, (this.ringHold || 0) / 2.5) : (c.it.hold ? 0 : -1);
+      H.setProx(i, c.x, c.y, c.a, prog);
+    }
+    this.hot = placed[0] ? placed[0].it : null; H.setHot(!!this.hot);
+  }
+  onProx(i, phase) {
+    const it = this.proxMap && this.proxMap[i];
+    if (phase === 'up') { if (this.proxHold && (!it || this.proxHold === it)) { this.proxHold = null; this.ringHold = 0; } return; }
+    if (!it || this.mode !== 'play' || this.inOverlay || !it.usable() || !it.when()) return;
+    if (!it.screen && this.reachDist(it) > it.reach + 0.2) return;
+    this.input.reset();
+    if (it.hold) { this.proxHold = it; this.ringHold = 0; return; }
+    it.tap();
+  }
+  _ray(sx, sy) {
+    this.camera.updateMatrixWorld(); const o = this.camera.position.clone();
+    const d = new THREE.Vector3((sx / window.innerWidth) * 2 - 1, -(sy / window.innerHeight) * 2 + 1, 0.5).unproject(this.camera).sub(o).normalize(); return { o, d };
+  }
+  _hitScore(it, ray, sx, sy) { // lower is better; null = miss
+    const sc = window.innerWidth / 390;
+    if (it.door) {
+      const G = this.doorGeo(it.door), nx = -G.dir[1], nz = G.dir[0], den = ray.d.x * nx + ray.d.z * nz;
+      if (Math.abs(den) > 1e-4) {
+        const t = ((G.hinge[0] - ray.o.x) * nx + (G.hinge[1] - ray.o.z) * nz) / den;
+        if (t > 0 && t < 6) { const hx = ray.o.x + ray.d.x * t, hy = ray.o.y + ray.d.y * t, hz = ray.o.z + ray.d.z * t; const u = (hx - G.hinge[0]) * G.dir[0] + (hz - G.hinge[1]) * G.dir[1];
+          if (u > -0.15 && u < G.width + 0.15 && hy > G.y - 0.15 && hy < G.y + 2.45) return t; }
+      }
+    }
+    const p = it.pos(); const v = new THREE.Vector3(p[0], p[1], p[2]).sub(ray.o); const t = v.dot(ray.d); if (t <= 0) return null;
+    const perp = v.clone().addScaledVector(ray.d, -t).length(); if (perp <= Math.max(it.r, 0.34)) return t + perp;
+    const pr = this._project(p[0], p[1], p[2]); if (pr && Math.hypot(pr.x - sx, pr.y - sy) <= 62 * sc) return t + 2;
+    return null;
+  }
+  tryTap(sx, sy, reticle = false) {
+    if (this.player.hide) { const u = this.inter.find((x) => x.screen && x.usable()); if (u) u.tap(); return; }
+    const ray = reticle ? this._ray(window.innerWidth / 2, window.innerHeight / 2) : this._ray(sx, sy); if (reticle) { sx = window.innerWidth / 2; sy = window.innerHeight / 2; }
+    let best = null, bs = 1e9;
+    for (const it of this.inter) {
+      if (it.screen || !it.when()) continue; if (this.reachDist(it) > it.reach) continue;
+      const sc = this._hitScore(it, ray, sx, sy); if (sc === null || sc >= bs) continue;
+      const skip = it.door ? this.world.doors[it.door].seg : null; if (!this._eyeTarget(it.pos(), skip)) continue;
+      best = it; bs = sc;
+    }
+    if (best) { if (best.hold) return; if (best.usable()) best.tap(); else if (best.door) this.rattle(best.pos()); else if (best.tap && best.rattleOnTap !== false && best.id.startsWith('sealed_')) best.tap(); }
   }
   _taps() {
     const taps = this.input.taps.splice(0, this.input.taps.length); if (this.inOverlay || this.mode !== 'play') return;
     for (const t of taps) this.tryTap(t.x, t.y, !!t.reticle);
   }
-  tryTap(sx, sy, reticle = false) {
-    const pl = this.player; let best = null, bs = 1e9;
-    for (const it of this.inter) {
-      if (it.when && !it.when()) continue; const p = it.pos(); const d = Math.hypot(pl.pos.x - p[0], pl.pos.y - p[2]); const reach = it.reach || INPUT.tap.reach;
-      if (d > reach) continue;
-      const pr = this._project(p[0], p[1], p[2]); if (!pr) continue;
-      const scr = reticle ? Math.hypot(pr.x - window.innerWidth / 2, pr.y - window.innerHeight / 2) : Math.hypot(pr.x - sx, pr.y - sy);
-      const score = scr + d * 20; if (scr < (reticle ? 70 : 54) * (window.innerWidth / 390) && score < bs) { bs = score; best = it; }
-    }
-    if (best && !best.hold) best.tap();
-  }
   _holdRing(dt) {
-    if (this.loop !== 4 || !this.ringOnBoard || this.save.inv.itm_key_ring_obs) { this.ringHold = 0; return; }
-    const hold = this.input.lookT || this.input.mouse; if (!hold) { this.ringHold = 0; return; }
-    const pr = this._project(-5.13, 1.42, -8.6); const hx = hold.x ?? hold.x0, hy = hold.y ?? hold.y0;
-    if (!pr || Math.hypot(pr.x - hx, pr.y - hy) > 56) { this.ringHold = 0; return; }
-    this.ringHold = (this.ringHold || 0) + dt;
-    if (this.ringHold >= 2.5) this.takeRing();
+    if (this.loop !== 4 || !this.ringOnBoard || this.save.inv.itm_key_ring_obs) { this.ringHold = 0; this.proxHold = null; return; }
+    let held = this.proxHold && this.proxHold.id === 'ring';
+    if (!held) { // fallback: finger held on the ring itself
+      const hold = this.input.lookT || this.input.mouse; const pr = this._project(-5.13, 1.42, -8.6);
+      if (hold && pr && Math.hypot(pr.x - (hold.x ?? hold.x0), pr.y - (hold.y ?? hold.y0)) <= 56 && this.reachDist(this.inter.find((x) => x.id === 'ring')) <= 1.8) held = true;
+    }
+    if (!held) { this.ringHold = 0; return; }
+    this.ringHold = (this.ringHold || 0) + dt; if (this.ringHold >= 2.5) { this.proxHold = null; this.takeRing(); }
   }
   takeRing() {
     this.save.inv.itm_key_ring_obs = true; this.setBoardRing(false); this.ringHold = 0;
@@ -566,6 +705,8 @@ export class Game {
       openPuzzle(kind, o) { return g.puzzles.open(kind, o || {}); },
       tap(id) { const it = g.inter.find((x) => x.id === id); if (it) it.tap(); },
       takeRing() { g.setBoardRing(true); g.takeRing(); },
+      fastForward(sec, dt = 1 / 30) { const n = Math.round(sec / dt); for (let i = 0; i < n; i++) g.update(dt); },
+      get vo() { return { cur: g.voCur && g.voCur.id, q: g.voQ.map((x) => x.id), active: g.audio.voActive(), entered: g.entered, corrT: g.corrT }; },
       release() { g.save.f['f_release_L' + g.loop] = true; g.checkRelease(); g.loopArmed = true; },
       l7(act) { if (g.loop !== 7) g.qaApi().setLoop(7); g.save.f.f_padlock_open = true; g.save.f.f_grille_open = true; g.world.setGrille(1); g.world.anchors.padlock.visible = false; g.l7 = { act: act || 1, t: 0, w9T: 0, away: false, turnT: 0 }; },
     };
