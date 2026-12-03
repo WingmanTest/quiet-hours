@@ -34,7 +34,7 @@ function makeCookie(crisp) {
 }
 // Radial glow billboard, fully analytic: NO CanvasTexture. The old 64px canvas gradient (rgba white, alpha 1 -> 0) is un-premultiplied by
 // the browser on upload; on iOS Safari the near-zero-alpha rim texels come back with per-channel noise (e.g. 255,0,128), which the additive
-// sprite then drew as coloured dots around every troffer. Same falloff as the canvas (1.0 @ 0, 0.35 @ 0.35 r, 0 @ r), neutral by construction.
+// sprite then drew as coloured dots around every troffer. Tight quartic falloff hugging the fluorescent lens (no milky mid-radius wash). Neutral by construction.
 function makeGlowMat() {
   const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, toneMapped: false,
     uniforms: { uColor: { value: new THREE.Color(0x000000) } },
@@ -44,8 +44,9 @@ function makeGlowMat() {
     fragmentShader: `precision highp float; uniform vec3 uColor; varying vec2 vUv; ${SAFE}
       void main(){
         float r = min(length((vUv - 0.5) * 2.0), 1.0);
-        float a = r < 0.35 ? mix(1.0, 0.35, r / 0.35) : mix(0.35, 0.0, (r - 0.35) / 0.65);
-        a *= 0.88 + 0.24 * qhH21(gl_FragCoord.xy); // neutral per-pixel dither: breaks per-channel 8-bit quantisation rings in the falloff
+        // tight quartic: almost all energy sits on the lens, no milky mid-radius wash
+        float a = qhPow(max(1.0 - r, 0.0), 4.0);
+        a *= 0.94 + 0.12 * qhH21(gl_FragCoord.xy);
         gl_FragColor = qhOut(max(uColor, vec3(0.0)), a);
       }` });
   m.color = m.uniforms.uColor.value; // keeps the SpriteMaterial-style `material.color` API used by update()
@@ -125,23 +126,26 @@ export class Lighting {
       fragmentShader: `precision highp float; uniform vec3 uColor; uniform float uI; uniform float uTime; uniform float uDust; varying vec3 vN; varying vec3 vV; varying float vH; varying vec3 vW; ${SAFE} ${N3}
         void main(){
           float fres = qhPow(abs(dot(qhNorm(vN), qhNorm(vV))), 2.2);
-          float camFade = smoothstep(1.2, 2.8, length(vV));
+          float dist = length(vV);
+          // fade both near the camera and at range, so far troffers don't read as a bright milky dome
+          float camFade = smoothstep(1.2, 2.8, dist) * smoothstep(14.0, 6.0, dist);
           float h = clamp(vH / 2.7, 0.0, 1.0);
-          float along = smoothstep(0.0, 0.12, h) * (0.25 + 0.75 * h);
-          float dust = mix(1.0, 0.45 + 0.9 * (n3(vW * vec3(2.2, 0.9, 2.2) + vec3(0.0, -uTime * 0.12, uTime * 0.04)) * 0.65 + n3(vW * 7.0 + vec3(uTime * 0.05, -uTime * 0.2, 0.0)) * 0.35), uDust);
+          // most of the volume sits up near the fixture, not a full-height cloudy column
+          float along = smoothstep(0.15, 0.55, h) * qhPow(h, 1.8);
+          float dust = mix(1.0, 0.7 + 0.45 * (n3(vW * vec3(2.2, 0.9, 2.2) + vec3(0.0, -uTime * 0.12, uTime * 0.04)) * 0.65 + n3(vW * 7.0 + vec3(uTime * 0.05, -uTime * 0.2, 0.0)) * 0.35), uDust * 0.4);
           float wall = mix(1.0, smoothstep(0.0, 0.35, min(1.4 - abs(vW.x), vW.y)), uDust);
           float peak = max(uColor.r, max(uColor.g, uColor.b));
           vec3 c = max(uColor, vec3(0.0)) * (0.55 / max(0.55, peak));
-          float a = min(0.10, fres * camFade * along * dust * wall * uI * 0.22);
-          a *= 0.88 + 0.24 * qhH21(gl_FragCoord.xy); // neutral dither (see makeGlowMat)
+          float a = min(0.035, fres * camFade * along * dust * wall * uI * 0.12);
+          a *= 0.94 + 0.12 * qhH21(gl_FragCoord.xy);
           gl_FragColor = qhOut(c * a, a);
         }` });
     this.coneMat = coneMat;
     for (const f of this.world.fixtures) {
       if (f.kind !== 'troffer') continue;
-      const sp = makeGlow(2.5, 1.25);
-      sp.position.set(f.pos.x, f.pos.y - 0.25, f.pos.z); this.scene.add(sp); this.glows.push({ sp, f });
-      if (f.fixIndex >= 0 && this.shafts.length < this.T.tubeShafts) { const g = smoothCone(1.25, 2.7, 32); g.translate(0, 1.35, 0); const m = new THREE.Mesh(g, coneMat.clone()); m.position.set(f.pos.x, 0, f.pos.z); m.scale.set(0.6, 1, 1.5); m.renderOrder = 5; this.scene.add(m); this.shafts.push({ m, f }); }
+      const sp = makeGlow(1.15, 0.55);
+      sp.position.set(f.pos.x, f.pos.y - 0.08, f.pos.z); this.scene.add(sp); this.glows.push({ sp, f });
+      if (f.fixIndex >= 0 && this.shafts.length < this.T.tubeShafts) { const g = smoothCone(0.85, 2.7, 32); g.translate(0, 1.35, 0); const m = new THREE.Mesh(g, coneMat.clone()); m.position.set(f.pos.x, 0, f.pos.z); m.scale.set(0.5, 1, 1.2); m.renderOrder = 5; this.scene.add(m); this.shafts.push({ m, f }); }
     }
     for (const f of this.world.fixtures) if (f.kind === 'cage') { const sp = makeGlow(0.9, 0.9); sp.position.copy(f.pos); this.scene.add(sp); this.glows.push({ sp, f }); }
     const am = coneMat.clone(); const g = smoothCone(1.0, 1.7, 32); g.translate(0, 0.85, 0); this.accShaft = new THREE.Mesh(g, am); this.accShaft.scale.set(0.55, 1, 0.75); this.accShaft.visible = false; this.scene.add(this.accShaft);
@@ -247,7 +251,7 @@ export class Lighting {
       if (f.tubeMats) for (const m of f.tubeMats) { m.emissive.copy(FC); m.emissiveIntensity = Math.min(2.2, (0.02 + lv * 2.2 * this.T.practicals.tubeEmissiveMul) * (/lens/.test(m.name) ? 0.12 : 1)); }
     }
     FLOOR.uFixI.value.set(...fi);
-    for (const { sp, f } of this.glows) { const lv = this.fixtureLevel(f, t); const allowed = this._allowed(f, ctx); const gI = f.kind === 'cage' ? 0.08 * (allowed ? 1 : 0.0) : lv * PS.fluor.glow * this.T.practicals.glowMul; sp.material.color.copy(f.kind === 'cage' ? COL(CAGE_COL) : FC).multiplyScalar(gI); sp.visible = gI > 0.001; }
+    for (const { sp, f } of this.glows) { const lv = this.fixtureLevel(f, t); const allowed = this._allowed(f, ctx); const gI = f.kind === 'cage' ? 0.08 * (allowed ? 1 : 0.0) : lv * PS.fluor.glow * this.T.practicals.glowMul * 0.7; sp.material.color.copy(f.kind === 'cage' ? COL(CAGE_COL) : FC).multiplyScalar(gI); sp.visible = gI > 0.001; }
     for (const { m, f } of this.shafts) { const lv = this.fixtureLevel(f, t); const u = m.material.uniforms; u.uColor.value.copy(FC).multiplyScalar(0.55 * PS.fluor.cone * this.T.practicals.shaftGain); u.uI.value = (0.5 + 0.5 * lv) * (lv > 0 ? 1 : 0); u.uTime.value = t; m.visible = lv > 0; }
     // flashlight (80 ms kill, flicker, battery)
     const F = PS.flash; const target = this.flashOn ? 1 : 0; const rate = this.flashOn ? 1 / 0.06 : 1 / 0.08; this.flashLevel += Math.max(-rate * dt, Math.min(rate * dt, target - this.flashLevel));

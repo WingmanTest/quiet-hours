@@ -102,20 +102,6 @@ export class Post {
     this.bright.uniforms.uTh.value = P.bloomThreshold * this.T.bloom.thresholdMul; this.bright.uniforms.uExp.value = u.uExposure.value;
   }
 
-  // ?test=1 only: recreate the scene colour target as linear 8-bit (no SRGBColorSpace) or HalfFloat.
-  swapSceneRT(halfFloat) {
-    const w = this.rt.width, h = this.rt.height;
-    const samples = this.ios ? 0 : this.T.msaa;
-    const type = halfFloat ? THREE.HalfFloatType : THREE.UnsignedByteType;
-    this.r.setRenderTarget(null);
-    const old = this.rt;
-    this.rt = new THREE.WebGLRenderTarget(w, h, { samples, depthBuffer: true, stencilBuffer: false, type });
-    this.rt.texture.minFilter = this.rt.texture.magFilter = THREE.LinearFilter;
-    // linear storage on purpose — do NOT assign SRGBColorSpace (that is the variable under test)
-    this.bright.uniforms.tScene.value = this.rt.texture;
-    this.comp.uniforms.tScene.value = this.rt.texture;
-    old.dispose();
-  }
   pass(mat, target) { this.quad.material = mat; this.r.setRenderTarget(target); this.r.render(this.pScene, this.pCam); }
   render(scene, camera, t) {
     const r = this.r; r.setRenderTarget(this.rt); r.render(scene, camera);
