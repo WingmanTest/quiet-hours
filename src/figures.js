@@ -41,7 +41,7 @@ export class Figures {
     m.position.copy(f.show); m.position.y = this.g.grid.floorAt(f.show.x, f.show.z); m.rotation.set(0, f.yaw, 0); m.visible = true; this.root.add(m); m.updateMatrixWorld(true);
     return m;
   }
-  _hide(f) { if (f.mesh) { f.mesh.visible = false; this.root.remove(f.mesh); this.pool.push(f.mesh); f.mesh = null; } }
+  _hide(f) { if (f.mesh) { f.mesh.visible = false; f.mesh.position.set(0, -100, 0); this.root.remove(f.mesh); this.pool.push(f.mesh); f.mesh = null; } } // dormant models are always parked far under the map
   resetLoop(loop) { for (const f of this.list) { this._hide(f); if (f.loop === loop) { f.state = 'armed'; f.centreT = 0; f.wasIn = false; f.visFrames = 0; f.activeT = 0; f.pendingGone = false; f.beamT = 0; f.inViewT = 0; f.maxCent = 0; } } this.loopT = 0; }
   // after a catch: active-but-unconsumed placements return to armed (consumed stay gone, blueprint §7.3)
   rearm() { for (const f of this.list) if (f.state === 'active') { this._hide(f); f.state = 'armed'; f.centreT = 0; f.wasIn = false; f.visFrames = 0; f.pendingGone = false; } }
@@ -106,7 +106,7 @@ export class Figures {
     const cam = this.g.camera; this.loopT = c.loopT; this._m.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); this._fr.setFromProjectionMatrix(this._m);
     let vac = false, active = 0;
     for (const f of this.list) {
-      if (f.loop !== c.loop || f.state === 'consumed') continue;
+      if (f.loop !== c.loop || f.state === 'consumed' || c.loop === 1) continue; // Loop 1: zero entities, ever
       if (f.state === 'armed') {
         f.retry -= dt; if (f.retry > 0) continue; f.retry = 0.5;
         if (!this._act(f, c) || this._mutexBlocked(f, c)) continue;

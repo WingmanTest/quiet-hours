@@ -40,10 +40,12 @@ export function makeGlowTex() {
 const N3 = `float h(vec3 p){ return fract(sin(dot(p, vec3(12.9898,78.233,37.719)))*43758.5453); }
 float n3(vec3 p){ vec3 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f); return mix(mix(mix(h(i),h(i+vec3(1,0,0)),f.x),mix(h(i+vec3(0,1,0)),h(i+vec3(1,1,0)),f.x),f.y),mix(mix(h(i+vec3(0,0,1)),h(i+vec3(1,0,1)),f.x),mix(h(i+vec3(0,1,1)),h(i+vec3(1,1,1)),f.x),f.y),f.z); }`;
 
+const SIDE_FILL = new Set(['LIN', 'NS', 'AUD', 'AUDC', 'UT', 'BAY', 'LEG', 'JAN']); const FILL_I = 1.1;
 export class Lighting {
   constructor({ scene, camera, world, tier, tierName, pr, bh }) {
     Object.assign(this, { scene, camera, world, T: tier, cine: tierName === 'cinematic30' });
     this.hemi = new THREE.HemisphereLight(0x111111, 0x080808, 0.05); scene.add(this.hemi);
+    this.roomFill = new THREE.HemisphereLight(0x6d7890, 0x2a2d36, 0); scene.add(this.roomFill); this.fillV = 0; // faint cool bounce, eased in only while you stand in a lit-able side room
     this.pool = []; for (let k = 0; k < POOL; k++) { const l = new THREE.PointLight(0xffffff, 0, 9, 2); l.position.set(0, -50, 0); scene.add(l); this.pool.push({ l, fix: null }); }
     this.accent = new THREE.PointLight(0xffffff, 0, 8, 2); this.accent.position.set(0, -50, 0); scene.add(this.accent);
     this.key = null;
@@ -56,6 +58,13 @@ export class Lighting {
     this.glowTex = makeGlowTex();
     this._haze(); this._practicalFx(); this._ash(pr, bh);
     this.PS = null; this.t = 0; this.assignT = 0; this.overrides = { exitFlicker: -1, panelAmber: 1, fx2Only: false };
+  }
+  _beamDist() { // distance along the view ray to the first wall / floor / ceiling (coarse grid march), used to tame the beam on close surfaces
+    const cam = this.camera, g = this.world.grid; if (!g) return 9; if (!this._fw) { this._fw = new THREE.Vector3(); this._fq = new THREE.Vector3(); }
+    cam.getWorldDirection(this._fw); const f = this._fw, o = cam.position; let d = 6;
+    if (f.y < -0.05) d = Math.min(d, (o.y - (g.floorAt(o.x, o.z) || 0)) / -f.y); if (f.y > 0.05) d = Math.min(d, (2.7 - o.y) / f.y);
+    const h = Math.hypot(f.x, f.z); if (h > 0.02) for (let t = 0.2; t < Math.min(d, 3.2); t += 0.2) { const x = o.x + f.x * t, z = o.z + f.z * t; const [cx, cz] = g.collide(x, z, 0.04, 1.0, {}); if (Math.abs(cx - x) + Math.abs(cz - z) > 0.001) { d = Math.min(d, t); break; } }
+    return Math.max(0.15, d);
   }
   _haze() {
     const HZ = this.T.haze, len = HZ.len;
@@ -177,6 +186,7 @@ export class Lighting {
   }
   update(dt, t, ctx) {
     const PS = this.PS; if (!PS) return; this.t = t; const cam = this.camera.position;
+    { const side = SIDE_FILL.has(ctx.room) ? 1 : 0; this.fillV += (side - this.fillV) * Math.min(1, dt * 1.6); this.roomFill.intensity = FILL_I * this.fillV; { const d = this._beamDist(); const fm = Math.max(0.01, Math.min(1, Math.pow(d / 3.2, 2.2))); this.flashMul += (fm - this.flashMul) * Math.min(1, dt * 5); } } // close-surface falloff: the beam never blows a nearby wall out to white
     // re-pick pooled fixtures (4 Hz)
     this.assignT -= dt;
     if (this.assignT <= 0) {

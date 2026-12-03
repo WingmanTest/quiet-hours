@@ -34,7 +34,7 @@ export class Game {
     this._frustum = new THREE.Frustum(); this._pm = new THREE.Matrix4();
     this.save = this.freshSave();
     audio.setEchoSource(() => this.echoPos()); audio.subs = hud.subs;
-    this.ai.onState = (a, st) => this.onAtnState(a, st); this.ai.onPager = (a) => { if (this.loop === 1) this.amb('S1-15', 'f_S1_15'); };
+    this.ai.onState = (a, st) => this.onAtnState(a, st); this.ai.onPager = (a) => { if (this.loop === 1 && this.ai.list.length) this.amb('S1-15', 'f_S1_15'); };
     this.ai.onBeam = (a) => { if (a.linger > 0.4) this.amb('S1-16', 'f_S1_16'); };
     this.ai.onTutorialDone = () => {}; this.onBoard = (hung) => this.setBoardRing(hung);
     this.figures.g = this; this.onFigure = (ev, f, seen) => this.figureEvent(ev, f, seen);
@@ -224,7 +224,7 @@ export class Game {
       return;
     }
     if (id === 'SD') { if (d.angle < 20) { W.setDoor('SD', 80); this.sd = { latched: false, t: 0, closing: false }; this.audio.play('door_creak_1', { pos: p, gain: -6, own: true }); } return; }
-    const open = d.angle < 20; const tgt = open ? (id === 'V1' ? 85 : 90) : 0;
+    const open = d.angle < 70; const tgt = open ? (id === 'V1' ? 85 : 90) : 0; // closed or only ajar: swing it fully open; fully open: close it
     W.setDoor(id, tgt); this.save.doors[id] = tgt;
     this.audio.play(open ? this.audio.fromPool('door_creak') : 'door_latch', { pos: p, gain: -6, own: true }); this.noise('nz_door_soft');
     if (!open && id === 'NS' && n === 1 && !S.f.f_S1_11) { S.f.f_S1_11 = true; this.after(1.2, () => { this.audio.play('room9_bolt_close', { pos: [-1.38, 0.9, -18.3], gain: -6 }); this.boltEchoT = this.runT; }); this.after(2.8, () => this.say('S1-11', { pri: 2 })); }
@@ -277,6 +277,7 @@ export class Game {
   // ------------------------------------------------------------------ hides
   hideAt(x, z) { for (const h of this.layout.hides) { const v = h.volume; if (x >= v[0] - 0.15 && x <= v[2] + 0.15 && z >= v[1] - 0.15 && z <= v[3] + 0.15) return h; } return null; }
   canUse(h) {
+    if (this.loop === 1) return false; // Loop 1: nothing hunts you, so nothing to hide from (and no closet/alcove can ever hold you)
     if (h.kind === 'dark') return true; const P = HIDES.phys[h.id]; if (!P) return false;
     if (P.kind === 'gurney') { const G = this.world.gurneys[P.gurney]; return !!(G && G.o.visible); }
     if (P.kind === 'closet') { const d = this.world.doors.LIN; return d && d.angle >= P.doorMin; }
@@ -292,8 +293,8 @@ export class Game {
     if (P.kind === 'locker') { this.world.setDoor(P.room, 75); this.audio.play('locker_enter', { pos: [h.pose[0], 1.2, h.pose[1]], gain: -6, own: true }); }
     this.after(P.enter, () => {
       this.glide = null; pl.override = null; pl.pos.set(h.pose[0], h.pose[1]); pl.yaw = h.yaw_deg * D2R; pl.pitch = 0;
-      pl.hide = { id: h.id, kind: P.kind, phys: true, eye: P.eye, pos: [h.pose[0], h.pose[1]], gurney: P.gurney }; pl.hideCompromised = near;
-      if (P.yawClamp) pl.yawClamp = [h.yaw_deg * D2R, P.yawClamp * D2R]; pl.pitchClamp = P.pitchClamp ? P.pitchClamp * D2R : null;
+      pl.hide = { t0: this.runT, id: h.id, kind: P.kind, phys: true, eye: P.eye, pos: [h.pose[0], h.pose[1]], gurney: P.gurney }; pl.hideCompromised = near;
+      if (P.yawClamp) pl.yawClamp = [h.yaw_deg * D2R, P.yawClamp * D2R]; pl.pitchClamp = P.pitchClamp ? [-P.pitchClamp * D2R, P.pitchClamp * D2R] : null; // [min,max] (was a bare number -> NaN pitch -> black screen while hidden)
       if (P.kind === 'locker') this.world.setDoor(P.room, 4);
       this.hud.setGlyph('crouch', true);
     });
@@ -333,7 +334,7 @@ export class Game {
   }
   // ------------------------------------------------------------------ attendants / figures hooks
   onAtnState(a, st) { if (st === AS.GRAB) this.puzzles.close(true); if (st === AS.ALERT || st === AS.APPROACH) { if (this.inOverlay && this.puzzles.cur && this.puzzles.cur.kind !== 'read') this.puzzles.close(true); } }
-  figureEvent(ev, f, seen) { if (ev === 'consumed' && seen && f.rec) this.save.sightings.push(f.rec); if (ev === 'consumed' && f.id === 'fig_bg_corrB_1_1') this.amb('S1-07', 'f_S1_07'); }
+  figureEvent(ev, f, seen) { if (ev === 'consumed' && seen && f.rec) this.save.sightings.push(f.rec); if (ev === 'consumed' && f.id === 'fig_bg_corrB_1_1' && this.loop !== 1) this.amb('S1-07', 'f_S1_07'); }
   // ------------------------------------------------------------------ L7 acts
   _l7(dt) {
     const L = this.l7 || (this.l7 = { act: 0, t: 0, w9T: 0, away: false, turnT: 0 }), pl = this.player, S = this.save; L.t += dt;
@@ -454,6 +455,7 @@ export class Game {
       const V1 = this.world.doors.V1;
       if (this.player.pos.y < -0.9 && V1 && V1.angle > 20) {
         this.entered = true; this.corrT = 0; this.lastAmbT = this.runT; const n = this.loop;
+        if (n === 1 && !this.flashTouched && !this.lighting.flashOn) this.after(0.9, () => { if (!this.flashTouched && !this.lighting.flashOn && this.mode === 'play') { this.lighting.flashOn = true; this.audio.play('flashlight_on', { gain: -8, bus: 'sfx_3d', own: true }); this.hud.setGlyph('light', true); } });
         if (MEMO[n] && this.mode === 'play') this.after(1.8, () => this.say(MEMO[n], { pri: 2, memo: true }));
       }
     } else this.corrT += dt;
@@ -527,7 +529,7 @@ export class Game {
   }
   toggleFlash() {
     if (this.player.hide && this.player.hide.kind === 'locker') return;
-    this.lighting.flashOn = !this.lighting.flashOn;
+    this.flashTouched = true; this.lighting.flashOn = !this.lighting.flashOn;
     this.audio.play(this.lighting.flashOn ? 'flashlight_on' : 'flashlight_off', { gain: -8, bus: 'sfx_3d', own: true });
     this.noise('nz_flash_click'); this.hud.setGlyph('light', this.lighting.flashOn);
   }
@@ -542,14 +544,18 @@ export class Game {
     return pl.speed <= HIDES.dark.still && this.vu <= HIDES.dark.maxVu && !this.lighting.flashOn && this.input.move.mag < 0.12;
   }
   _hidesAuto(dt) {
-    const pl = this.player; if (pl.hide && pl.hide.kind === 'dark') {
+    const pl = this.player;
+    if (pl.hide && pl.hide.phys) { // never a trap: a deliberate push on the stick always climbs back out
+      if (this.input.move.mag > 0.55 && this.runT - (pl.hide.t0 || 0) > 0.9) { this._hideStickT = (this._hideStickT || 0) + dt; if (this._hideStickT > 0.2) { this._hideStickT = 0; this.exitHide(); } } else this._hideStickT = 0;
+    } else this._hideStickT = 0;
+    if (pl.hide && pl.hide.kind === 'dark') {
       if (this.lighting.flashOn) { this.flashInDark = (this.flashInDark || 0) + dt; if (this.flashInDark > HIDES.dark.flashAutoOff) { this.lighting.flashOn = false; this.audio.play('flashlight_off', { gain: -10 }); } }
       else this.flashInDark = 0;
       if (this.input.move.mag > 0.2 || pl.speed > HIDES.dark.still * 2) { pl.hide = null; pl.hideCompromised = false; }
       return;
     }
     const h = this.hideAt(pl.pos.x, pl.pos.y);
-    if (h && h.kind === 'dark' && !pl.hide && pl.speed <= HIDES.dark.still && this.vu <= HIDES.dark.maxVu && this.input.move.mag < 0.1) {
+    if (h && h.kind === 'dark' && this.loop > 1 && !pl.hide && pl.speed <= HIDES.dark.still && this.vu <= HIDES.dark.maxVu && this.input.move.mag < 0.1) {
       this.daT = (this.daT || 0) + dt;
       if (this.daT > 0.4) { pl.hide = { id: h.id, kind: 'dark', phys: false, eye: h.eye, pos: [h.pose[0], h.pose[1]] }; this.daT = 0; }
     } else this.daT = 0;
@@ -599,28 +605,33 @@ export class Game {
     const p = it.pos(); return Math.hypot(pl.x - p[0], pl.y - p[2]);
   }
   _inFront(p) { const v = new THREE.Vector3(p[0], p[1], p[2]).project(this.camera); return v.z < 1 && v.z > -1; }
+  proxReach(it) { // how close you must be for the button to appear (tap fallback keeps its own, longer reach)
+    if (it.door) return it.door === 'V1' ? 1.85 : 1.6;
+    return it.pr || (it.hide ? 1.4 : 1.45);
+  }
   _proxUpdate() {
     const H = this.hud, W = window.innerWidth, Ht = window.innerHeight; const map = this.proxMap || (this.proxMap = [null, null, null, null]);
     const hide = () => { for (let i = 0; i < 4; i++) { map[i] = null; H.setProx(i, 0, 0, 0); } this.hot = null; H.setHot(false); };
     if (this.mode !== 'play' || this.inOverlay || this.player.locked && !this.player.hide || this.player.override || this.glide) return hide();
-    const cands = [];
+    const cands = []; this.camera.updateMatrixWorld(); const eye = this.camera.position, fw = new THREE.Vector3(); this.camera.getWorldDirection(fw);
     for (const it of this.inter) {
       if (!it.when() || !it.usable()) continue;
-      if (it.screen) { cands.push({ it, x: W / 2, y: Ht * 0.7, d: 0, a: 1 }); continue; }
+      if (it.screen) { cands.push({ it, x: W / 2, y: Ht * 0.7, d: 0, a: 1, aim: -1 }); continue; }
       if (this.player.hide) continue;
-      const d = this.reachDist(it); if (d > it.reach + 0.35) continue;
+      const reach = this.proxReach(it), d = this.reachDist(it); if (d > reach) continue;
       const p = it.pos(); const v = new THREE.Vector3(p[0], p[1], p[2]).project(this.camera); if (v.z >= 1 || v.z <= -1) continue;
-      let x = (v.x * 0.5 + 0.5) * W, y = (-v.y * 0.5 + 0.5) * Ht; const ov = Math.max(34 - x, x - (W - 34), 90 - y, y - (Ht - 130), 0); if (ov > 220) continue; // slightly off-screen: pin the button to the edge so it stays tappable
-      x = Math.max(34, Math.min(W - 34, x)); y = Math.max(90, Math.min(Ht - 130, y));
+      const dir = new THREE.Vector3(p[0] - eye.x, p[1] - eye.y, p[2] - eye.z).normalize(); const ang = Math.acos(Math.max(-1, Math.min(1, dir.dot(fw)))) * 180 / Math.PI; if (ang > 38) continue; // must be looking reasonably toward it
+      let x = (v.x * 0.5 + 0.5) * W, y = (-v.y * 0.5 + 0.5) * Ht; const ov = Math.max(30 - x, x - (W - 30), 90 - y, y - (Ht - 130), 0); if (ov > (it.door ? 110 : 45)) continue; // off-screen items get no ring (a door handle just past the edge pins to it)
+      x = Math.max(30, Math.min(W - 30, x)); y = Math.max(90, Math.min(Ht - 130, y));
       const skip = it.door ? this.world.doors[it.door].seg : null; if (!this._eyeTarget(p, skip)) continue;
-      cands.push({ it, x, y, d, a: Math.max(0, Math.min(1, (it.reach + 0.35 - d) / 0.45)) });
+      cands.push({ it, x, y, d, aim: ang + d * 12, a: Math.max(0, Math.min(1, (reach - d) / 0.25 + 0.15)) * Math.max(0.35, Math.min(1, (38 - ang) / 12 + 0.35)) });
     }
-    cands.sort((q, r) => q.d - r.d); const placed = [];
-    for (const c of cands) { if (placed.length >= 4) break; if (placed.some((q) => Math.abs(q.x - c.x) < 54 && Math.abs(q.y - c.y) < 54)) continue; placed.push(c); }
+    cands.sort((q, r) => q.aim - r.aim); const placed = [];
+    for (const c of cands) { if (placed.length >= 2) break; if (placed.some((q) => Math.hypot(q.x - c.x, q.y - c.y) < 64)) continue; placed.push(c); } // never two rings on top of each other: the most-aimed-at / closest wins
     for (let i = 0; i < 4; i++) {
       const c = placed[i]; if (!c) { map[i] = null; H.setProx(i, 0, 0, 0); continue; }
       map[i] = c.it; const prog = c.it.hold && this.proxHold === c.it ? Math.min(1, (this.ringHold || 0) / 2.5) : (c.it.hold ? 0 : -1);
-      H.setProx(i, c.x, c.y, c.a, prog);
+      H.setProx(i, c.x, c.y, Math.min(0.92, c.a), prog);
     }
     this.hot = placed[0] ? placed[0].it : null; H.setHot(!!this.hot);
   }
@@ -628,7 +639,7 @@ export class Game {
     const it = this.proxMap && this.proxMap[i];
     if (phase === 'up') { if (this.proxHold && (!it || this.proxHold === it)) { this.proxHold = null; this.ringHold = 0; } return; }
     if (!it || this.mode !== 'play' || this.inOverlay || !it.usable() || !it.when()) return;
-    if (!it.screen && this.reachDist(it) > it.reach + 0.2) return;
+    if (!it.screen && this.reachDist(it) > this.proxReach(it) + 0.25) return;
     this.input.reset();
     if (it.hold) { this.proxHold = it; this.ringHold = 0; return; }
     it.tap();

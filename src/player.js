@@ -16,6 +16,7 @@ export class Player {
       this.yaw += look.yaw * D2R * m; this.pitch += look.pitch * D2R * m;
       if (this.yawClamp) { const [c, r] = this.yawClamp; let d = this.yaw - c; d = Math.atan2(Math.sin(d), Math.cos(d)); d = Math.max(-r, Math.min(r, d)); this.yaw = c + d; }
       const pc = this.pitchClamp || [INPUT.look.pitch0 * D2R, INPUT.look.pitch1 * D2R]; this.pitch = Math.max(pc[0], Math.min(pc[1], this.pitch));
+      if (!Number.isFinite(this.pitch)) this.pitch = 0; if (!Number.isFinite(this.yaw)) this.yaw = 0;
     }
     let target = 0; const mv = input.move;
     if (!this.locked && !this.hide && mv.mag > 0) {

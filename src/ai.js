@@ -30,7 +30,7 @@ class Attendant {
     this.mesh.position.copy(this.pos); this._face(this.route[Math.min(this.route.length - 1, wi + 1)] || this.route[0]); this._show();
   }
   get live() { return this.state !== S.DORMANT && this.state !== S.RESET; }
-  _show() { this.mesh.visible = this.live; if (this.keys) this.keys.visible = this.hasRing && this.state !== S.BOARD_FREEZE; }
+  _show() { this.mesh.visible = this.live; if (!this.live) this.mesh.position.set(0, -100, 0); if (this.keys) this.keys.visible = this.hasRing && this.state !== S.BOARD_FREEZE; }
   _face(p, rate = 0) { const yaw = Math.atan2(p.x - this.pos.x, p.z - this.pos.z); if (!rate) this.yaw = yaw; else { let d = yaw - this.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); this.yaw += Math.sign(d) * Math.min(Math.abs(d), rate); } }
   head() { return new THREE.Vector3(this.pos.x, this.pos.y + 1.57, this.pos.z); }
   set(st) { if (this.state === st) return; this.prev = this.state; this.state = st; this.timer = 0; this.path = null; this.ai.onState && this.ai.onState(this, st); }
@@ -113,7 +113,7 @@ class Attendant {
   // ------------------------------------------------------------------ FSM step
   update(dt) {
     const g = this.g; const nav = this.ai.nav(); const P = this.ai.pctx; const pl = g.player;
-    if (this.state === S.DORMANT) { this.mesh.visible = false; this._bedOff(); if (this.graceT > 0) this.graceT -= dt; if (this.graceT <= 0) { if (this.loop === 1) { if (this.ai.tutorialArmed && !this.tutorialDone) { this.set(S.STILL); this.timer = 0; } } else this.set(this.def.start === 'STILL' ? S.STILL : S.PATROL); } this._show(); return; }
+    if (this.state === S.DORMANT) { this.mesh.visible = false; this.mesh.position.set(0, -100, 0); this._bedOff(); if (this.graceT > 0) this.graceT -= dt; if (this.graceT <= 0) { if (this.loop === 1) { if (this.ai.tutorialArmed && !this.tutorialDone) { this.set(S.STILL); this.timer = 0; } } else this.set(this.def.start === 'STILL' ? S.STILL : S.PATROL); } this._show(); return; }
     this.percT -= dt; if (this.percT <= 0) { this.percT += 1 / ATN.perceptionHz; this.perceive(1 / ATN.perceptionHz, P); }
     this.timer += dt; let moving = false; const appSpd = this.P.approach >= 0 ? [0.60, 0.65, 0.75, 0.85][Math.min(4, this.loop) - 1] * this.ai.fair.speed : 0.6;
     const ppos = new THREE.Vector3(pl.pos.x, 0, pl.pos.y); const dP = Math.hypot(ppos.x - this.pos.x, ppos.z - this.pos.z);
@@ -235,7 +235,7 @@ export class AI {
   nav() { return this.g.loop === 4 ? this.g.navL4 : this.g.nav; }
   setLoop(loop) {
     for (const a of this.list) a.dispose(); this.list = []; this.tutorialArmed = false;
-    const LP = this.g.LOOPS[loop]; if (!LP) return;
+    const LP = this.g.LOOPS[loop]; if (!LP || loop === 1) return; // Loop 1 has no Attendants at all (pure atmosphere)
     for (const id of LP.attendants) { const def = ATN.who[id]; const route = this.g.layout.attendant_routes.find((r) => r.id === id); if (def && route) this.list.push(new Attendant(this, id, def, route, loop)); }
     this.catchesLoop = []; this.fair = { gain: 1, decay: 1, speed: 1, app: 1 };
   }
