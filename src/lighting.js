@@ -32,12 +32,38 @@ function makeCookie(crisp) {
   for (let i = 0; i < 9; i++) { const x = 30 + rnd() * 68, y = 30 + rnd() * 68, r = 6 + rnd() * 16; const b = g.createRadialGradient(x, y, 0, x, y, r); b.addColorStop(0, 'rgba(170,170,180,1)'); b.addColorStop(1, 'rgba(255,255,255,1)'); g.fillStyle = b; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
-export function makeGlowTex() {
-  const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
-  gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.35, 'rgba(255,255,255,0.35)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
-  return new THREE.CanvasTexture(c);
+// Radial glow billboard, fully analytic: NO CanvasTexture. The old 64px canvas gradient (rgba white, alpha 1 -> 0) is un-premultiplied by
+// the browser on upload; on iOS Safari the near-zero-alpha rim texels come back with per-channel noise (e.g. 255,0,128), which the additive
+// sprite then drew as coloured dots around every troffer. Same falloff as the canvas (1.0 @ 0, 0.35 @ 0.35 r, 0 @ r), neutral by construction.
+function makeGlowMat() {
+  const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, toneMapped: false,
+    uniforms: { uColor: { value: new THREE.Color(0x000000) } },
+    vertexShader: `varying vec2 vUv;
+      void main(){ vUv = uv; vec4 mv = modelViewMatrix * vec4(0.0, 0.0, 0.0, 1.0);
+        mv.xy += position.xy * vec2(length(modelMatrix[0].xyz), length(modelMatrix[1].xyz)); gl_Position = projectionMatrix * mv; }`,
+    fragmentShader: `precision highp float; uniform vec3 uColor; varying vec2 vUv; ${SAFE}
+      void main(){
+        float r = min(length((vUv - 0.5) * 2.0), 1.0);
+        float a = r < 0.35 ? mix(1.0, 0.35, r / 0.35) : mix(0.35, 0.0, (r - 0.35) / 0.65);
+        a *= 0.88 + 0.24 * qhH21(gl_FragCoord.xy); // neutral per-pixel dither: breaks per-channel 8-bit quantisation rings in the falloff
+        gl_FragColor = qhOut(max(uColor, vec3(0.0)), a);
+      }` });
+  m.color = m.uniforms.uColor.value; // keeps the SpriteMaterial-style `material.color` API used by update()
+  return m;
 }
-const N3 = `float h(vec3 p){ return fract(sin(dot(p, vec3(12.9898,78.233,37.719)))*43758.5453); }
+const GLOW_GEO = new THREE.PlaneGeometry(1, 1);
+function makeGlow(sx, sy) { const m = new THREE.Mesh(GLOW_GEO, makeGlowMat()); m.frustumCulled = false; m.scale.set(sx, sy, 1); m.renderOrder = 1; return m; }
+// Shared by every additive glow-layer shader (sprites, shafts, accent shaft, haze, ash). Apple's Metal compiler uses fast-math: pow(0,y)
+// (log2(0) = -inf), normalize(0) and sin(huge)*43758 are undefined there, and an undefined/NaN value written into an 8-bit sRGB
+// target is converted per channel, which shows up as vivid R/G/B/C/M/Y dots. So: no sin hash, no raw pow/normalize, and a
+// whole-pixel finite check (IEEE exponent bits) on the final colour. Values stay clamped to [0,1] (all targets here are 8-bit on iOS).
+const SAFE = `
+bool qhBad(float x){ return (floatBitsToUint(x) & 0x7F800000u) == 0x7F800000u; }
+float qhPow(float x, float e){ return exp2(e * log2(max(x, 1e-4))); }
+vec3 qhNorm(vec3 v){ return v / max(length(v), 1e-4); }
+float qhH21(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
+vec4 qhOut(vec3 c, float a){ if (qhBad(c.r) || qhBad(c.g) || qhBad(c.b) || qhBad(a)) return vec4(0.0); return vec4(clamp(c, 0.0, 1.0), clamp(a, 0.0, 1.0)); }`;
+const N3 = `float h(vec3 p){ vec3 p3 = fract(p * 0.1031); p3 += dot(p3, p3.zyx + 31.32); return fract((p3.x + p3.y) * p3.z); }
 float n3(vec3 p){ vec3 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f); return mix(mix(mix(h(i),h(i+vec3(1,0,0)),f.x),mix(h(i+vec3(0,1,0)),h(i+vec3(1,1,0)),f.x),f.y),mix(mix(h(i+vec3(0,0,1)),h(i+vec3(1,0,1)),f.x),mix(h(i+vec3(0,1,1)),h(i+vec3(1,1,1)),f.x),f.y),f.z); }`;
 
 const SIDE_FILL = new Set(['LIN', 'NS', 'AUD', 'AUDC', 'UT', 'BAY', 'LEG', 'JAN']); const FILL_I = 1.1;
@@ -55,7 +81,6 @@ export class Lighting {
     fl.castShadow = true; fl.shadow.mapSize.set(tier.flashShadow, tier.flashShadow); fl.shadow.camera.near = 0.2; fl.shadow.camera.far = 24; fl.shadow.bias = -0.0005; fl.shadow.normalBias = 0.025; fl.shadow.radius = tier.shadowRadius.flash;
     camera.add(fl); fl.position.set(...tier.flash.lensOffset); const ft = new THREE.Object3D(); ft.position.set(0, -0.04, -8); camera.add(ft); fl.target = ft;
     this.flash = fl; this.flashTarget = ft; this.flashOn = false; this.flashLevel = 0; this.flashMul = 1;
-    this.glowTex = makeGlowTex();
     this._haze(); this._practicalFx(); this._ash(pr, bh);
     this.PS = null; this.t = 0; this.assignT = 0; this.overrides = { exitFlicker: -1, panelAmber: 1, fx2Only: false };
   }
@@ -72,17 +97,17 @@ export class Lighting {
       uniforms: { uColor: { value: COL('#ecebf6') }, uI: { value: 0 }, uTime: { value: 0 }, uTurb: { value: HZ.turbulence }, uWall: { value: HZ.wallFade }, uFresPow: { value: 2.2 }, uGain: { value: gain } },
       vertexShader: `varying vec3 vL; varying vec3 vN; varying vec3 vV; varying vec3 vW; varying float vAlong;
         void main(){ vL = position; vAlong = clamp(-position.y / ${len.toFixed(2)} + 0.5, 0.0, 1.0);
-          vec4 mv = modelViewMatrix*vec4(position,1.0); vV = -mv.xyz; vN = normalize(normalMatrix * normal); vW = (modelMatrix*vec4(position,1.0)).xyz; gl_Position = projectionMatrix*mv; }`,
-      fragmentShader: `uniform vec3 uColor; uniform float uI; uniform float uTime; uniform float uTurb; uniform float uWall; uniform float uFresPow; varying vec3 vL; varying vec3 vN; varying vec3 vV; varying vec3 vW; varying float vAlong; ${N3}
+          vec4 mv = modelViewMatrix*vec4(position,1.0); vV = -mv.xyz; vN = normalMatrix * normal; vW = (modelMatrix*vec4(position,1.0)).xyz; gl_Position = projectionMatrix*mv; }`,
+      fragmentShader: `precision highp float; uniform vec3 uColor; uniform float uI; uniform float uTime; uniform float uTurb; uniform float uWall; uniform float uFresPow; varying vec3 vL; varying vec3 vN; varying vec3 vV; varying vec3 vW; varying float vAlong; ${SAFE} ${N3}
         void main(){
-          float fres = pow(abs(dot(normalize(vN), normalize(vV))), uFresPow);
+          float fres = qhPow(abs(dot(qhNorm(vN), qhNorm(vV))), uFresPow);
           float dust = 0.55 + 0.45 * n3(vL * 3.0 + vec3(0.0, uTime * 0.15, uTime * 0.05));
           if (uTurb > 1.5) { float tb = n3(vW * vec3(1.6, 2.4, 1.6) + vec3(uTime * 0.07, -uTime * 0.11, uTime * 0.05)) * 0.6 + n3(vW * 6.5 + vec3(-uTime * 0.2, uTime * 0.08, 0.0)) * 0.4; dust = 0.25 + 1.2 * tb * tb + 0.25 * dust; }
           float wall = smoothstep(0.0, uWall, min(vW.y, 2.8 - vW.y));
-          float along = smoothstep(0.0, 0.25, vAlong) * pow(max(0.0, 1.0 - vAlong), 1.8);
+          float along = smoothstep(0.0, 0.25, vAlong) * qhPow(max(0.0, 1.0 - vAlong), 1.8);
           float nearCam = smoothstep(0.85, 2.1, length(vV));
           float a = min(0.09, uI * 0.028 * fres * along * nearCam * dust * wall);
-          gl_FragColor = vec4(uColor * a, a);
+          gl_FragColor = qhOut(uColor * a, a);
         }` });
     this.haze = [];
     const add = (ang, gain, ro) => { const r = Math.tan(ang) * len; const g = smoothCone(r, len, 32); const m = new THREE.Mesh(g, mk(gain)); m.frustumCulled = false; m.renderOrder = ro; this.camera.add(m); this.haze.push(m); };
@@ -96,28 +121,29 @@ export class Lighting {
     const coneMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false,
       uniforms: { uColor: { value: new THREE.Color() }, uI: { value: 0 }, uTime: { value: 0 }, uDust: { value: this.cine ? 1 : 0 } },
       vertexShader: `varying vec3 vN; varying vec3 vV; varying float vH; varying vec3 vW;
-        void main(){ vec4 mv = modelViewMatrix*vec4(position,1.0); vV = -mv.xyz; vN = normalize(normalMatrix * normal); vH = position.y; vW = (modelMatrix*vec4(position,1.0)).xyz; gl_Position = projectionMatrix*mv; }`,
-      fragmentShader: `uniform vec3 uColor; uniform float uI; uniform float uTime; uniform float uDust; varying vec3 vN; varying vec3 vV; varying float vH; varying vec3 vW; ${N3}
+        void main(){ vec4 mv = modelViewMatrix*vec4(position,1.0); vV = -mv.xyz; vN = normalMatrix * normal; vH = position.y; vW = (modelMatrix*vec4(position,1.0)).xyz; gl_Position = projectionMatrix*mv; }`,
+      fragmentShader: `precision highp float; uniform vec3 uColor; uniform float uI; uniform float uTime; uniform float uDust; varying vec3 vN; varying vec3 vV; varying float vH; varying vec3 vW; ${SAFE} ${N3}
         void main(){
-          float fres = pow(abs(dot(normalize(vN), normalize(vV))), 2.2);
+          float fres = qhPow(abs(dot(qhNorm(vN), qhNorm(vV))), 2.2);
           float camFade = smoothstep(1.2, 2.8, length(vV));
           float h = clamp(vH / 2.7, 0.0, 1.0);
           float along = smoothstep(0.0, 0.12, h) * (0.25 + 0.75 * h);
           float dust = mix(1.0, 0.45 + 0.9 * (n3(vW * vec3(2.2, 0.9, 2.2) + vec3(0.0, -uTime * 0.12, uTime * 0.04)) * 0.65 + n3(vW * 7.0 + vec3(uTime * 0.05, -uTime * 0.2, 0.0)) * 0.35), uDust);
           float wall = mix(1.0, smoothstep(0.0, 0.35, min(1.4 - abs(vW.x), vW.y)), uDust);
           float peak = max(uColor.r, max(uColor.g, uColor.b));
-          vec3 c = uColor * (0.55 / max(0.55, peak));
+          vec3 c = max(uColor, vec3(0.0)) * (0.55 / max(0.55, peak));
           float a = min(0.10, fres * camFade * along * dust * wall * uI * 0.22);
-          gl_FragColor = vec4(c * a, a);
+          a *= 0.88 + 0.24 * qhH21(gl_FragCoord.xy); // neutral dither (see makeGlowMat)
+          gl_FragColor = qhOut(c * a, a);
         }` });
     this.coneMat = coneMat;
     for (const f of this.world.fixtures) {
       if (f.kind !== 'troffer') continue;
-      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.glowTex, color: 0x000000, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
-      sp.position.set(f.pos.x, f.pos.y - 0.25, f.pos.z); sp.scale.set(2.5, 1.25, 1); this.scene.add(sp); this.glows.push({ sp, f });
+      const sp = makeGlow(2.5, 1.25);
+      sp.position.set(f.pos.x, f.pos.y - 0.25, f.pos.z); this.scene.add(sp); this.glows.push({ sp, f });
       if (f.fixIndex >= 0 && this.shafts.length < this.T.tubeShafts) { const g = smoothCone(1.25, 2.7, 32); g.translate(0, 1.35, 0); const m = new THREE.Mesh(g, coneMat.clone()); m.position.set(f.pos.x, 0, f.pos.z); m.scale.set(0.6, 1, 1.5); m.renderOrder = 5; this.scene.add(m); this.shafts.push({ m, f }); }
     }
-    for (const f of this.world.fixtures) if (f.kind === 'cage') { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.glowTex, color: 0x000000, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); sp.position.copy(f.pos); sp.scale.set(0.9, 0.9, 1); this.scene.add(sp); this.glows.push({ sp, f }); }
+    for (const f of this.world.fixtures) if (f.kind === 'cage') { const sp = makeGlow(0.9, 0.9); sp.position.copy(f.pos); this.scene.add(sp); this.glows.push({ sp, f }); }
     const am = coneMat.clone(); const g = smoothCone(1.0, 1.7, 32); g.translate(0, 0.85, 0); this.accShaft = new THREE.Mesh(g, am); this.accShaft.scale.set(0.55, 1, 0.75); this.accShaft.visible = false; this.scene.add(this.accShaft);
     // emissive accent panes (fire-panel amber behind the NS frosted door, LA sodium curtain window)
     this.paneNS = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.55), new THREE.MeshBasicMaterial({ color: 0x000000 })); this.paneNS.position.set(-3.4, 1.62, -10.17); this.scene.add(this.paneNS);
@@ -135,12 +161,12 @@ export class Lighting {
         void main(){ vec3 p = seed.xyz * uBox; float ph = seed.w * 6.2832;
           p.y -= uFall * uT * (0.6 + 0.8 * seed.w) + uClear * 3.0; p.x += uDrift * (sin(uT * 0.7 + ph) * 1.4 + sin(uT * 1.9 + ph * 2.0) * 0.4); p.z += uDrift * cos(uT * 0.5 + ph * 1.3);
           vec3 o = uCam - uBox * 0.5; p = mod(p - o, uBox) + o; p.y = mod(seed.y * uBox.y - uFall * uT * (0.6 + 0.8 * seed.w) - uClear * 3.0, uBox.y) + 0.05;
-          vec3 L = p - uFP; float d = length(L); float cone = smoothstep(uCosO, uCosI, dot(L / d, uFD));
+          vec3 L = p - uFP; float d = max(length(L), 1e-3); float cone = smoothstep(uCosO, uCosI, dot(L / d, uFD));
           float lit = 0.02 + uBoost * cone * uFI / (1.0 + d * d * 1.2) * 0.012;
           vec4 mv = modelViewMatrix * vec4(p, 1.0); float dz = -mv.z; float fog = exp(-uFogD * uFogD * dz * dz);
           vA = lit * fog * (1.0 - uClear) * (0.6 + 0.8 * fract(seed.w * 17.0));
           gl_PointSize = clamp(uSize * uScale / max(dz, 0.05), 1.0 * uPR, 4.0 * uPR); gl_Position = projectionMatrix * mv; if (dz < 0.12) gl_Position = vec4(2.0, 2.0, 2.0, 1.0); }`,
-      fragmentShader: `uniform vec3 uCol; uniform float uOp; varying float vA; void main(){ vec2 q = gl_PointCoord - 0.5; float r = dot(q, q) * 4.0; float a = (1.0 - smoothstep(0.25, 1.0, r)) * vA * uOp; gl_FragColor = vec4(uCol * a, a); }` });
+      fragmentShader: `precision highp float; uniform vec3 uCol; uniform float uOp; varying float vA; ${SAFE} void main(){ vec2 q = gl_PointCoord - 0.5; float r = dot(q, q) * 4.0; float a = (1.0 - smoothstep(0.25, 1.0, r)) * max(vA, 0.0) * uOp; gl_FragColor = qhOut(max(uCol, vec3(0.0)) * a, a); }` });
     this.ash = new THREE.Points(g, mat); this.ash.frustumCulled = false; this.ash.renderOrder = 12; this.scene.add(this.ash); this.ashN = N; this.ashClear = 0;
   }
   // ---------------------------------------------------------------- preset
