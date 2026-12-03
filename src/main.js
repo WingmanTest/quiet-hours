@@ -60,6 +60,10 @@ function bootLoop(now) {
 }
 
 tapEl.textContent = 'Tap to Begin';
+if (Q.get('test') === '1') {
+  const { attachTestDiag } = await import('./testdiag.js');
+  attachTestDiag(eng);
+}
 requestAnimationFrame(bootLoop);
 window.__READY = true;
 window.__eng = eng;
