@@ -6,7 +6,7 @@ import { Assets } from './assets.js';
 import { World, GLB_LIST } from './world.js';
 import { Lighting } from './lighting.js';
 import { Post } from './post.js';
-import { BURN, FLOOR, patchBurn, patchFloor, setBurnFromPreset } from './materials.js';
+import { BURN, FLOOR, patchBurn, patchFloor, setBurnFromPreset, makeVctTextures, applyVctMaps, makeBaseboardMaterial, makeBaseAoMaterial } from './materials.js';
 import { Q, PLAYER, ATN } from './config.js';
 
 export class Engine {
@@ -38,11 +38,16 @@ export class Engine {
     const tl = new THREE.TextureLoader();
     const burnTex = await tl.loadAsync('./assets/tex/qh_arch_trim_burn_01_albedo.png'); burnTex.wrapS = burnTex.wrapT = THREE.RepeatWrapping; burnTex.colorSpace = THREE.SRGBColorSpace; BURN.tBurn.value = burnTex;
     const A = this.assets; const pick = (n, fb) => A.mat(n) || A.mat(fb) || new THREE.MeshStandardMaterial({ color: 0x6c6862, roughness: 0.8 });
-    const archMats = { wainscot: pick('qh_wall_tile_wainscot', 'qh_wall_paint'), paint: pick('qh_wall_paint'), floor: pick('qh_vct_floor'), quarry: pick('qh_quarry_tile', 'qh_vct_floor'),
-      ceil: pick('qh_ceiling_tile'), plaster: pick('qh_ceiling_plaster', 'qh_ceiling_tile'), booth: pick('qh_booth_perforated', 'qh_wall_paint'), foam: pick('qh_foam_eggcrate_sooted', 'qh_foam_eggcrate') };
-    for (const [k, m] of Object.entries(archMats)) { patchBurn(m, k === 'floor' || k === 'quarry' ? 2 : (k === 'ceil' || k === 'plaster') ? 1 : 0); }
-    for (const k of ['floor', 'quarry']) { patchFloor(archMats[k], this.planar, this.T.floorReflection.puddleRoughMul); archMats[k].color.multiplyScalar(0.76); } // ~24% darker: blend with the wainscot, keep grain
-    for (const m of Object.values(archMats)) for (const t of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap']) if (m[t]) { m[t].wrapS = m[t].wrapT = THREE.RepeatWrapping; }
+    const aniso = Math.min(8, this.renderer.capabilities.getMaxAnisotropy());
+    const vct = makeVctTextures(aniso);
+    const fresh = (n, fb) => { const m = pick(n, fb).clone(); m.userData.burnPatched = m.userData.floorPatched = false; m.userData.safeRough = false; return m; };
+    const archMats = { wainscot: pick('qh_wall_tile_wainscot', 'qh_wall_paint'), paint: pick('qh_wall_paint'),
+      floor: applyVctMaps(fresh('qh_vct_floor'), vct), quarry: applyVctMaps(fresh('qh_quarry_tile', 'qh_vct_floor'), vct),
+      ceil: pick('qh_ceiling_tile'), plaster: pick('qh_ceiling_plaster', 'qh_ceiling_tile'), booth: pick('qh_booth_perforated', 'qh_wall_paint'), foam: pick('qh_foam_eggcrate_sooted', 'qh_foam_eggcrate'),
+      baseboard: makeBaseboardMaterial(), baseAO: makeBaseAoMaterial() };
+    for (const [k, m] of Object.entries(archMats)) { if (k === 'baseboard' || k === 'baseAO') continue; patchBurn(m, k === 'floor' || k === 'quarry' ? 2 : (k === 'ceil' || k === 'plaster') ? 1 : 0); }
+    for (const k of ['floor', 'quarry']) patchFloor(archMats[k], this.planar, this.T.floorReflection.puddleRoughMul);
+    for (const m of Object.values(archMats)) for (const t of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap']) if (m[t]) { m[t].wrapS = m[t].wrapT = THREE.RepeatWrapping; if ((m === archMats.floor || m === archMats.quarry) && m[t].anisotropy < aniso) m[t].anisotropy = aniso; }
     this.archMats = archMats;
     this.world = new World({ scene: this.scene, grid: this.grid, assets: A, layout: this.layout, archMats }); this.world.build();
     this.nav = new NavGrid(this.grid, ATN.forbidden);

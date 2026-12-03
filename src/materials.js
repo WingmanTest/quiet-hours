@@ -159,3 +159,128 @@ export function burnKindFor(name) {
   if (/door|frame/.test(name)) return 3;
   return 0;
 }
+
+// ---------------------------------------------------------------- weathered 12-inch hospital VCT (slate-blue / charcoal checker)
+// Albedo is authored so no texel is green-dominant (G is never the highest channel by a visible margin).
+export const VCT_TILE_M = 0.305; // 12-inch institutional tile
+const hex = (h) => [(h >> 16) & 255, (h >> 8) & 255, h & 255];
+const clamp8 = (v) => v < 0 ? 0 : v > 255 ? 255 : v;
+const safeRgb = (r, g, b) => { r = clamp8(r); g = clamp8(g); b = clamp8(b); if (g > r + 8 && g > b + 8) g = Math.max(r, b); return [r, g, b]; };
+function hash2(x, y) { const n = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return n - Math.floor(n); }
+function vnoise(x, y) {
+  const ix = Math.floor(x), iy = Math.floor(y), fx = x - ix, fy = y - iy;
+  const sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy);
+  const a = hash2(ix, iy), b = hash2(ix + 1, iy), c = hash2(ix, iy + 1), d = hash2(ix + 1, iy + 1);
+  return a + (b - a) * sx + (c - a) * sy + (a - b - c + d) * sx * sy;
+}
+function fbm(x, y, o = 4) { let v = 0, a = 0.5, f = 1, s = 0; for (let i = 0; i < o; i++) { v += a * vnoise(x * f, y * f); s += a; a *= 0.5; f *= 2; } return v / s; }
+
+export function makeVctTextures(aniso = 8) {
+  const N = 2048, TILES = 8, TS = N / TILES; // 256 px / 0.305 m
+  const alb = document.createElement('canvas'); alb.width = alb.height = N; const a = alb.getContext('2d', { willReadFrequently: true });
+  const img = a.createImageData(N, N); const A = img.data;
+  const H = new Float32Array(N * N); const Rgh = new Uint8ClampedArray(N * N);
+  const LIGHT = [hex(0x4c5866), hex(0x3e4a58), hex(0x455262), hex(0x384452)];
+  const DARK = [hex(0x22272f), hex(0x1b2028), hex(0x1e232b), hex(0x171b22)];
+  const FLECK = [hex(0xc8c4be), hex(0x8a919a), hex(0x1a1d22), hex(0x6a7380), hex(0x5a5048), hex(0x9aa0a8)];
+  for (let ty = 0; ty < TILES; ty++) for (let tx = 0; tx < TILES; tx++) {
+    const light = ((tx + ty) & 1) === 0;
+    const pal = light ? LIGHT : DARK;
+    const tv = hash2(tx * 13.1, ty * 7.7);
+    const base = pal[Math.floor(tv * pal.length) % pal.length];
+    const shift = (hash2(tx + 2.2, ty + 5.5) - 0.5) * (light ? 16 : 10);
+    const br = base[0] + shift, bg = base[1] + shift * 0.85, bb = base[2] + shift * 0.7;
+    const wax = 0.18 + hash2(tx * 3.1, ty * 9.4) * 0.12;
+    const stain = hash2(tx * 0.7 + 4, ty * 1.9 + 2);
+    const stainR = 0.18 + hash2(tx + 8, ty + 3) * 0.28;
+    const stainX = 0.2 + hash2(tx + 1, ty + 9) * 0.6, stainZ = 0.2 + hash2(tx + 6, ty + 4) * 0.6;
+    const scuffA = hash2(tx * 2.4, ty * 5.1);
+    for (let ly = 0; ly < TS; ly++) for (let lx = 0; lx < TS; lx++) {
+      const px = tx * TS + lx, py = ty * TS + ly, i = py * N + px;
+      const u = (lx + 0.5) / TS, v = (ly + 0.5) / TS;
+      const edge = Math.min(u, v, 1 - u, 1 - v);
+      const groutW = 0.034; const grout = Math.max(0, 1 - edge / groutW);
+      const bevel = Math.max(0, 1 - edge / 0.07);
+      // height: recessed grout, slightly crowned tile, micro bump
+      const micro = (fbm(px * 0.17, py * 0.17, 3) - 0.5) * 0.08;
+      const crown = 0.06 * Math.sin(u * Math.PI) * Math.sin(v * Math.PI);
+      H[i] = (1 - Math.pow(grout, 0.55)) * (0.72 + crown) + micro * (1 - grout) - grout * 0.55;
+      // albedo
+      let r = br, g = bg, b = bb;
+      const n1 = fbm(px * 0.09 + tx * 5, py * 0.09 + ty * 3, 4);
+      const n2 = fbm(px * 0.35, py * 0.35, 2);
+      const mott = (n1 - 0.5) * (light ? 14 : 9) + (n2 - 0.5) * 6;
+      r += mott; g += mott * 0.9; b += mott * 0.8;
+      // terrazzo flecks
+      const fh = hash2(Math.floor(px / 2) * 0.37 + tx, Math.floor(py / 2) * 0.61 + ty);
+      if (fh > 0.965) { const fc = FLECK[Math.floor(hash2(px, py) * FLECK.length) % FLECK.length]; const k = 0.55 + hash2(py, px) * 0.45; r = r + (fc[0] - r) * k; g = g + (fc[1] - g) * k; b = b + (fc[2] - b) * k; H[i] += (fh - 0.98) * 1.2; }
+      else if (fh > 0.92) { const fc = FLECK[Math.floor(hash2(px + 3, py) * FLECK.length) % FLECK.length]; const k = 0.25; r += (fc[0] - r) * k; g += (fc[1] - g) * k; b += (fc[2] - b) * k; }
+      // scuff / wax scratches
+      if (scuffA > 0.35) {
+        const ang = hash2(tx + 0.3, ty + 0.8) * 6.28; const ca = Math.cos(ang), sa = Math.sin(ang);
+        const q = (u - 0.5) * ca + (v - 0.5) * sa; const d = Math.abs(-(u - 0.5) * sa + (v - 0.5) * ca);
+        const band = Math.exp(-d * d * 220) * Math.max(0, 1 - Math.abs(q) * 1.6) * (0.35 + 0.65 * scuffA);
+        if (band > 0.02) { const dir = hash2(tx, ty + 11) > 0.5 ? -22 : 16; r += dir * band; g += dir * 0.9 * band; b += dir * 0.8 * band; }
+      }
+      // damp stain blotch
+      if (stain > 0.55) {
+        const dx = (u - stainX) / stainR, dy = (v - stainZ) / (stainR * (0.7 + hash2(ty, tx) * 0.6));
+        const blot = Math.exp(-(dx * dx + dy * dy) * (1.6 + fbm(u * 6, v * 6, 2))) * (stain - 0.55) * 1.8;
+        if (blot > 0.02) { r -= 28 * blot; g -= 24 * blot; b -= 16 * blot; b += 4 * blot; }
+      }
+      // grout
+      if (grout > 0) { const gk = Math.min(1, grout * 1.15); r = r + (0x15 - r) * gk; g = g + (0x18 - g) * gk; b = b + (0x1c - b) * gk; }
+      // worn edges slightly lighter / duller
+      r += bevel * 6; g += bevel * 5; b += bevel * 5;
+      const col = safeRgb(r, g, b); const o = i * 4; A[o] = col[0]; A[o + 1] = col[1]; A[o + 2] = col[2]; A[o + 3] = 255;
+      // roughness 0-1 -> 0-255
+      let rg = wax + (n1 - 0.5) * 0.08 + bevel * 0.22 + grout * 0.55;
+      if (stain > 0.55) { const dx = (u - stainX) / stainR, dy = (v - stainZ) / stainR; rg += Math.exp(-(dx * dx + dy * dy) * 1.8) * 0.28 * (stain - 0.5); }
+      Rgh[i] = clamp8(Math.round(Math.max(0.12, Math.min(0.92, rg)) * 255));
+    }
+  }
+  a.putImageData(img, 0, 0);
+  // normal from height (OpenGL, +Y)
+  const nc = document.createElement('canvas'); nc.width = nc.height = N; const nd = nc.getContext('2d').createImageData(N, N); const ND = nd.data;
+  const rc = document.createElement('canvas'); rc.width = rc.height = N; const rd = rc.getContext('2d').createImageData(N, N); const RD = rd.data;
+  const at = (x, y) => H[((y + N) % N) * N + ((x + N) % N)];
+  const inv = 1 / 8;
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const dx = (at(x + 1, y) - at(x - 1, y)) * 6, dy = (at(x, y + 1) - at(x, y - 1)) * 6;
+    let nx = -dx, ny = -dy, nz = 1; const len = Math.hypot(nx, ny, nz) || 1; nx /= len; ny /= len; nz /= len;
+    const i = (y * N + x) * 4; ND[i] = clamp8(Math.round((nx * 0.5 + 0.5) * 255)); ND[i + 1] = clamp8(Math.round((ny * 0.5 + 0.5) * 255)); ND[i + 2] = clamp8(Math.round((nz * 0.5 + 0.5) * 255)); ND[i + 3] = 255;
+    RD[i] = RD[i + 1] = RD[i + 2] = Rgh[y * N + x]; RD[i + 3] = 255;
+  }
+  nc.getContext('2d').putImageData(nd, 0, 0); rc.getContext('2d').putImageData(rd, 0, 0);
+  const tex = (c, space) => { const t = new THREE.CanvasTexture(c); t.colorSpace = space; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = aniso; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.needsUpdate = true; return t; };
+  const map = tex(alb, THREE.SRGBColorSpace), normalMap = tex(nc, THREE.NoColorSpace), roughnessMap = tex(rc, THREE.NoColorSpace);
+  // Atlas is TILES×TILES unique tiles; one repeat of the sheet must cover TILES * 0.305 m.
+  const rep = 1 / (VCT_TILE_M * TILES); for (const t of [map, normalMap, roughnessMap]) t.repeat.set(rep, rep);
+  return { map, normalMap, roughnessMap };
+}
+
+export function applyVctMaps(mat, maps) {
+  mat.map = maps.map; mat.normalMap = maps.normalMap; mat.normalScale = new THREE.Vector2(0.7, 0.7);
+  mat.roughnessMap = maps.roughnessMap; mat.roughness = 1; mat.metalness = 0; mat.metalnessMap = null;
+  mat.color.set(0xffffff); mat.aoMap = null; mat.envMapIntensity = mat.envMapIntensity || 0.3;
+  mat.needsUpdate = true; return mat;
+}
+
+export function makeBaseboardMaterial() {
+  const N = 256; const c = document.createElement('canvas'); c.width = N; c.height = N; const g = c.getContext('2d');
+  const img = g.createImageData(N, N); const D = img.data;
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const n = (fbm(x * 0.16, y * 0.16, 4) - 0.5) * 9;
+    const streak = (fbm(x * 0.045, y * 0.7, 3) - 0.5) * 3;
+    const scuff = Math.pow(Math.max(0, fbm(x * 0.14, y * 0.22, 3) - 0.58), 1.3) * 16;
+    const col = safeRgb(0x14 + n + streak - scuff, 0x17 + n * 0.9 + streak * 0.8 - scuff * 0.85, 0x1c + n * 0.8 + streak * 0.7 - scuff * 0.7);
+    const i = (y * N + x) * 4; D[i] = col[0]; D[i + 1] = col[1]; D[i + 2] = col[2]; D[i + 3] = 255;
+  }
+  g.putImageData(img, 0, 0);
+  const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; map.wrapS = map.wrapT = THREE.RepeatWrapping; map.repeat.set(0.7, 1); map.anisotropy = 4; map.needsUpdate = true;
+  return new THREE.MeshStandardMaterial({ map, color: 0xffffff, roughness: 0.68, metalness: 0.02, name: 'qh_cove_base' });
+}
+
+export function makeBaseAoMaterial() {
+  const m = new THREE.MeshStandardMaterial({ color: 0x090a0d, roughness: 0.95, metalness: 0, name: 'qh_base_ao' }); m.polygonOffset = true; m.polygonOffsetFactor = -1; m.polygonOffsetUnits = -2; return m;
+}
