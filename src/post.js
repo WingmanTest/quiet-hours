@@ -7,9 +7,15 @@
 import * as THREE from 'three';
 const FSV = `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`;
 // Metal compiles with fast-math, so `x == x` NaN tests (and min/max NaN rules) can be optimised away. Test the IEEE exponent bits instead:
-// all-ones exponent == Inf/NaN in any channel -> 0. This is the only NaN guard that survives Apple's shader compiler.
-const SANE = `float saneF(float x){ return ((floatBitsToUint(x) & 0x7F800000u) == 0x7F800000u) ? 0.0 : clamp(x, 0.0, 4.0); }
-vec3 sane(vec3 c){ return vec3(saneF(c.r), saneF(c.g), saneF(c.b)); }`;
+// all-ones exponent == Inf/NaN. v1.6: a bad channel zeroes the WHOLE pixel (v1.5 zeroed only that channel -> vivid CMY dots).
+const SANE = `bool badF(float x){ return (floatBitsToUint(x) & 0x7F800000u) == 0x7F800000u; }
+float saneF(float x){ return badF(x) ? 0.0 : clamp(x, 0.0, 4.0); }
+vec3 sane(vec3 c){
+  // whole-pixel, hue-preserving: a non-finite channel kills the WHOLE pixel (neutral black), never one channel
+  if (badF(c.r) || badF(c.g) || badF(c.b)) return vec3(0.0);
+  c = max(c, vec3(0.0)); float m = max(c.r, max(c.g, c.b));
+  return m > 4.0 ? c * (4.0 / m) : c;
+}`;
 const isIOS = () => /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) || /[?&]ios=1/.test(location.search);
 
 export class Post {
@@ -67,10 +73,10 @@ export class Post {
           c = mix(vec3(l), c, uSat * (1.0 - uMono));
           float sh = 1.0 - smoothstep(0.0, 0.16, l);
           c = mix(c, c * vec3(1.0 - 0.10 * uShadowCool, 1.0 - 0.12 * uShadowCool, 1.0 + 0.12 * uShadowCool), sh);
-          float wm = smoothstep(0.02, 0.15, c.r - c.b) * smoothstep(0.02, 0.2, l); c = mix(c, c * vec3(1.0 + uWarmKeep, 1.0 - 0.5 * uWarmKeep, 1.0 - uWarmKeep), wm);
+          float wm = smoothstep(0.06, 0.2, c.r - c.b) * smoothstep(0.02, 0.2, l); c = mix(c, c * vec3(1.0 + uWarmKeep, 1.0 - 0.5 * uWarmKeep, 1.0 - uWarmKeep), wm);
           c = uPivot * pow(max(c, 0.0) / uPivot, vec3(uContrast * uContrastMul));
           float hiM = smoothstep(0.35, 0.8, l);
-          c.g = min(c.g, mix(c.r, max(c.r, mix(c.r, c.b, 0.2)), hiM));
+          c.g = min(c.g, max(c.r, c.b)); // neutral cap: never pull G down to R (that turned per-pixel noise purple/magenta)
           vec3 floorCol = uShadowTint / max(uShadowTint.b, 1e-5) * uFloor; c = mix(floorCol, vec3(1.0), c);
           float vg = smoothstep(0.75, 0.05, r2 * 1.7); c *= mix(1.0 - min(0.95, uVig + uDread * 0.15), 1.0, vg);
           if (uLensVig > 0.0) { float lr = length(vec2(cc.x * 0.92, cc.y * 2.0)) * 0.75; float cos4 = 1.0 / ((1.0 + lr * lr) * (1.0 + lr * lr)); c *= mix(1.0, cos4, uLensVig * 2.0); }

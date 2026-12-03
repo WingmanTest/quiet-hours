@@ -4,13 +4,21 @@
 import * as THREE from 'three';
 
 // Apple's Metal shader compiler uses fast-math: NaN/Inf in one channel (GGX/spot/normal-map edge cases) survives `x==x` tests and then
-// round-trips through 8-bit/half-float targets as a single-channel spike -> magenta/cyan/yellow fireflies once bloomed. Kill any Inf/NaN
-// channel of every built-in material's final colour by testing the IEEE exponent bits (compiler can't optimise that away).
+// round-trips through 8-bit/half-float targets as a single-channel spike -> magenta/cyan/yellow fireflies. Test the IEEE exponent bits
+// (compiler can't optimise that away) and neutralise the WHOLE pixel; v1.5 zeroed only the bad channel, which itself made vivid CMY dots.
 if (!THREE.ShaderChunk.__qhSafe) {
   THREE.ShaderChunk.__qhSafe = true;
   THREE.ShaderChunk.common += `
-float qhSafeF(float x){ return ((floatBitsToUint(x) & 0x7F800000u) == 0x7F800000u) ? 0.0 : clamp(x, 0.0, 64.0); }
-vec3 qhSafe(vec3 c){ return vec3(qhSafeF(c.r), qhSafeF(c.g), qhSafeF(c.b)); }`;
+bool qhBad(float x){ return (floatBitsToUint(x) & 0x7F800000u) == 0x7F800000u; }
+vec3 qhSafe(vec3 c){
+  if (qhBad(c.r) || qhBad(c.g) || qhBad(c.b)) return vec3(0.0);
+  c = max(c, vec3(0.0)); float m = max(c.r, max(c.g, c.b));
+  return m > 64.0 ? c * (64.0 / m) : c;
+}`;
+  // Device-only diagnostics (headless can't reproduce Apple GPU math): ?dbg=nospec,nonorm  (comma list)
+  const dbg = (typeof location !== 'undefined' && (location.search.match(/[?&]dbg=([^&]*)/) || [])[1]) || '';
+  if (/nonorm/.test(dbg)) THREE.ShaderChunk.normal_fragment_maps = '';
+  if (/nospec/.test(dbg)) THREE.ShaderChunk.lights_fragment_end += '\nreflectedLight.directSpecular = vec3(0.0); reflectedLight.indirectSpecular = vec3(0.0);';
   THREE.ShaderChunk.opaque_fragment = THREE.ShaderChunk.opaque_fragment.replace('gl_FragColor = vec4( outgoingLight, diffuseColor.a );', 'gl_FragColor = vec4( qhSafe( outgoingLight ), diffuseColor.a );');
 }
 const COL = (h) => new THREE.Color(h);
@@ -44,6 +52,38 @@ export function patchSafeRough(mat, minR = 0.08) {
   const pk = mat.customProgramCacheKey ? mat.customProgramCacheKey.bind(mat) : () => '';
   mat.customProgramCacheKey = () => pk() + '|sr' + minR;
 }
+// Ceiling-plane materials (acoustic tile, plaster, T-bar, plenum, troffer enamel, vents). Forensics v1.6: qh_ceiling_tile / tbar / troffer
+// enamel / vent ship metallicFactor 1.0 with a JPEG-packed ORM whose metal channel spikes to 0.6-1.0 (tile p99 0.61, tbar p99 0.85) at
+// roughness 0.40-0.50, and JPEG normal maps whose texels range 0.29-1.37 in length with z down to -0.18 (pointing INTO the surface).
+// The 4 pooled troffer PointLights hang 0.6 m under the ceiling, so the lit halo is lit at grazing angles: albedo-tinted metal speculars +
+// inverted normals there = per-texel coloured sparkle on Apple GPUs. Painted ceilings are dielectric and matte, so make them so.
+export function patchCeiling(mat, { minR = 0.7, nScale = 0.5 } = {}) {
+  if (!mat || mat.userData.ceilPatched) return; mat.userData.ceilPatched = true;
+  mat.metalness = 0; mat.metalnessMap = null;
+  mat.roughness = Math.max(mat.roughness ?? 1, minR);
+  if (mat.normalScale) mat.normalScale.multiplyScalar(nScale);
+  mat.needsUpdate = true;
+  const prev = mat.onBeforeCompile;
+  mat.onBeforeCompile = (sh, r) => {
+    if (prev) prev(sh, r);
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\n  roughnessFactor = max(roughnessFactor, ${minR.toFixed(3)});`)
+      // keep the mapped normal in the geometric hemisphere (>= ~60 deg from the surface) and finite
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+  { float qnd = dot(normal, nonPerturbedNormal);
+    if (qhBad(normal.x) || qhBad(normal.y) || qhBad(normal.z) || dot(normal, normal) < 1e-4) normal = nonPerturbedNormal;
+    else if (qnd < 0.5) normal = normalize(normal + nonPerturbedNormal * (0.5 - qnd) * 2.0); }`)
+      // a matte painted ceiling's direct specular never exceeds its diffuse: no per-texel glints, and neutral (light-coloured) only
+      .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+  reflectedLight.directSpecular = min(reflectedLight.directSpecular, vec3(dot(reflectedLight.directDiffuse, vec3(0.3333)) * 0.75 + 0.002));`);
+  };
+  const pk = mat.customProgramCacheKey ? mat.customProgramCacheKey.bind(mat) : () => '';
+  mat.customProgramCacheKey = () => pk() + '|ceil' + minR;
+}
+export const CEILING_MATS = {
+  qh_ceiling_tile: { minR: 0.75, nScale: 0.45 }, qh_ceiling_plaster: { minR: 0.75, nScale: 0.5 }, qh_plenum_dark: { minR: 0.7, nScale: 0.5 },
+  qh_ceiling_tbar: { minR: 0.5, nScale: 0.6 }, qh_troffer_enamel_rust: { minR: 0.5, nScale: 0.6 }, qh_vent: { minR: 0.5, nScale: 0.6 }, qh_vent_char: { minR: 0.6, nScale: 0.6 },
+};
 export function patchBurn(mat, kind) { // kind: 0 wall/prop, 1 ceiling, 2 floor, 3 door/frame
   if (mat.userData.burnPatched) return; mat.userData.burnPatched = true;
   const prev = mat.onBeforeCompile;
