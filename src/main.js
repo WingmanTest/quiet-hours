@@ -93,7 +93,9 @@ async function begin(fresh) {
 function playLoop(now) {
   requestAnimationFrame(playLoop);
   if (paused) return;
-  const dtRaw = Math.min(0.05, (now - last) / 1000); last = now; acc += dtRaw;
+  const dtRaw = Math.min(0.05, (now - last) / 1000); last = now;
+  if (game.menuOpen) { acc = 0; return; } // Field Log open: frozen scene stays on screen under the frosted drawer
+  acc += dtRaw;
   const step = 1 / (eng.T.targetFps || 30);
   if (eng.cine && acc < step) return;
   const dt = eng.cine ? step : Math.min(acc, 0.05); acc = eng.cine ? acc - step : 0; if (acc > step * 3) acc = 0;
@@ -119,6 +121,7 @@ if (QA && Q.get('loop')) {
   newEl.addEventListener('pointerdown', onNew);
 }
 
+window.addEventListener('keydown', (e) => { if (e.code === 'Escape' && game) { if (game.menuOpen) game.closeMenu(); else game.openMenu(); } });
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { paused = true; audio.suspend(); if (started) pausedEl.classList.remove('hidden'); }
 });

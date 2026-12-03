@@ -9,6 +9,7 @@ import { Figures } from './figures.js';
 import { Puzzles } from './puzzles.js';
 import { Decals } from './decals.js';
 import { TapeDeck } from './audio.js';
+import { currentObjective, findingsList, syncFindings, addNote } from './objectives.js';
 const D2R = Math.PI / 180;
 const SEAM = new THREE.Vector3(6.3, -0.34, -42.3);
 const AFTER = { 'T-02': 'L2-04', 'T-03': 'L2-07', 'T-04': 'L3-07', 'T-05': 'L3-06', 'T-06': 'L5-05', 'T-07': 'L6-04' };
@@ -39,6 +40,7 @@ export class Game {
     this.ai.onTutorialDone = () => {}; this.onBoard = (hung) => this.setBoardRing(hung);
     this.figures.g = this; this.onFigure = (ev, f, seen) => this.figureEvent(ev, f, seen);
     this.inter = []; this._buildInteractables(); this.ringMesh = null; this.proxMap = [null, null, null, null]; this.proxHold = null; this.ringHold = 0; hud.onProx = (i, ph) => this.onProx(i, ph);
+    this.menuOpen = false; this.objArmed = false; this.objPend = null; this.objPendT = 0; this.objSeen = null; hud.onMenu = (open) => (open ? this.openMenu() : this.closeMenu());
   }
   freshSave() { return { v: 1, loop: 1, f: {}, inv: {}, puz: { deck_AB: { ips: 15, vari: 0, drift: -(0.01 + Math.random() * 0.02), head: 0, reel: 'DEMO-HB' }, deck_NS: { ips: 7.5, route: 'speaker', reel: null, head: 0, swapped: false } }, samples: [], sightings: [], sub4k: false, catches: 0, wake: 0, runT: 0, ng: false, doors: {} }; }
   get loop() { return this.save.loop; }
@@ -109,13 +111,14 @@ export class Game {
   }
   // ------------------------------------------------------------------ start / loops
   async start(save) {
-    if (save) this.save = save; this.save.loop = this.save.loop || 1; this.mode = 'play'; this.hud.show(true);
+    if (save) this.save = save; this.save.loop = this.save.loop || 1; this.mode = 'play'; this.hud.show(true); this.objSeen = this.save.objSeen || null;
     this.enterLoop(this.save.loop, true);
   }
   enterLoop(n, fresh = false) {
     const S = this.save; S.loop = n; this.loopT = 0; this.world.applyLoop(n); this.eng.applyPreset(presetFor(n), n); this.lighting.overrides.exitFlicker = S.f['f_release_L' + n] ? 1 : -1;
     this.entered = false; this.corrT = 0; this.voSeen = new Set(); this.ambQ.length = 0; this.figures.resetLoop(n); this.ai.setLoop(n); this.decals.clearLive(); this.ctxFlags = {}; this.ai.tutorialArmed = false; this.setBoardRing(false);
     this.lighting.overrides.fx2Only = (n === 7); if (n === 7) S.sub4k = true;
+    this.objArmed = false; this.objPend = null;
     this._applyLoopProps(n); this.loopArmed = !!S.f['f_release_L' + n] && n < 8; this.sd = { latched: false, t: 0 }; this.fdOpened = false; this.l7 = null;
     if (fresh) { this.player.setPose(0, 1.75, 0); this.player.floorY = 0; }
     this._exitSign(S.f['f_release_L' + n] ? 0.9 : 0);
@@ -210,7 +213,7 @@ export class Game {
     }
   }
   rattle(p) { this.audio.play(this.audio.fromPool('door_locked_rattle'), { pos: p, gain: -4, own: true }); this.noise('nz_door_soft', p[0], p[2]); }
-  read(lines, paper) { this.puzzles.open('read', { lines, paper }); if (!this.save.f.f_TH01) { this.save.f.f_TH01 = true; } }
+  read(lines, paper) { if (lines && lines[0]) addNote(this, String(lines[0]).split(':')[0], String(lines[0]).split(':')[0]); this.puzzles.open('read', { lines, paper }); if (!this.save.f.f_TH01) { this.save.f.f_TH01 = true; } }
   tapDoor(id) {
     const W = this.world, d = W.doors[id], S = this.save, n = this.loop; const p = this.doorCentre(id);
     if (id === 'UT' || id === 'V1A' || (id === 'D9') || (id === 'TR9' && !(n >= 7 && S.f.f_bolt_open))) return this.rattle(p);
@@ -425,6 +428,7 @@ export class Game {
   wipeSave() { this.save = this.freshSave(); try { const req = indexedDB.open('qh_save', 1); req.onsuccess = () => req.result.transaction('slot0', 'readwrite').objectStore('slot0').delete('slot0'); } catch (e) {} }
   // ------------------------------------------------------------------ frame
   update(dt) {
+    if (this.menuOpen) return; // Field Log open: the whole simulation (timers, AI, audio clock, input) is frozen
     if (this.mode === 'idle' || this.mode === 'credits') { if (this.mode === 'credits' && this.replay) this.replay.update(dt); return; }
     this.runT += dt; this.loopT += dt; this.save.runT = this.runT;
     this._flushTimers();
@@ -446,8 +450,37 @@ export class Game {
     this._audioWorld();
     this.checkRelease();
     if (this.afterTape && !this.voCur && !this.voQ.length) { const id = this.afterTape; this.afterTape = null; this.say(id, { pri: 2 }); }
+    this._objTick(dt);
     this.hud.update(this.input.lastActive);
     if (this.runT - (this._saveAt || 0) > 8) { this._saveAt = this.runT; this.persist(); }
+  }
+  // ------------------------------------------------------------------ Field Log (menu) + objective toast
+  openMenu() {
+    if (this.menuOpen || this.mode !== 'play' || this.ending) return;
+    this.menuOpen = true; this.input.reset(); this.input.events.length = 0; this.input.taps.length = 0;
+    syncFindings(this); this.hud.openLog(currentObjective(this).text, findingsList(this));
+    this.audio.suspend(); this.persist();
+  }
+  closeMenu() {
+    if (!this.menuOpen) return; this.menuOpen = false; this.hud.closeLog(); this.input.reset(); this.input.events.length = 0; this.input.taps.length = 0;
+    this.audio.resume();
+  }
+  // The objective line fades in the moment V1 (the vestibule door onto the corridor) is opened, and again whenever the next step changes.
+  _objTick(dt) {
+    const S = this.save, play = this.mode === 'play' && !this.ending && !this.menuOpen; this.hud.setMenuVisible(this.mode === 'play' && !this.ending);
+    if (!play) return;
+    const D = this.world.doors; const cur = currentObjective(this); syncFindings(this);
+    if (!this.objArmed) {
+      if (D.V1 && D.V1.angle > 20) { this.objArmed = true; this.objPend = cur.id; this.objPendT = 0.55; } // first hallway door just opened
+      return;
+    }
+    if (cur.id !== this.objSeen && cur.id !== this.objPend) { this.objPend = cur.id; this.objPendT = 1.6; } // the next step changed naturally
+    if (this.objPend == null) return;
+    if (this.objPend !== cur.id) { this.objPend = cur.id; this.objPendT = 1.0; return; }
+    if (this.inOverlay || this.glide) return; // never over a puzzle / camera move; wait until the player is free again
+    this.objPendT -= dt; if (this.objPendT > 0) return;
+    this.objPend = null; if (this.objSeen === cur.id) return;
+    this.objSeen = cur.id; S.objSeen = cur.id; this.hud.showObjective(cur.text);
   }
   // Nothing in the corridor (figures, Attendants, ambient lines, memo) may start until the player has opened V1 and stepped through it.
   _enterCheck(dt) {

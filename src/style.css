@@ -54,3 +54,31 @@ body { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; color: var(-
   border: 1px solid rgba(236,233,227,0.4); box-shadow: 0 0 0 1px rgba(0,0,0,0.22), inset 0 0 8px rgba(255,255,255,0.025); transition: transform .15s, border-color .15s, background .15s; }
 .prox.press i { transform: scale(0.9); border-color: rgba(255,255,255,0.7); background: rgba(240,236,230,0.12); }
 .prox.hold::after { content: ""; position: absolute; left: 3px; top: 3px; width: 42px; height: 42px; border-radius: 50%; background: conic-gradient(rgba(244,241,236,0.8) var(--p, 0deg), transparent 0); -webkit-mask: radial-gradient(circle, transparent 18px, #000 19px, #000 20.5px, transparent 21.5px); mask: radial-gradient(circle, transparent 18px, #000 19px, #000 20.5px, transparent 21.5px); }
+
+/* Field log: top-left menu button, fade-in/hold/fade-out objective line, frosted drawer. Dark, thin, diegetic; never a loop number. */
+#ui_menu { position: absolute; left: calc(6px + var(--sal)); top: calc(6px + var(--sat)); width: 44px; height: 44px; padding: 11px; border: 0; background: none; color: var(--bone); opacity: 0.34; pointer-events: auto; touch-action: none; z-index: 6; transition: opacity .6s; -webkit-tap-highlight-color: transparent; }
+#ui_menu svg { width: 22px; height: 22px; display: block; filter: drop-shadow(0 0 3px rgba(0,0,0,.85)); }
+#ui_menu.fade { opacity: 0.16; }
+#ui_menu.off { opacity: 0; pointer-events: none; }
+#objective { position: absolute; left: 10%; right: 10%; top: 24%; text-align: center; opacity: 0; pointer-events: none; z-index: 4; }
+#objective.show { animation: obfade 7.3s ease-in-out forwards; }
+.ob-label { font-size: 9px; letter-spacing: .34em; padding-left: .34em; color: rgba(185,180,176,.62); text-shadow: 0 0 6px #000, 0 0 14px #000; }
+.ob-rule { width: 34px; height: 1px; margin: 9px auto 11px; background: rgba(185,180,176,.38); }
+.ob-text { font-size: 14.5px; line-height: 1.5; letter-spacing: .035em; font-weight: 300; color: rgba(222,217,211,.96); text-shadow: 0 0 5px #000, 0 0 14px #000, 0 1px 2px #000; }
+@keyframes obfade { 0% { opacity: 0; transform: translateY(5px); } 16% { opacity: 1; transform: translateY(0); } 78% { opacity: 1; transform: translateY(0); } 100% { opacity: 0; transform: translateY(-2px); } }
+#fieldlog { position: fixed; inset: 0; z-index: 20; display: flex; align-items: center; justify-content: center; padding: calc(24px + var(--sat)) calc(18px + var(--sar)) calc(24px + var(--sab)) calc(18px + var(--sal)); background: rgba(4,4,6,.62); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); pointer-events: auto; touch-action: none; animation: flin .35s ease-out; }
+@keyframes flin { from { opacity: 0; } to { opacity: 1; } }
+.fl-card { width: 100%; max-width: 330px; max-height: 100%; display: flex; flex-direction: column; padding: 22px 22px 18px; border: 1px solid rgba(185,180,176,.16); border-radius: 4px; background: rgba(12,12,15,.78); box-shadow: 0 0 40px rgba(0,0,0,.6); color: rgba(205,200,196,.92); }
+.fl-head { font-size: 11px; letter-spacing: .38em; padding-left: .38em; text-align: center; color: rgba(185,180,176,.75); margin-bottom: 4px; }
+.fl-sec { margin: 16px 0 7px; font-size: 9px; letter-spacing: .3em; color: rgba(185,180,176,.45); border-top: 1px solid rgba(185,180,176,.12); padding-top: 12px; }
+.fl-head + .fl-sec { border-top: 0; }
+.fl-obj { font-size: 14px; line-height: 1.5; font-weight: 300; letter-spacing: .02em; color: rgba(228,223,217,.97); }
+.fl-find { list-style: none; margin: 0; padding: 0; overflow-y: auto; max-height: 26vh; touch-action: pan-y; -webkit-overflow-scrolling: touch; }
+.fl-find li { position: relative; padding: 3px 0 3px 20px; font-size: 12px; line-height: 1.4; font-weight: 300; color: rgba(190,185,180,.82); }
+.fl-find li::before { content: "\2713"; position: absolute; left: 0; top: 3px; font-size: 11px; color: rgba(200,74,50,.8); }
+.fl-find li.note::before { content: "\00b7"; font-size: 18px; top: -1px; left: 4px; color: rgba(185,180,176,.55); }
+.fl-find li.none { color: rgba(185,180,176,.38); padding-left: 0; font-style: italic; }
+.fl-find li.none::before { content: none; }
+.fl-ctl { font-size: 11px; line-height: 1.6; font-weight: 300; color: rgba(185,180,176,.62); }
+#flResume { margin: 20px auto 0; min-width: 150px; height: 44px; border: 1px solid rgba(185,180,176,.4); border-radius: 22px; background: rgba(255,255,255,.03); color: rgba(228,223,217,.9); font: 300 11px "Helvetica Neue", Helvetica, Arial, sans-serif; letter-spacing: .34em; padding: 0 0 0 .34em; touch-action: none; }
+#flResume:active { background: rgba(255,255,255,.1); }

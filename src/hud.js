@@ -35,6 +35,18 @@ export class Hud {
       b.addEventListener('contextmenu', (e) => e.preventDefault());
       this.prox.push({ el: b, on: false, x: -999, y: -999, a: 0 });
     }
+    // field log: top-left menu button + objective toast + frosted drawer (all swallow their own pointer/touch events: they never look/move)
+    this.menuBtn = document.getElementById('ui_menu'); this.objEl = document.getElementById('objective'); this.logEl = document.getElementById('fieldlog');
+    this.onMenu = null; this._logAt = 0;
+    const swallow = (e) => { e.stopPropagation(); if (e.cancelable) e.preventDefault(); };
+    for (const ev of ['pointerdown', 'touchstart', 'touchmove', 'mousedown']) this.menuBtn.addEventListener(ev, swallow, { passive: false });
+    this.menuBtn.addEventListener('pointerup', (e) => { swallow(e); this.onMenu && this.onMenu(true); });
+    this.menuBtn.addEventListener('click', swallow);
+    for (const ev of ['pointermove', 'pointerup', 'touchstart', 'touchmove', 'touchend', 'mousedown', 'mouseup', 'click', 'contextmenu']) this.logEl.addEventListener(ev, (e) => { e.stopPropagation(); if (e.cancelable) e.preventDefault(); }, { passive: false });
+    this.logEl.addEventListener('pointerdown', (e) => { e.stopPropagation(); if (e.cancelable) e.preventDefault(); if (e.target === this.logEl && performance.now() - this._logAt > 350) this.onMenu && this.onMenu(false); }, { passive: false });
+    const rs = document.getElementById('flResume');
+    rs.addEventListener('pointerup', (e) => { e.stopPropagation(); if (e.cancelable) e.preventDefault(); if (performance.now() - this._logAt > 350) this.onMenu && this.onMenu(false); }, { passive: false });
+    this.objEl.addEventListener('animationend', () => this.objEl.classList.remove('show'));
     this.overlay = document.getElementById('overlay'); this.ovBody = document.getElementById('ovBody'); this.ovClose = document.getElementById('ovClose'); this.vuVal = -20; this.lastInput = performance.now();
   }
   // slot i: place at (x,y) css px with opacity a (0 hides + disables hit-testing); p = hold progress 0..1 (or -1)
@@ -46,6 +58,20 @@ export class Hud {
     el.classList.toggle('live', on && a > 0.55); el.style.setProperty('--p', p >= 0 ? (p * 360).toFixed(0) + 'deg' : '0deg'); el.classList.toggle('hold', p >= 0);
   }
   show(on) { this.el.classList.toggle('hidden', !on); }
+  // objective line: fade in -> hold ~4.5 s -> fade out (pure CSS animation, restarted here); thin label + hairline + directive
+  showObjective(text) { const o = this.objEl; o.querySelector('.ob-text').textContent = text; o.classList.remove('show'); void o.offsetWidth; o.classList.add('show'); }
+  hideObjective() { this.objEl.classList.remove('show'); }
+  get objectiveShowing() { return this.objEl.classList.contains('show'); }
+  openLog(objective, finds) {
+    document.getElementById('flObj').textContent = objective;
+    const ul = document.getElementById('flFind'); ul.textContent = '';
+    if (!finds.length) { const li = document.createElement('li'); li.className = 'none'; li.textContent = 'Nothing yet.'; ul.appendChild(li); }
+    for (const f of finds) { const li = document.createElement('li'); if (f.note) li.className = 'note'; li.textContent = f.text; ul.appendChild(li); }
+    ul.scrollTop = 0; this._logAt = performance.now(); this.logEl.classList.remove('hidden'); this.hideObjective();
+  }
+  closeLog() { this.logEl.classList.add('hidden'); }
+  get logOpen() { return !this.logEl.classList.contains('hidden'); }
+  setMenuVisible(on) { this.menuBtn.classList.toggle('off', !on); }
   setGlyph(k, active) { this.btn[k].classList.toggle('active', !!active); }
   setHot(h) { this.ret.classList.toggle('hot', !!h); }
   reticle(on) { this.ret.style.opacity = on ? 1 : 0; }
@@ -53,6 +79,7 @@ export class Hud {
   update(lastActive) {
     const idle = performance.now() - lastActive > INPUT.glyphOpacity.fadeAfter * 1000;
     for (const b of Object.values(this.btn)) b.classList.toggle('fade', idle && !b.classList.contains('active'));
+    this.menuBtn.classList.toggle('fade', idle);
     this.subs.update();
   }
 }
