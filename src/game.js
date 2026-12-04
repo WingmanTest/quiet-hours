@@ -135,6 +135,7 @@ export class Game {
     const S = this.save, W = this.world, A = W.anchors;
     const ns = S.puz.deck_NS; if (A.reel_ns) A.reel_ns.visible = !!ns.reel && (n === 2 || n === 3);
     if (n === 2 && ns.reel === 'JL-11') ns.reel = 'TH-11';
+    this._rackSlots();
     // Loop 6: AB door cracked 5 cm, lights out; Loop 7 grille/padlock reset unless opened
     if (A.padlock) A.padlock.visible = !(n >= 7 && S.f.f_padlock_open);
     if (n === 7 && S.f.f_grille_open) W.setGrille(1);
@@ -188,7 +189,7 @@ export class Game {
     I({ id: 'bolt', pos: () => { const p = this.world.anchors.bolt.position; return [p.x, p.y, p.z]; }, r: 0.3, when: () => !F().f_bolt_open, usable: () => this.loop >= 7 && !!this.l7 && this.l7.act >= 5, tap: () => this.tapBolt() });
     // L2 / L3 decks
     I({ id: 'deckAB', pos: () => [2.0, 0.95, -11.3], r: 0.7, pr: 2.2, reach: 2.6, cone: 62, when: () => L() === 2, tap: () => this.puzzles.open('deck', { which: 'AB', focus: { pos: [2.0, 1.5, -12.05], yaw: 0, pitch: -38 } }) });
-    I({ id: 'rack', pos: () => [-3.0, 1.1, -7.25], r: 0.45, when: () => L() === 2 || L() === 3, tap: () => this.takeReel() });
+    I({ id: 'rack', pos: () => [-3.0, 1.05, -7.3], r: 0.5, reach: 2.4, when: () => L() === 2 || L() === 3, tap: () => this.takeReel() });
     I({ id: 'deckNS', pos: () => [-2.05, 0.9, -9.3], r: 0.35, usable: () => !!this.save.puz.deck_NS.reel, when: () => (L() === 2 || L() === 3), tap: () => { if (!this.save.puz.deck_NS.reel) { this.say('TH-01', { pri: 1, repeat: true }); return; } this.puzzles.open('deck', { which: 'NS', focus: { pos: [-1.35, 1.5, -9.3], yaw: 90, pitch: -40 } }); } });
     I({ id: 't05la', pos: () => [2.6, 1.02, -4.15], r: 0.3, when: () => L() === 3, tap: () => this.puzzles.open('dicta', { tape: 'T-05' }) });
     I({ id: 't05ab', pos: () => [3.15, 0.8, -11.2], r: 0.3, when: () => L() === 4, tap: () => this.puzzles.open('dicta', { tape: 'T-05' }) });
@@ -238,9 +239,14 @@ export class Game {
     if (!open && id === 'NS' && n === 1 && !S.f.f_S1_11) { S.f.f_S1_11 = true; this.after(1.2, () => { this.audio.play('room9_bolt_close', { pos: [-1.38, 0.9, -18.3], gain: -6 }); this.boltEchoT = this.runT; }); this.after(2.8, () => this.say('S1-11', { pri: 2 })); }
     if (!open && id === 'V1') this.v1Closed = true;
   }
+  _rackSlots() { // the reel mounted on the desk deck leaves an empty slot on the rack, so a tap visibly takes it
+    const rack = this.world.anchors.rack, ns = this.save.puz.deck_NS, n = this.loop; if (!rack) return;
+    const out = (n === 2 || n === 3) ? ns.reel : null;
+    rack.traverse((o) => { const m = /^slot_(T03|T04)_/.exec(o.name || ''); if (!m) return; o.visible = !((m[1] === 'T03' && out === 'TH-11') || (m[1] === 'T04' && out === 'JL-11')); });
+  }
   takeReel() {
     const ns = this.save.puz.deck_NS, n = this.loop; const want = n === 2 ? 'TH-11' : 'JL-11'; if (ns.reel === want) { this.say('TH-01', { pri: 1, repeat: true }); return; }
-    ns.reel = want; ns.head = 0; ns.swapped = false; ns.revPlays = 0; this.world.anchors.reel_ns.visible = true; this.audio.play('reel_swap', { pos: [-3.0, 1.1, -7.25], gain: -8 }); this.decks.NS.cueId = null;
+    ns.reel = want; ns.head = 0; ns.swapped = false; ns.revPlays = 0; this.world.anchors.reel_ns.visible = true; this._rackSlots(); this.audio.play('reel_swap', { pos: [-3.0, 1.1, -7.25], gain: -8 }); this.decks.NS.cueId = null;
   }
   tapCabinet() {
     const n = this.loop, S = this.save; if (!S.inv.itm_key_ring_obs) return this.rattle([-4.6, 1.0, -10.0]);
