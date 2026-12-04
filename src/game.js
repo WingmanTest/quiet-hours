@@ -11,6 +11,8 @@ import { Decals } from './decals.js';
 import { TapeDeck } from './audio.js';
 import { currentObjective, findingsList, syncFindings, addNote } from './objectives.js';
 import { QuestGlow } from './questglow.js';
+import { Beats } from './beats.js';
+import { Ghost } from './ghost.js';
 const D2R = Math.PI / 180;
 const SEAM = new THREE.Vector3(6.3, -0.34, -42.3);
 const AFTER = { 'T-02': 'L2-04', 'T-03': 'L2-07', 'T-04': 'L3-07', 'T-05': 'L3-06', 'T-06': 'L5-05', 'T-07': 'L6-04' };
@@ -29,14 +31,16 @@ function lerpPreset(A, B, t) {
 }
 export class Game {
   constructor({ eng, audio, hud, input }) {
-    Object.assign(this, { eng, audio, hud, input }); this.scene = eng.scene; this.camera = eng.camera; this.grid = eng.grid; this.world = eng.world; this.lighting = eng.lighting; this.assets = eng.assets; this.layout = eng.layout; this.nav = eng.nav; this.navL4 = eng.navL4; this.LOOPS = LOOPS;
+    Object.assign(this, { eng, audio, hud, input }); this.scene = eng.scene; this.camera = eng.camera; this.grid = eng.grid; this.world = eng.world; this.lighting = eng.lighting; this.assets = eng.assets; this.layout = eng.layout; this.nav = eng.nav; this.navL4 = eng.navL4; this.navBy = eng.navBy; this.LOOPS = LOOPS;
     this.player = new Player(this); this.ai = new AI(this); this.figures = new Figures(this); this.decals = new Decals(this.world, this.assets); this.puzzles = new Puzzles(this); this.questGlow = new QuestGlow(this);
+    this.beats = new Beats(this); this.ghost = new Ghost(this); this.vacUntil = 0; // escalation v2: loop 2-4 environment beats, loop 4 translucent nurse
+    this.onGhostGone = (why) => { this.beats.ghostGone(); this.after(0.9, () => this.say('L4-04', { pri: 2 })); };
     this.decks = { AB: new TapeDeck(audio, { pos: [2.0, 0.9, -11.3] }), NS: new TapeDeck(audio, { pos: [-2.05, 0.9, -9.3] }), dict: new TapeDeck(audio, {}) };
     this.ctxFlags = {}; this.voQ = []; this.ambQ = []; this.voCur = null; this.voSeen = new Set(); this.voLastById = {}; this.voLastEnd = -99; this.voNextAt = 0; this.lastAmbT = -99; this.entered = false; this.corrT = 0; this.runT = 0; this.loopT = 0; this.mode = 'idle'; this.vu = -20; this.vuT = -20; this.inOverlay = false; this.interactLockUntil = 0; this.timers = [];
     this._frustum = new THREE.Frustum(); this._pm = new THREE.Matrix4();
     this.save = this.freshSave();
     audio.setEchoSource(() => this.echoPos()); audio.subs = hud.subs;
-    this.ai.onState = (a, st) => this.onAtnState(a, st); this.ai.onPager = (a) => { if (this.loop === 1 && this.ai.list.length) this.amb('S1-15', 'f_S1_15'); };
+    this.ai.onState = (a, st) => this.onAtnState(a, st); this.ai.onPager = (a) => { if (this.loop === 1 && this.ai.list.length) this.amb('S1-15', 'f_S1_15'); if (this.loop === 6 && this.entered && this.corrT > 25) this.amb('L6-02', 'f_L6_02'); };
     this.ai.onBeam = (a) => { if (a.linger > 0.4) this.amb('S1-16', 'f_S1_16'); };
     this.ai.onTutorialDone = () => {}; this.onBoard = (hung) => this.setBoardRing(hung);
     this.figures.g = this; this.onFigure = (ev, f, seen) => this.figureEvent(ev, f, seen);
@@ -117,7 +121,7 @@ export class Game {
   }
   enterLoop(n, fresh = false) {
     const S = this.save; S.loop = n; this.loopT = 0; this.world.applyLoop(n); this.eng.applyPreset(presetFor(n), n); this.lighting.overrides.exitFlicker = S.f['f_release_L' + n] ? 1 : -1;
-    this.entered = false; this.corrT = 0; this.voSeen = new Set(); this.ambQ.length = 0; this.figures.resetLoop(n); this.ai.setLoop(n); this.decals.clearLive(); this.ctxFlags = {}; this.ai.tutorialArmed = false; this.setBoardRing(false);
+    this.entered = false; this.corrT = 0; this.voSeen = new Set(); this.ambQ.length = 0; this.figures.resetLoop(n); this.ai.setLoop(n); this.decals.clearLive(); this.ctxFlags = {}; this.ai.tutorialArmed = false; this.setBoardRing(false); this.beats.enterLoop(n); this.ghost.enterLoop(n);
     this.lighting.overrides.fx2Only = (n === 7); if (n === 7) S.sub4k = true;
     this.objArmed = false; this.objPend = null;
     this._applyLoopProps(n); this.loopArmed = !!S.f['f_release_L' + n] && n < 8; this.sd = { latched: false, t: 0 }; this.fdOpened = false; this.l7 = null;
@@ -281,7 +285,7 @@ export class Game {
   // ------------------------------------------------------------------ hides
   hideAt(x, z) { for (const h of this.layout.hides) { const v = h.volume; if (x >= v[0] - 0.15 && x <= v[2] + 0.15 && z >= v[1] - 0.15 && z <= v[3] + 0.15) return h; } return null; }
   canUse(h) {
-    if (this.loop === 1) return false; // Loop 1: nothing hunts you, so nothing to hide from (and no closet/alcove can ever hold you)
+    if (this.loop < 5) return false; // escalation v2: nothing hunts you before loop 5, so nothing to hide from (and no closet/alcove can ever hold you)
     if (h.kind === 'dark') return true; const P = HIDES.phys[h.id]; if (!P) return false;
     if (P.kind === 'gurney') { const G = this.world.gurneys[P.gurney]; return !!(G && G.o.visible); }
     if (P.kind === 'closet') { const d = this.world.doors.LIN; return d && d.angle >= P.doorMin; }
@@ -337,7 +341,7 @@ export class Game {
     }
   }
   // ------------------------------------------------------------------ attendants / figures hooks
-  onAtnState(a, st) { if (st === AS.GRAB) this.puzzles.close(true); if (st === AS.ALERT || st === AS.APPROACH) { if (this.inOverlay && this.puzzles.cur && this.puzzles.cur.kind !== 'read') this.puzzles.close(true); } }
+  onAtnState(a, st) { if (st === AS.ALERT && this.loop === 5 && this.runT - (this.speakerT ?? -99) < 1.5) this.amb('L2-06', 'f_L5_L2_06'); if (st === AS.GRAB) this.puzzles.close(true); if (st === AS.ALERT || st === AS.APPROACH) { if (this.inOverlay && this.puzzles.cur && this.puzzles.cur.kind !== 'read') this.puzzles.close(true); } }
   figureEvent(ev, f, seen) { if (ev === 'consumed' && seen && f.rec) this.save.sightings.push(f.rec); if (ev === 'consumed' && f.id === 'fig_bg_corrB_1_1' && this.loop !== 1) this.amb('S1-07', 'f_S1_07'); }
   // ------------------------------------------------------------------ L7 acts
   _l7(dt) {
@@ -345,6 +349,7 @@ export class Game {
     const room = this.room;
     if (L.act === 0 && S.f.f_grille_open) L.act = 1;
     if (L.act === 1 && room === 'ALC9') {
+      this._heldBreath();
       L.act = 2; L.t = 0; pl.locked = true; pl.lookMul = 0.35; this.glideTo(-1.65, -20.1, 90, PLAYER.eye, 0.6);
       this.after(0.6, () => { this.glide = null; pl.override = null; pl.setPose(-1.65, -20.1, 90); pl.locked = true; pl.lookMul = 0.35; });
       this.t08 = this.audio.play(this.tapeId('T-08') === 'T-08_sub4k' ? 'T-08_sub4k' : 'T-08_full', { pos: [-3.6, 0.9, -20.6], loop: true, gain: -2, bus: 'tapes' }); this.t08Id = this.t08 && this.t08.id;
@@ -364,6 +369,12 @@ export class Game {
     }
     if (L.act === 4 && !L.subOff && L.t > 25) this.l7SubOff();
     if (L.act === 4 && L.subOff && L.nineAt != null && this.audio.ctx.currentTime >= L.nineAt) { L.nineAt = null; this.say('L7-09', { pri: 3, onended: () => { L.act = 5; pl.locked = false; pl.lookMul = 1; pl.speedCap = 0.6; this.ctxFlags.l7sub = false; this.puzzles.close(true); } }); }
+  }
+  // escalation v2 §4.7: the held breath. Every nurse stops and flickers out (nearest first, 0.4 s apart), the doorway figures go
+  _heldBreath() {
+    if (this.ctxFlags.heldBreath) return; this.ctxFlags.heldBreath = true;
+    const k = this.ai.holdBreath(); this.figures.withdrawDoorway(7); this.heldBreathAt = this.runT;
+    this.after(0.5, () => this.say('L7-03', { pri: 3 })); // before L7-02 (queued at +1.2 s)
   }
   _beat6() {
     const L = this.l7; if (L.act !== 3) return; L.act = 4; L.t = 0; this.figures.forceConsume('fig_bg_corrB_7_1'); this.ctxFlags.revealFig = false;
@@ -481,6 +492,7 @@ export class Game {
     this._hidesAuto(dt); this._holdRing(dt); this._seam(dt); this._taps();
     if (this.loop === 1 && !this.ai.tutorialArmed && this.player.pos.y < -16 && this.player.forward().y < -0.2) this.ai.tutorialArmed = true;
     if (this.loop === 7 && this.mode === 'play') this._l7(dt);
+    if (this.mode === 'play') { this.beats.update(dt); this.ghost.update(dt); }
     if (this.loop === 8) this._epi(dt);
     this._systems(dt);
     this._audioWorld();
@@ -545,10 +557,10 @@ export class Game {
       calActive: !!this.ctxFlags.calActive, tutorialActive: this.ai.tutorialArmed,
       atnZ: atns.filter((a) => a.live).map((a) => a.pos.z),
       deckABMounted: !!this.ctxFlags.deckABMounted, docOpen: !!this.ctxFlags.docOpen, cabinetOpen: !!this.ctxFlags.cabinetOpen,
-      revealFig: !!this.ctxFlags.revealFig, f: this.save.f, yaw: pl.yaw, flashOn: this.lighting.flashOn,
+      revealFig: !!this.ctxFlags.revealFig, heldBreath: !!this.ctxFlags.heldBreath, f: this.save.f, yaw: pl.yaw, flashOn: this.lighting.flashOn,
       beamDist, atns, runT: this.runT, crouched: pl.crouch, catches: this.save.catches, doorsOverride: () => this.save.doors,
     });
-    this.audio.setVacuum(this.figures.vacuum ? 1 : 0);
+    this.audio.setVacuum(this.figures.vacuum || this.runT < this.vacUntil ? 1 : 0); // vacUntil: the loop 4 booth silence (no figure)
     if (this.inOverlay) this.puzzles.update(dt);
     const nearest = this.ai.nearest();
     this.audio.setRing(this._ringLevel(nearest), (this.room === 'AUDC' || this.room === 'R9') ? 3 : 0, this.entered ? this.corrT : -1);
@@ -572,7 +584,7 @@ export class Game {
     this.audio.updateListener(this.camera);
   }
   _ringLevel(nearest) {
-    if (this.figures.vacuum) return 0; let v = 0.35;
+    if (this.figures.vacuum || this.runT < this.vacUntil) return 0; let v = 0.35;
     if (nearest && nearest.d < 10) v = Math.max(v, 0.35 + 0.55 * (1 - nearest.d / 10));
     if (this.room === 'R9' || this.room === 'ALC9') v = Math.max(v, 0.5);
     return v;
@@ -583,10 +595,13 @@ export class Game {
     if (room === 'BAY' || room === 'LIN' || room === 'VEST') want = 'bay_room_tone';
     if (room === 'AUD' || room === 'AUDC' || room === 'NS') want = 'booth_room_tone';
     if (this.loop >= 5 && want === 'corridor_dread_bed') want = 'corridor_dread_bed_notched';
+    // escalation v2: the corridor bed is a notch lower in loop 2 (E2), at 0.8 with a slow 0.3 Hz swell in loop 3 (E3-11, first infrasound)
+    const bedG = want === 'corridor_dread_bed' ? (this.loop === 2 ? -14 : this.loop === 3 ? -12 + 1.5 * Math.sin(this.runT * 2 * Math.PI * 0.3) : -10) : -10;
     if (this.ambId !== want) {
       if (this.ambBed) this.ambBed.stop(1.0);
-      this.ambBed = this.audio.play(want, { loop: true, bus: 'ambience', gain: -10 }); this.ambId = want;
-    }
+      this.ambBed = this.audio.play(want, { loop: true, bus: 'ambience', gain: bedG }); this.ambId = want;
+    } else if (this.ambBed && Math.abs((this.ambG ?? bedG) - bedG) > 0.2) this.ambBed.setGain(bedG, 0.3);
+    this.ambG = bedG;
   }
   _events() {
     const ev = this.input.events.splice(0, this.input.events.length);
@@ -627,7 +642,7 @@ export class Game {
       return;
     }
     const h = this.hideAt(pl.pos.x, pl.pos.y);
-    if (h && h.kind === 'dark' && this.loop > 1 && !pl.hide && pl.speed <= HIDES.dark.still && this.vu <= HIDES.dark.maxVu && this.input.move.mag < 0.1) {
+    if (h && h.kind === 'dark' && this.loop >= 5 && this.loop < 8 && !pl.hide && pl.speed <= HIDES.dark.still && this.vu <= HIDES.dark.maxVu && this.input.move.mag < 0.1) {
       this.daT = (this.daT || 0) + dt;
       if (this.daT > 0.4) { pl.hide = { id: h.id, kind: 'dark', phys: false, eye: h.eye, pos: [h.pose[0], h.pose[1]] }; this.daT = 0; }
     } else this.daT = 0;
@@ -771,6 +786,7 @@ export class Game {
     this.save.inv.itm_key_ring_obs = true; this.setBoardRing(false); this.ringHold = 0;
     this.audio.play('keyring_pickup', { pos: [-5.13, 1.42, -8.6], gain: -4, own: true }); this.noise('nz_ring_clink', -5.13, -8.6);
     for (const a of this.ai.list) if (a.n === 3) a.ringTakenByPlayer = true;
+    if (this.loop === 4) this.after(1.2, () => this.say('L4-05', { pri: 2 })); // the eyes: she was seen on the translucent nurse
     this.checkRelease(); this.persist();
   }
   // ------------------------------------------------------------------ L1 crossing + QA
@@ -802,6 +818,11 @@ export class Game {
       get vo() { return { cur: g.voCur && g.voCur.id, q: g.voQ.map((x) => x.id), active: g.audio.voActive(), entered: g.entered, corrT: g.corrT }; },
       release() { g.save.f['f_release_L' + g.loop] = true; g.checkRelease(); g.loopArmed = true; },
       l7(act) { if (g.loop !== 7) g.qaApi().setLoop(7); g.save.f.f_padlock_open = true; g.save.f.f_grille_open = true; g.world.setGrille(1); g.world.anchors.padlock.visible = false; g.l7 = { act: act || 1, t: 0, w9T: 0, away: false, turnT: 0 }; },
+      // escalation v2 QA hooks
+      get esc() { return { atn: g.ai.list.length, atnLive: g.ai.list.filter((a) => a.live && !a.gone).length, atnStates: g.ai.list.map((a) => a.state), atnPos: g.ai.list.map((a) => [+a.pos.x.toFixed(2), +a.pos.z.toFixed(2)]),
+        figActive: g.figures.list.filter((f) => f.loop === g.loop && f.state === 'active').length, figConsumed: g.figures.list.filter((f) => f.loop === g.loop && f.state === 'consumed').length, figMeshes: g.figures.root.children.filter((m) => m.visible).length,
+        ghost: g.ghost.state, ghostVisible: g.ghost.visible, ghostPos: g.ghost.mesh ? [g.ghost.mesh.position.x, g.ghost.mesh.position.z] : null, ringOnBoard: !!g.ringOnBoard, vac: g.runT < g.vacUntil, heldBreath: !!g.ctxFlags.heldBreath,
+        beats: Object.fromEntries(Object.entries(g.beats.s).filter(([k, v]) => typeof v !== 'object' || v === null)), knocked: Object.keys(g.beats.s.knocked || {}), fixMul: g.lighting.overrides.fixMul.slice(), fixForce: g.lighting.overrides.fixForce.slice() }; },
       restartFromBeginning() { return g.restartFromBeginning(); },
       wipeSave() { return g.wipeSave(); },
     };

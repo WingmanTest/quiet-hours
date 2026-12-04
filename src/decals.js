@@ -18,7 +18,7 @@ function placements() {
   add('dust_wet_overlay', 0, 0, -12.0, 0, ALL, 1.2); add('dust_wet_overlay', 0, 0, -26.0, 1.2, ALL, 1.2); add('dust_wet_overlay', 0.2, 0, -19.0, 0.5, R(4, 8), 1.3);
   add('puddle_reflective_b', 0.45, 0, -16.2, 0.1); add('puddle_reflective_a', -0.35, 0, -24.8, 0.4); add('puddle_reflective_c', 0.6, 0, -9.0, 0, R(4, 8)); add('puddle_reflective_a', -0.4, 0, -30.6, 1.2, R(4, 8));
   add('drip_trail', 1.15, 0, -16.6, 0, R(4, 8));
-  for (const [x, z, f] of [[-1.398, -6.2, 'E'], [1.398, -17.9, 'W'], [-1.398, -27.0, 'E'], [1.398, -31.6, 'W']]) add('sign_quiet_hours_paper', x, 1.5, z, f, R(3, 8));
+  // escalation v2 E3-7: the four paper QUIET HOURS signs are now per-position plaques in world.js (_roomPlaques), so no decal here
   // burn (blueprint burn stages L4 -> L7), centred on the R9/TR9 epicentre
   add('ash_spill_under_door', -1.15, 0, -18.55, 'E', R(4, 8)); add('soot_plume', -1.398, 0.2, -18.55, 'E', R(5, 8), 0.9); add('decal_soot_jamb_top_0', -1.398, 2.0, -18.55, 'E', R(4, 8));
   add('decal_soot_halo_troffer_0', 0, 2.79, -23.0, 0, R(4, 8)); add('decal_soot_halo_troffer_1', 0, 2.79, -14.5, 0, R(6, 8)); add('decal_soot_vent_stain_0', -0.65, 2.795, -19.0, 0, R(4, 8)); add('decal_soot_vent_stain_1', 0.65, 2.795, -27.2, 0, R(5, 8));
@@ -33,7 +33,10 @@ function placements() {
   };
   trail(null, 0.3, -21.6, 0.3, -20.4, [1, 6]); trail(null, 1.6, -4.0, 1.2, -4.9, [1, 6]); trail(null, 0.0, 0.8, 0.0, 1.6, [1, 6]); trail(null, 1.0, -15.0, 1.15, -16.0, [1, 6]);
   trail(null, 1.55, -4.4, 0.6, -6.5, [2]); trail(null, 0.6, -6.5, 0.0, -33.5, [2]);
+  for (const [z, r] of [[-9.0, 0.3], [-14.5, 1.1], [-20.5, 2.0], [-27.5, 0.7], [-32.0, 1.6]]) add('dust_wet_overlay', 0.45 - (z + 6.5) * -0.02, 0, z, r, [2], 0.55); // E2-2: after the first six the prints read wet
   trail(null, 0.9, -12.6, 1.9, -12.6, [4]);
+  // escalation v2 E3-9: in loop 3 the bare prints run into the LA and stop at the shelf with the gown
+  trail(null, 0.3, -1.4, 1.2, -4.1, [3]); trail(null, 1.2, -4.1, 2.35, -4.55, [3]);
   trail(null, -1.0, -8.6, -4.8, -8.6, [5]);
   for (let i = 0; i < 4; i++) add('fp_child_bare_ash', -1.5 - 0.05 * (i % 2), 0, -19.6 - i * 0.25, -Math.PI / 2, [7, 8]);
   for (let i = 0; i < 4; i++) add('fp_adult_bare_ash', -1.62 - 0.06 * (i % 2), 0, -20.4 + i * 0.3, -Math.PI / 2, [7, 8]);

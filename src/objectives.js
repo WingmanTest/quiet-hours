@@ -26,7 +26,7 @@ export function currentObjective(g) {
       const k = (tape('T-04') ? 1 : 0) + (tape('T-05') ? 1 : 0);
       return k === 0 ? O('rec', 'Listen to the reel in the Nurses\u2019 Station and the dictaphone in the Linen Alcove.') : O('rec1', 'One recording left to hear.');
     }
-    case 4: return g.ringOnBoard && !S.inv.itm_key_ring_obs ? O('ring', 'The key ring hangs on the board in the Nurses\u2019 Station. Lift it quietly.') : O('ringfind', 'Find the key ring.');
+    case 4: return g.ringOnBoard && !S.inv.itm_key_ring_obs ? O('ring', 'The key ring hangs on the board in the Nurses\u2019 Station. Lift it quietly.') : O('ringfind', 'Something was left in the Nurses\u2019 Station.');
     case 5: {
       const d = !!f.f_doc_D01_read, t = tape('T-06');
       if (!S.inv.itm_key_ring_obs) return O('noring', 'Find the key ring.');

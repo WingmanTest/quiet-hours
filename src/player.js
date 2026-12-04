@@ -55,7 +55,8 @@ export class Player {
     else if (s <= PLAYER.creepMax) { nz = 'nz_step_creep'; pool = 'footstep_creep'; }
     else { nz = 'nz_step_walk'; pool = 'footstep_walk'; }
     const room = this.room; if (room === 'R9' || room === 'TR9') gain -= 2;
-    this.g.audio.play(this.g.audio.fromPool(pool), { gain: gain - 3, bus: 'sfx_3d', own: true });
+    const sid = this.g.audio.fromPool(pool); this.g.audio.play(sid, { gain: gain - 3, bus: 'sfx_3d', own: true });
+    if (this.g.beats) this.g.beats.onStep(sid); // escalation v2 echo rules (E2-4 / E3-10)
     this.g.noise(nz, this.pos.x, this.pos.y);
   }
   forward() { return new THREE.Vector2(-Math.sin(this.yaw), -Math.cos(this.yaw)); }

@@ -83,7 +83,7 @@ export class Lighting {
     camera.add(fl); fl.position.set(...tier.flash.lensOffset); const ft = new THREE.Object3D(); ft.position.set(0, -0.04, -8); camera.add(ft); fl.target = ft;
     this.flash = fl; this.flashTarget = ft; this.flashOn = false; this.flashLevel = 0; this.flashMul = 1;
     this._haze(); this._practicalFx(); this._ash(pr, bh);
-    this.PS = null; this.t = 0; this.assignT = 0; this.overrides = { exitFlicker: -1, panelAmber: 1, fx2Only: false };
+    this.PS = null; this.t = 0; this.assignT = 0; this.overrides = { exitFlicker: -1, panelAmber: 1, fx2Only: false, fixMul: [1, 1, 1, 1], fixForce: [null, null, null, null], dropUntil: -1 }; // escalation v2: per-fixture multiplier (L3 walk-dark), forced level (L4 FX3 blink), synchronous drop (L2)
   }
   _beamDist() { // distance along the view ray to the first wall / floor / ceiling (coarse grid march), used to tame the beam on close surfaces
     const cam = this.camera, g = this.world.grid; if (!g) return 9; if (!this._fw) { this._fw = new THREE.Vector3(); this._fq = new THREE.Vector3(); }
@@ -190,7 +190,13 @@ export class Lighting {
     if (this.accShaft.visible) { this.accShaft.position.set(AK === 'sodium' ? 1.05 : -1.0, 0, AK === 'sodium' ? -4.4 : -8.6); this.accShaft.material.uniforms.uColor.value.copy(COL(PS.accent.color)).multiplyScalar(0.55 * this.T.practicals.shaftGain * Math.min(1.0, 0.25 + PS.accent.intensity / 5.0)); this.accShaft.material.uniforms.uI.value = 1; }
     this.assignT = 0;
   }
-  fixtureLevel(f, t) {
+  fixtureLevel(f, t, raw = false) {
+    const base = this._fixtureLevel(f, t); if (raw || f.fixIndex == null || f.fixIndex < 0) return f.id === 'FXL' && !raw && this.t < this.overrides.dropUntil ? 0 : base;
+    const O = this.overrides, k = f.fixIndex; if (this.t < O.dropUntil) return 0;
+    if (O.fixForce[k] != null) return O.fixForce[k];
+    return base * (O.fixMul[k] ?? 1);
+  }
+  _fixtureLevel(f, t) {
     const PS = this.PS; if (!PS) return 0;
     if (this.overrides.fx2Only && f.kind !== 'cage' && f.id !== 'FX2') return 0;
     if (f.kind === 'cage') return 1;
@@ -221,11 +227,11 @@ export class Lighting {
     this.assignT -= dt;
     if (this.assignT <= 0) {
       this.assignT = 0.25;
-      const cands = this.world.fixtures.filter((f) => this._allowed(f, ctx)).map((f) => ({ f, s: (this.fixtureLevel(f, 3.3) > 0 || f.kind === 'cage' ? this.fixtureCd(f) : 0) / Math.max(1, cam.distanceToSquared(f.pos)) })).filter((c) => c.s > 0).sort((a, b) => b.s - a.s).slice(0, POOL);
+      const cands = this.world.fixtures.filter((f) => this._allowed(f, ctx)).map((f) => ({ f, s: (this.fixtureLevel(f, 3.3, true) > 0 || (f.fixIndex >= 0 && this.overrides.fixForce[f.fixIndex] != null) || f.kind === 'cage' ? this.fixtureCd(f) : 0) / Math.max(1, cam.distanceToSquared(f.pos)) })).filter((c) => c.s > 0).sort((a, b) => b.s - a.s).slice(0, POOL);
       const want = new Set(cands.map((c) => c.f)); const keep = this.pool.filter((p) => p.fix && want.has(p.fix)); const free = this.pool.filter((p) => !p.fix || !want.has(p.fix));
       for (const p of free) p.fix = null;
       for (const c of cands) if (!keep.some((p) => p.fix === c.f)) { const p = free.shift(); if (p) p.fix = c.f; }
-      const top = cands.find((c) => c.f.kind === 'troffer' && this.fixtureLevel(c.f, 3.3) > 0); this.keyFix = this.key && top ? top.f : null;
+      const top = cands.find((c) => c.f.kind === 'troffer' && this.fixtureLevel(c.f, 3.3, true) > 0); this.keyFix = this.key && top ? top.f : null;
     }
     let keyLevel = 0;
     for (const p of this.pool) {

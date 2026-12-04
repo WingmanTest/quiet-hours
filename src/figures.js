@@ -19,7 +19,7 @@ export class Figures {
     // §6 Q1b: move the AB booth reflection mark south so the reflection is visible from the AB deck (virtual (4.05,-13.64) through W_BTH)
     const q1b = L.find((p) => p.id === 'fig_bg_corrB_2_2'); if (q1b) q1b.pos = [2.05, 0, -13.64];
     // §6 Q1d: derived Loop-6 replays of the Loop-1 marks
-    for (const [d, s] of Object.entries(FIG.derived)) { const src = L.find((p) => p.id === s); if (src && !L.find((p) => p.id === d)) L.push({ id: d, loop: 6, pos: src.pos.slice(), type: src.type, marker: null, derivedFrom: s }); }
+    for (const [d, s] of Object.entries(FIG.derived)) { const src = L.find((p) => p.id === s); if (src && !L.find((p) => p.id === d)) L.push({ id: d, loop: +d.split('_')[3] || 6, pos: src.pos.slice(), type: src.type, marker: null, derivedFrom: s }); } // escalation v2: loop comes from the id (5_x / 6_x / 7_x)
     for (const p of L) {
       const src = p.derivedFrom || (p.id === 'fig_bg_corrB_6_5' ? 'fig_bg_corrB_1_5' : p.id);
       const mirror = /Reflection/.test(p.type) ? (p.id.endsWith('7_1') ? 'W9' : 'W_BTH') : null;
@@ -71,6 +71,13 @@ export class Figures {
       case 'fig_bg_corrB_6_5': return z < -33.0 && c.room !== 'LOB';
       case 'fig_bg_corrB_6_6': return z < -8 && this.byId.fig_bg_corrB_6_1.state === 'consumed';
       case 'fig_bg_corrB_7_1': return !!c.revealFig;
+      // escalation v2 doorway figures (loops 5-7, re-used marks)
+      case 'fig_bg_corrB_5_4': return z <= -3.6 && z >= -4.6 && x < 1.4 && c.loopT > 8;
+      case 'fig_bg_corrB_6_7': return c.room === 'AUD' && this.g.world.doors.BTH.angle > 30;
+      case 'fig_bg_corrB_6_8': return z < -13 && z > -26 && x > -1.4 && x < 1.4;
+      case 'fig_bg_corrB_6_9': return c.room !== 'NS' && this.g.world.doors.NS.angle > 30 && z > -7.6 && z < -3.5 && x > -1.4;
+      case 'fig_bg_corrB_7_2': return z < -22 && z > -33 && !c.heldBreath;
+      case 'fig_bg_corrB_7_3': return z <= -5.6 && z >= -9 && x < 1.4 && x > -1.4 && c.loopT > 6 && !c.heldBreath;
     }
     return false;
   }
@@ -80,7 +87,8 @@ export class Figures {
       case 'fig_bg_corrB_1_1': case 'fig_bg_corrB_5_3': { if (P.y < -6) return 'force'; if (c.beamDist(f.real) < 1.0) return 'now'; if (c.loopT > 20 && !f.inFr) return 'force'; return 'nodefault'; }
       case 'fig_bg_corrB_1_3': if (!c.t01Playing) return 'force'; if (f.startDist - Math.hypot(P.x + 1.5, P.y + 8.6) >= 0.5) return 'now'; return 'nodefault';
       case 'fig_bg_corrB_1_4': { let d = c.yaw - (-90 * D2R); d = Math.atan2(Math.sin(d), Math.cos(d)); if (Math.abs(d) >= 90 * D2R) return 'now'; if (!c.calActive && !f.inFr) return 'force'; return 'nodefault'; }
-      case 'fig_bg_corrB_1_5': case 'fig_bg_corrB_3_3': if (f.activeT > 6 && !f.inFr) return 'force'; break;
+      case 'fig_bg_corrB_1_5': case 'fig_bg_corrB_3_3': case 'fig_bg_corrB_7_2': if (f.activeT > 6 && !f.inFr) return 'force'; break;
+      case 'fig_bg_corrB_7_3': if (f.activeT > 10 && !f.inFr) return 'force'; break;
       case 'fig_bg_corrB_1_6': if (f.beamT >= 1.0) return 'now'; break;
       case 'fig_bg_corrB_2_2': if (!c.deckABMounted || c.room !== 'AUD') return 'force'; break;
       case 'fig_bg_corrB_2_3': if (this.g.world.doors.NS.angle > 30) return 'now'; break;
@@ -106,7 +114,7 @@ export class Figures {
     const cam = this.g.camera; this.loopT = c.loopT; this._m.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); this._fr.setFromProjectionMatrix(this._m);
     let vac = false, active = 0;
     for (const f of this.list) {
-      if (f.loop !== c.loop || f.state === 'consumed' || c.loop === 1) continue; // Loop 1: zero entities, ever
+      if (f.loop !== c.loop || f.state === 'consumed' || c.loop < FIG.firstLoop || c.loop >= 8) continue; // escalation v2: loops 1-4 have zero figures, ever
       if (f.state === 'armed') {
         f.retry -= dt; if (f.retry > 0) continue; f.retry = 0.5;
         if (!this._act(f, c) || this._mutexBlocked(f, c)) continue;
@@ -172,6 +180,8 @@ export class Figures {
       crouched: !!c.crouched, flashlight: { on: L.flashOn, intensity_cd: +L.flash.intensity.toFixed(1), flicker_slot: Math.floor(L.t * 30), battery: L.PS ? L.PS.flash.battery ?? 1 : 1 }, screen_rect_ndc: vis.rect.map((v) => +v.toFixed(3)), coverage: +vis.cov.toFixed(4),
       max_centrality: +Math.max(f.maxCent, vis.cent).toFixed(2), vis: +vis.vis.toFixed(3), dwell_ms: 0, peripheral: false, looked_at: false, catches_before: c.catches, doors_override: c.doorsOverride(), score: vis.score };
   }
+  // escalation v2 L7 held breath: doorway figures are withdrawn (no prints, no log) — only the reveal reflection remains
+  withdrawDoorway(loop) { for (const f of this.list) if (f.loop === loop && f.id !== 'fig_bg_corrB_7_1' && f.state !== 'consumed') { this._hide(f); f.state = 'consumed'; this.g.onFigure && this.g.onFigure('withdrawn', f); } }
   // figure bodies for the replay tableau / glass
   placeStatic(id, on) { const f = this.byId[id]; if (!f) return; if (on && !f.mesh) f.mesh = this._mesh(f); else if (!on) this._hide(f); }
   clearAll() { for (const f of this.list) this._hide(f); }

@@ -142,7 +142,8 @@ export class NavGrid {
     }
     if (!came.has(Tn) && S !== Tn) return null;
     const pts = []; let c = Tn; while (c !== undefined && c !== S) { pts.push([this.gx + ((c % nx) + 0.5) * this.cs, this.gz + (Math.floor(c / nx) + 0.5) * this.cs]); c = came.get(c); }
-    pts.reverse(); pts.push([bx, bz]);
+    pts.reverse(); { const [ti, tj] = this.node(bx, bz); if (ti >= 0 && tj >= 0 && ti < nx && tj < this.nz && this.ok[tj * nx + ti]) pts.push([bx, bz]); } // never append a target inside a forbidden room / wall
+    if (!pts.length) return [];
     // string-pull with grid LOS
     const out = []; let ox = ax, oz = az, k = 0;
     while (k < pts.length) { let far = k; for (let q = pts.length - 1; q > k; q--) if (this.g.los(ox, 1.0, oz, pts[q][0], 1.0, pts[q][1], 'shape') && this._clear(ox, oz, pts[q][0], pts[q][1])) { far = q; break; } out.push(pts[far]); ox = pts[far][0]; oz = pts[far][1]; k = far + 1; }

@@ -266,7 +266,9 @@ export class World {
     this.anchors.t05_la = this.put('microcassette', 2.6, 1.02, -4.15, 'W', { loops: [3] });
     // Nurses' Station
     this.anchors.ns_desk = this.put('desk_steel_1988', -1.98, 0, -9.7, 'W', { collide: true, cast: true });
-    this.put('chair_swivel', -2.75, 0, -9.45, 'E', { cast: true });
+    // escalation v2: the NS chair is a per-loop prop (E2-4 turned 100° in loop 2; E3-8 out in the corridor, facing the east wall, in loop 3)
+    this.anchors.ns_chair = this.put('chair_swivel', -2.75, 0, -9.45, 'E', { cast: true, name: 'ns_chair', loops: [1, 2, 4, 5, 6, 7, 8] });
+    this.anchors.corr_chair = this.put('chair_swivel', 1.10, 0, -17.2, 'E', { cast: true, name: 'corr_chair', loops: [3], collide: true });
     this.anchors.surveyor = this.put('recorder_dat_surveyor', -1.9, 0.76, -9.75, 'W', { name: 'surveyor' });
     this.anchors.deck_ns = this.put('deck_speaker_ns', -2.05, 0.76, -9.3, 'W', { name: 'deck_ns' });
     this.anchors.logbook = this.put('paper_document_stack', -1.85, 0.76, -10.12, 'W');
@@ -322,6 +324,12 @@ export class World {
       o.name = 'plaque_' + s.id; o.userData.plaque = s.text.replace('\n', ' ');
       this.root.add(o); this.anchors['plaque_' + s.id] = o;
     }
+    // escalation v2 E3-7: the four QUIET HOURS signs (loops 3-8) get less polite down the hall. Same plaque path, same spacing.
+    const signs = [[-1.392, -6.2, 'W', 'QUIET HOURS\n22:00 \u2013 06:00'], [1.392, -17.9, 'E', 'QUIET HOURS\nSUBJECTS ASLEEP'], [-1.392, -27.0, 'W', 'QUIET HOURS\nDO NOT KNOCK'], [1.392, -31.6, 'E', 'QUIET HOURS\nTHANK YOU']];
+    signs.forEach(([x, z, wall, text], i) => {
+      const o = this._makePlaque(text, W, H, T); o.position.set(x, 1.42, z); o.rotation.y = wall === 'W' ? FACE.E : FACE.W;
+      o.name = 'sign_quiet_' + i; o.userData.plaque = text.replace('\n', ' '); this.root.add(o); this.byLoop.push({ obj: o, loops: [3, 4, 5, 6, 7, 8] }); this.anchors['sign_quiet_' + i] = o;
+    });
   }
   _makePlaque(text, W, H, T) {
     const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 328;
@@ -417,13 +425,32 @@ export class World {
     this.anchors.grilleOpen = 0; this.setGrille(0); if (this.anchors.padlock) this.anchors.padlock.visible = true;
     const bs = this.assets.node(this.anchors.bolt, 'bolt_slider'); if (bs) bs.position.x = 0;
     for (const k of Object.keys(this.decalGroups)) { const g = this.decalGroups[k]; g.visible = g.userData.loops.includes(n); }
+    this._escalationProps(n);
   }
+  // escalation v2 per-loop props: NS chair yaw, corridor chair collision, empty key board from loop 3, deck reels at rest
+  _escalationProps(n) {
+    const A = this.anchors;
+    if (A.ns_chair) { A.ns_chair.rotation.y = FACE.E + (n === 2 ? 100 * Math.PI / 180 : 0); A.ns_chair.updateMatrixWorld(true); }
+    if (A.corr_chair && A.corr_chair.userData.segs) for (const sg of A.corr_chair.userData.segs) sg.on = n === 3;
+    const kb = A.keyboard; if (kb) for (const k of ['key_STATION', 'key_AUDIO', 'key_OBS_ring']) { const nd = this.assets.node(kb, k); if (nd) nd.visible = n <= 2; }
+    if (!this.hookRing && kb) { // the empty OBS split ring that is still swinging in loop 3 (E3-6)
+      const piv = new THREE.Group(); piv.position.set(0.14, 0.118, 0.045); kb.add(piv);
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.017, 0.0022, 6, 20), new THREE.MeshStandardMaterial({ color: 0x8d8a86, roughness: 0.35, metalness: 1.0 }));
+      ring.position.set(0, -0.019, 0.004); piv.add(ring); this.hookRing = piv; piv.userData.dynamic = true; ring.userData.dynamic = true;
+    }
+    if (this.hookRing) { this.hookRing.visible = n === 3; this.hookRing.rotation.z = 0; }
+    this.hookSwing = null; this.reelSpin = false;
+  }
+  swingHook(amp = 0.38) { this.hookSwing = { t: 0, amp }; }
+  setReelSpin(on) { this.reelSpin = !!on; }
   setTally(n) { const b = this.anchors.board; const a = this.assets.node(b, 'chalk_tally_11'), c = this.assets.node(b, 'chalk_tally_12'); if (a) a.visible = n === 11; if (c) c.visible = n === 12; }
   setGrille(t) { // 0 closed .. 1 folded open (accordion compresses toward its south end)
     const g = this.anchors.grille; g.scale.x = 1 - 0.82 * t; g.position.z = -20.9 + 0.8 * g.scale.x; g.updateMatrixWorld(true);
     this.anchors.grilleSeg.on = t < 0.6; this.anchors.grilleOpen = t;
   }
   update(dt) {
+    if (this.hookSwing && this.hookRing) { const S = this.hookSwing; S.t += dt; const k = Math.max(0, 1 - S.t / 6); this.hookRing.rotation.z = S.amp * k * k * Math.sin(S.t * 2 * Math.PI * 1.05); if (S.t > 6) this.hookSwing = null; }
+    if (this.reelSpin && this.anchors.deck_ns) { if (!this._reels) this._reels = ['reel_L', 'reel_R'].map((k) => this.assets.node(this.anchors.deck_ns, k)).filter(Boolean); for (const r of this._reels) r.rotation.y -= dt * 1.1; }
     for (const d of Object.values(this.doors)) {
       if (Math.abs(d.angle - d.target) > 0.01) { const s = d.speed * dt; d.angle += Math.max(-s, Math.min(s, d.target - d.angle)); this._poseDoor(d); }
     }

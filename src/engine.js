@@ -52,6 +52,8 @@ export class Engine {
     this.world = new World({ scene: this.scene, grid: this.grid, assets: A, layout: this.layout, archMats }); this.world.build();
     this.nav = new NavGrid(this.grid, ATN.forbidden);
     this.navL4 = new NavGrid(this.grid, [...ATN.forbidden, ...ATN.forbiddenByLoop[4]]);
+    // escalation v2: per-loop nav grids for the loops nurses now walk (5: NS closed to them, 6: NS + AUD)
+    this.navBy = {}; for (const n of [5, 6]) this.navBy[n] = new NavGrid(this.grid, [...ATN.forbidden, ...ATN.forbiddenByLoop[n]]);
     this.lighting = new Lighting({ scene: this.scene, camera: this.camera, world: this.world, tier: this.T, tierName: this.tierName, pr: this.pr, bh: this.bh });
     if (this.planar) this._floorMirror();
   }

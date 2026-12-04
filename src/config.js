@@ -32,13 +32,17 @@ export const ATN = {
   beam: { lingerAlert: 1.5, lingerDecay: 0.75, coneFrac: 0.70, litCd: 0.15, brushGain: 0.15 },
   lensGlare: { range: 18, gain: 0.25 },
   litSilhouette: { lux: 0.5, near: 6, nearGain: 0.6, far: 12, farGain: 0.3 },
-  darkSense: { 1: 1.2, 2: 1.2, 3: 4.0 },
+  darkSense: { 1: 1.2, 2: 1.2, 3: 4.0, 5: 1.2, 6: 4.0, 7: 4.0 }, // escalation v2: re-keyed to the loops nurses now walk (5..7)
   speeds: { patrol: 0.55, stalkBonus: 0.10, max: 0.95 }, reach: 1.1, grace: 20,
   perLoop: {
     1: { approach: 0.60, gain: 0.80, decay: 0.15, hold: [6, 8], giveUp: 8, windup: 0.6, hearing: 0.85 },
     2: { approach: 0.65, gain: 0.90, decay: 0.13, hold: [5, 7], giveUp: 10, windup: 0.6, hearing: 1.0 },
     3: { approach: 0.75, gain: 1.00, decay: 0.12, hold: [4, 6], giveUp: 12, windup: 0.5, hearing: 1.0 },
     4: { approach: 0.85, gain: 1.15, decay: 0.10, hold: [3, 5], giveUp: 14, windup: 0.5, hearing: 1.0 },
+    // escalation v2: Attendants only walk from loop 5. Loop 5 = the old first-contact tuning, 6 = old loop 3, 7 = old loop 4.
+    5: { approach: 0.60, gain: 0.80, decay: 0.15, hold: [6, 8], giveUp: 8, windup: 0.6, hearing: 0.85, appSpd: 0.60, firstGrace: 30 },
+    6: { approach: 0.75, gain: 1.00, decay: 0.12, hold: [4, 6], giveUp: 12, windup: 0.5, hearing: 1.0, appSpd: 0.75 },
+    7: { approach: 0.85, gain: 1.15, decay: 0.10, hold: [3, 5], giveUp: 14, windup: 0.5, hearing: 1.0, appSpd: 0.85 },
   },
   who: {
     atn_corrB_1_1: { n: 1, loop: 1, start: 'STILL', wake: 'T_ATN1', afterRecede: 'DORMANT', glb: 'attendant_01_clipboard' },
@@ -48,9 +52,17 @@ export const ATN = {
     atn_corrB_4_1: { n: 1, loop: 4, start: 'PATROL', phase: 'north_end', endPause: 6, glb: 'attendant_01_clipboard' },
     atn_corrB_4_2: { n: 2, loop: 4, start: 'PATROL', phaseWp: 2, cornerPause: 3, hearingMul: 1.25, glb: 'attendant_02_wrench' },
     atn_corrB_4_3: { n: 3, loop: 4, start: 'PATROL', endPause: 6, glb: 'attendant_03_keys', board: { hang: 2.0, freeze: 24, take: 2.0, liftHold: 2.5, liftMaxVu: -10, liftFingerPx: 12, nearHear: 2.0 } },
+    // escalation v2 (story/escalation_plan_v2.md §4.5-4.7): the same three nurses, re-assigned. Routes reuse the old
+    // waypoint lists (route: source id) so the maps are untouched; no nurse ever hangs the ring any more (loop 4 is a lift).
+    atn_corrB_5_1: { n: 1, loop: 5, start: 'WAIT', route: 'atn_corrB_2_1', endPause: 6, glb: 'attendant_01_clipboard' },
+    atn_corrB_6_1: { n: 1, loop: 6, start: 'PATROL', route: 'atn_corrB_3_1', endPause: 6, glb: 'attendant_01_clipboard' },
+    atn_corrB_6_2: { n: 2, loop: 6, start: 'PATROL', route: 'atn_corrB_3_2', cornerPause: 3, hearingMul: 1.25, riserTap: true, glb: 'attendant_02_wrench' },
+    atn_corrB_7_1: { n: 1, loop: 7, start: 'PATROL', route: 'atn_corrB_4_1', phase: 'north_end', endPause: 6, glb: 'attendant_01_clipboard' },
+    atn_corrB_7_2: { n: 2, loop: 7, start: 'PATROL', route: 'atn_corrB_4_2', phaseWp: 2, cornerPause: 3, hearingMul: 1.25, glb: 'attendant_02_wrench' },
+    atn_corrB_7_3: { n: 3, loop: 7, start: 'PATROL', route: 'atn_corrB_4_3', routeEnd: [-1.0, -8.6], endPause: 6, glb: 'attendant_03_keys' },
   },
   forbidden: ['BAY', 'VEST', 'CELLA', 'LOB', 'LEG', 'LAND', 'LK1', 'LK2', 'AUDC', 'JAN', 'SHAFT', 'TR9', 'R9', 'STUB', 'ALC9'],
-  forbiddenByLoop: { 4: ['AUD'] }, figureExclusion: 3.0, maxOnScreen: 2,
+  forbiddenByLoop: { 4: ['AUD'], 5: ['NS'], 6: ['NS', 'AUD'], 7: [] }, figureExclusion: 3.0, maxOnScreen: 2,
 };
 
 // §5.2 qh_hides.json
@@ -83,7 +95,12 @@ export const NZ = {
 export const FIG = {
   goneCentreNdc: 0.30, goneCentreS: 0.4,
   log: { minFrames: 6, minCoverage: 0.0010, minOnscreen: 0.35, minVis: 0.020 },
-  derived: { fig_bg_corrB_6_1: 'fig_bg_corrB_1_1', fig_bg_corrB_6_2: 'fig_bg_corrB_1_2', fig_bg_corrB_6_3: 'fig_bg_corrB_1_3', fig_bg_corrB_6_4: 'fig_bg_corrB_1_4', fig_bg_corrB_6_6: 'fig_bg_corrB_1_6' },
+  derived: { fig_bg_corrB_6_1: 'fig_bg_corrB_1_1', fig_bg_corrB_6_2: 'fig_bg_corrB_1_2', fig_bg_corrB_6_3: 'fig_bg_corrB_1_3', fig_bg_corrB_6_4: 'fig_bg_corrB_1_4', fig_bg_corrB_6_6: 'fig_bg_corrB_1_6',
+    // escalation v2: the loop 1 marks and the retired loop 2/4 placements become loop 5-7 doorway figures (same spots, no new geometry)
+    fig_bg_corrB_5_4: 'fig_bg_corrB_1_2', fig_bg_corrB_6_7: 'fig_bg_corrB_4_1', fig_bg_corrB_6_8: 'fig_bg_corrB_2_1', fig_bg_corrB_6_9: 'fig_bg_corrB_2_3',
+    fig_bg_corrB_7_2: 'fig_bg_corrB_1_5', fig_bg_corrB_7_3: 'fig_bg_corrB_1_2' },
+  // escalation v2: figures only appear from loop 5 (loop 8 is the epilogue)
+  firstLoop: 5,
   loop6Visible: 0.8,
   mirror: { W_BTH: 3.05, W9: -2.10 },
   replay: { maxShots: 10, hold: 2.2, push: 1.6, maxZoom: 3.0, circle: 0.8, circleHold: 1.4, dip: 0.6, glassHold: 3.0, tableauHold: 6, tableauTurn: 8, tableauEndHold: 4 },
@@ -92,13 +109,15 @@ export const FIG = {
 // blueprint §9 loop matrix. Door angles in degrees (shut 0, cracked ~3, ajar 15, half 45, wide 90).
 export const CRACK = 3.0;
 export const LOOPS = {
+  // escalation v2: loops 1-3 have no Attendants and no figures (environment only); loop 4 has one translucent nurse (ghost.js) that
+  // never chases; Attendants walk from loop 5. Doors are unchanged except the Linen Alcove on loop 7 (ajar 15 so a doorway figure can peek).
   1: { doors: { NS: 90, AUD: 90, LIN: 45 }, gurney: 'G1', burn: 0, board: 11, attendants: [] }, // Loop 1 is entity-free: no Attendants
-  2: { doors: { NS: 15, AUD: 90, LIN: 0 }, gurney: 'G1', burn: 0, board: 11, attendants: ['atn_corrB_2_1'] },
-  3: { doors: { NS: 90, AUD: 0, LIN: 90 }, gurney: 'G3', burn: 0, board: 11, attendants: ['atn_corrB_3_1', 'atn_corrB_3_2'] },
-  4: { doors: { NS: 90, AUD: 90, LIN: CRACK }, gurney: 'G3', burn: 1, board: 11, attendants: ['atn_corrB_4_1', 'atn_corrB_4_2', 'atn_corrB_4_3'] },
-  5: { doors: { NS: 90, AUD: 0, LIN: 90 }, gurney: 'G1', burn: 2, board: 11, attendants: [] },
-  6: { doors: { NS: 0, AUD: CRACK, LIN: 90 }, gurney: 'G1', burn: 3, board: 11, attendants: [] },
-  7: { doors: { NS: 0, AUD: 0, LIN: 0 }, gurney: 'G1', burn: 4, board: 11, attendants: [] },
+  2: { doors: { NS: 15, AUD: 90, LIN: 0 }, gurney: 'G1', burn: 0, board: 11, attendants: [] },
+  3: { doors: { NS: 90, AUD: 0, LIN: 90 }, gurney: 'G3', burn: 0, board: 11, attendants: [] },
+  4: { doors: { NS: 90, AUD: 90, LIN: CRACK }, gurney: 'G3', burn: 1, board: 11, attendants: [], ghost: true },
+  5: { doors: { NS: 90, AUD: 0, LIN: 90 }, gurney: 'G1', burn: 2, board: 11, attendants: ['atn_corrB_5_1'] },
+  6: { doors: { NS: 0, AUD: CRACK, LIN: 90 }, gurney: 'G1', burn: 3, board: 11, attendants: ['atn_corrB_6_1', 'atn_corrB_6_2'] },
+  7: { doors: { NS: 0, AUD: 0, LIN: 15 }, gurney: 'G1', burn: 4, board: 11, attendants: ['atn_corrB_7_1', 'atn_corrB_7_2', 'atn_corrB_7_3'] },
   8: { doors: { NS: 0, AUD: 0, LIN: 0 }, gurney: 'G1', burn: 4, board: 12, attendants: [] }, // epilogue
 };
 

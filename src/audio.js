@@ -34,7 +34,7 @@ export class Audio {
     const l2 = c.createOscillator(), l2g = c.createGain(); l2.frequency.value = 0.23; l2g.gain.value = 2.5; l2.connect(l2g); l2g.connect(o1.frequency); l2g.connect(o2.frequency);
     const gl = c.createGain(), gr = c.createGain(); gl.gain.value = dB(-29.5); gr.gain.value = dB(-29.5 - 6);
     sum.connect(this.tinBoost); this.tinBoost.connect(this.tinGate); this.tinGate.connect(gl); this.tinGate.connect(gr); gl.connect(merger, 0, 0); gr.connect(merger, 0, 1); merger.connect(this.master);
-    [o1, o2, l1, l2].forEach((o) => o.start());
+    [o1, o2, l1, l2].forEach((o) => o.start()); this.tinO = [o1, o2];
     // splice echo chain
     const hp = c.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 150; hp.Q.value = 0.5;
     const pk = c.createBiquadFilter(); pk.type = 'peaking'; pk.frequency.value = 250; pk.gain.value = 2.5; pk.Q.value = 1.2;
@@ -141,6 +141,13 @@ export class Audio {
     if (this._ringHoldUntil && this.ctx.currentTime < this._ringHoldUntil) { this.tinBoost.gain.setTargetAtTime(dB(boothDb), this.ctx.currentTime, 0.3); return; }
     this.tinGate.gain.setTargetAtTime(level * this.ringCycleEnv, this.ctx.currentTime, 0.4);
     this.tinBoost.gain.setTargetAtTime(dB(boothDb), this.ctx.currentTime, 0.3);
+  }
+  // escalation v2 E2-7: the tinnitus opens and glides down (cents) over `sec`, then settles back
+  glide(sec = 1.0, cents = -500) {
+    if (!this.ctx || !this.tinO) return; const t = this.ctx.currentTime;
+    for (const o of this.tinO) { o.detune.cancelScheduledValues(t); o.detune.setValueAtTime(0, t); o.detune.linearRampToValueAtTime(cents, t + sec); o.detune.linearRampToValueAtTime(0, t + sec + 2.5); }
+    const open = Math.max(0.3, this.ringLevel || 0.35); const g = this.tinGate.gain; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(open, t + 0.06); g.setValueAtTime(open, t + sec); g.linearRampToValueAtTime(open * 0.3, t + sec + 0.9);
+    this._ringHoldUntil = t + sec + 0.9;
   }
   catchFx() { // t=0: shush, tinnitus +6 dB 1.2 s, master LP 1.8 kHz (forces the bed open even if the cycle is in its quiet stretch)
     if (!this.ctx) return; const t = this.ctx.currentTime; this.play('catch_blackout_shush', { bus: 'sfx_3d' });
