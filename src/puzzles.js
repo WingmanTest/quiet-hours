@@ -17,8 +17,17 @@ class Ov {
   face(c, x, y, w, h, r = 10) { c.save(); c.fillStyle = 'rgba(16,16,19,0.92)'; c.strokeStyle = 'rgba(185,180,176,0.16)'; c.lineWidth = 1; rr(c, x, y, w, h, r); c.fill(); c.stroke(); c.restore(); }
   label(c, s, x, y, sz = 10, col = DIM, al = 'left') { c.font = `${sz}px "Helvetica Neue",Helvetica,Arial,sans-serif`; c.fillStyle = col; c.textAlign = al; c.textBaseline = 'middle'; c.fillText(s, x, y); }
   button(c, id, s, x, y, w, h, lit = false, dim = false) { this.B(id, x, y, w, h); c.save(); c.strokeStyle = lit ? 'rgba(200,74,50,0.85)' : dim ? FAINT : 'rgba(185,180,176,0.4)'; c.fillStyle = lit ? 'rgba(200,74,50,0.14)' : 'rgba(255,255,255,0.02)'; rr(c, x, y, w, h, 6); c.fill(); c.stroke(); c.restore(); this.label(c, s, x + w / 2, y + h / 2, 11, lit ? '#e7c8bf' : dim ? FAINT : BONE, 'center'); }
-  knob(c, x, y, r, ang, lbl) { c.save(); c.strokeStyle = 'rgba(185,180,176,0.35)'; c.fillStyle = '#1b1b1f'; c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fill(); c.stroke(); c.strokeStyle = BONE; c.lineWidth = 2; c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.sin(ang) * r * 0.85, y - Math.cos(ang) * r * 0.85); c.stroke(); c.restore(); if (lbl) this.label(c, lbl, x, y + r + 12, 9, DIM, 'center'); }
+  knob(c, x, y, r, ang, lbl) { c.save(); c.strokeStyle = 'rgba(185,180,176,0.35)'; c.fillStyle = '#1b1b1f'; c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fill(); c.stroke(); c.strokeStyle = BONE; c.lineWidth = 2; c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.sin(ang) * r * 0.85, y - Math.cos(ang) * r * 0.85); c.stroke(); c.restore(); if (lbl) this.label(c, lbl, x, y + r + 12, 9, DIM, 'center'); }  hintText() { return ''; }
+  drawHint(c, w, h, text) {
+    if (!text) return;
+    c.save();
+    c.strokeStyle = 'rgba(185,180,176,0.18)'; c.lineWidth = 1; c.beginPath(); c.moveTo(w * 0.16, h - 22); c.lineTo(w * 0.84, h - 22); c.stroke();
+    c.font = '10.5px "Helvetica Neue",Helvetica,Arial,sans-serif'; c.fillStyle = 'rgba(232,222,206,0.78)';
+    c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(text, w / 2, h - 11);
+    c.restore();
+  }
 }
+
 function rr(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
 // recorder spectrogram strip (shared by several overlays): lines = [{hz, a}], hole = [lo,hi] notched band
 function spectro(c, x, y, w, h, t, lines, hole, ref) {
@@ -74,6 +83,14 @@ class CalOv extends Ov {
   down(x, y) { const b = this.hit(x, y); if (b === 'trim' && this.phase === 'trim') { this.dragging = true; this.ly = y; } if (b === 'rec' && this.phase === 'rec') { this.phase = 'recording'; this.recT = 0; this.g.audio.play('tape_transport_click', { gain: -6 }); } }
   move(x, y) { if (this.dragging) { const d = (this.ly - y) / (18 * this.P.scale); this.ly = y; this.st.trim = clamp(this.st.trim + d, -12, 12); } }
   up() { this.dragging = false; }
+  hintText() {
+    const ph = this.phase;
+    if (ph === 'read') return 'The calibration card is being read…';
+    if (ph === 'trim') return 'Drag INPUT TRIM up or down until the needle holds at 0.0 dB.';
+    if (ph === 'rec') return 'Tap REC and hold 10 s to capture room tone.';
+    if (ph === 'recording') return 'Hold still — capturing room tone…  ' + (this.recT || 0).toFixed(1) + ' / 10 s';
+    return 'Calibration complete — tap X to close.';
+  }
 }
 
 // ------------------------------------------------------------------------- L1 B: surveyor overview strip
@@ -118,6 +135,13 @@ class SurveyorOv extends Ov {
   down(x, y) { const b = this.hit(x, y); if (b === 'play') { if (this.playing) this._stop(); else { this.playing = true; this.g.audio.play('tape_transport_click', { gain: -8 }); } } if (b === 'strip') { this.drag = { x, t: performance.now() }; } }
   move(x) { if (!this.drag) return; const now = performance.now(); const dx = x - this.drag.x; const v = Math.abs(dx) / Math.max(1, now - this.drag.t) * 1000; this.drag.x = x; this.drag.t = now; const per = this.zoomed() && v < 700 ? 60 / 300 : v > 700 ? 120 : 10; this.st.head = clamp(this.st.head + dx * per / this.P.scale, 0, FILE); if (this.h) { this.h.stop(0.03); this.h = null; } }
   up() { this.drag = null; }
+  hintText() {
+    const st = this.st, near = Math.abs(st.head - EV) <= 30, heard = !!this.g.save.f['f_tape_T-01_played'];
+    if (heard) return 'The tape is heard — tap X to close.';
+    if (this.playing && st.head >= EV && st.head < EV + 16) return 'Let this passage play through.';
+    if (near) return 'Tap PLAY to hear the passage at 03:12:40.';
+    return 'Drag the timeline to 03:12:40, then tap PLAY.';
+  }
 }
 
 // ------------------------------------------------------------------------- reel decks (AB Studer / NS speaker deck)
@@ -196,6 +220,23 @@ class DeckOv extends Ov {
   }
   move(x, y) { if (this.dragKnob) { const dx = (x - this.dragKnob.x) - (y - this.dragKnob.y); this.dragKnob.x = x; this.dragKnob.y = y; this.st.vari = clamp((this.st.vari || 0) + dx * 0.001 / this.P.scale, -0.1, 0.1); this._apply(); } }
   up(x) { this.dragKnob = null; if (this.hubDrag) { if (Math.abs(x - this.hubDrag.x) > 40 || true) this._swap(); this.hubDrag = null; } }
+  hintText() {
+    const st = this.st, d = this.deck, cue = this.tapeCue();
+    const heard = cue && !!this.g.save.f['f_tape_' + cue.replace('_tails_out', '') + '_played'];
+    if (!st.reel) return 'There is no reel on this deck.';
+    if (this.swapAnim > 0) return 'Turning the reel heads-out…';
+    if (heard) return 'The reel is heard — tap X to close.';
+    if (st.reel === 'JL-11' && !st.swapped) return 'The reel is tails-out — drag a hub to flip it, then tap PLAY.';
+    if (this.which === 'AB') {
+      if (st.ips !== 7.5) return 'Tap the IPS knob to 7½, then drag VARISPEED until the tone locks.';
+      if (!this.correct()) return 'Drag VARISPEED until the 1 kHz tone locks, then tap PLAY.';
+      if (d.playing) return 'Let the reel play through.';
+      return 'Tap PLAY and let the reel play through.';
+    }
+    if (st.ips !== 3.75) return 'Tap the IPS knob to 3¾, then tap PLAY.';
+    if (d.playing) return 'Let the reel play through.';
+    return 'Tap PLAY and let the reel play through.';
+  }
 }
 
 // ------------------------------------------------------------------------- dictaphone (T-05 / T-06 / T-07)
@@ -219,6 +260,11 @@ class DictaOv extends Ov {
     this.button(c, 'rew', '◀◀', fx + 20, fy + fh - 60, 56, 34); this.button(c, 'play', d.playing ? '■' : '▶', wx - 34, fy + fh - 60, 68, 34, d.playing); this.button(c, 'route', this.st.route === 'speaker' ? 'SPEAKER' : 'PHONES', fx + fw - 104, fy + fh - 60, 84, 34, this.st.route === 'speaker');
   }
   down(x, y) { const b = this.hit(x, y), d = this.deck; if (b === 'play') { if (d.playing) { this.st.head = d.head; d.stop(); } else this._play(); } if (b === 'rew') { this.st.head = 0; if (d.playing) { d.stop(true); this._play(); } } if (b === 'route') { this.st.route = this.st.route === 'speaker' ? 'phones' : 'speaker'; if (d.playing) { this.st.head = d.head; d.stop(true); this._play(); } } }
+  hintText() {
+    if (this.g.save.f['f_tape_' + this.tape + '_played']) return 'The recording is heard — tap X to close.';
+    if (this.deck && this.deck.playing) return 'Let the cassette play through.';
+    return 'Tap PLAY to listen. Rewind if you need to start over.';
+  }
 }
 
 // ------------------------------------------------------------------------- D-01 raking light
@@ -251,6 +297,10 @@ class DocOv extends Ov {
   down(x, y) { const b = this.hit(x, y); this.touch = b; this.move(x, y); }
   move(x, y) { if (!this.touch) return; const px = 22, pw = this.P.w - 44 - 40, ph = this.P.h - 20; if (this.touch === 'tilt') { this.el = clamp(90 * (1 - (y - 28) / (ph - 40)), 2, 90); } else { this.lx = clamp((x - px) / pw, 0, 1); this.ly = clamp((y - 8) / ph, 0, 1); this.az = Math.atan2(this.ly - 0.5, this.lx - 0.5); } }
   up() { this.touch = null; }
+  hintText() {
+    if (this.g.save.f.f_doc_D01_read) return 'The addendum is visible — tap X to close.';
+    return 'Drag the lamp across the page and tilt it until the pencil marks catch the light.';
+  }
 }
 function wrap(c, s, x, y, mw, lh) { const words = s.split(' '); let line = '', yy = y; for (const w of words) { const t = line ? line + ' ' + w : w; if (c.measureText(t).width > mw && line) { c.fillText(line, x, yy); line = w; yy += lh; } else line = t; } c.fillText(line, x, yy); }
 
@@ -276,6 +326,10 @@ class SlipOv extends Ov {
   down(x, y) { if (this.hit(x, y) === 'card') { this.drag = true; if (!this.g.save.f.f_L5_02) { this.g.save.f.f_L5_02 = true; this.g.say('L5-02'); } } }
   move(x) { if (!this.drag) return; this.cardX = clamp((x - this.gx) / this.gw, 0, 1); const hz = 125 * Math.pow(64, this.cardX); if (Math.abs(hz - 4050) < 60 + 200 && !this.g.save.f.f_notch_matched) { this.cardX = Math.log(4050 / 125) / Math.log(64); this.g.save.f.f_notch_matched = true; this.g.audio.play('servo_thup', { gain: -10 }); this.g.queueSay('L5-03'); this.drag = false; } }
   up() { this.drag = false; }
+  hintText() {
+    if (this.g.save.f.f_notch_matched) return 'The notch matches — tap X to close.';
+    return 'Drag the calibration card along the sample until the 4 kHz mark lines up with the notch.';
+  }
 }
 
 // ------------------------------------------------------------------------- cabinet contents (L5)
@@ -286,6 +340,7 @@ class CabinetOv extends Ov {
     items.forEach(([id, a, b], i) => { const x = 16 + i * (bw + 8), y = 36; this.face(c, x, y, bw, 120, 8); this.B(id, x, y, bw, 120); this.label(c, a, x + bw / 2, y + 52, 12, BONE, 'center'); this.label(c, b, x + bw / 2, y + 72, 9, DIM, 'center'); });
   }
   down(x, y) { const b = this.hit(x, y); if (b === 't06') this.P.open('dicta', { tape: 'T-06' }); if (b === 'd01') this.P.open('doc'); if (b === 'slip') this.P.open('slip'); }
+  hintText() { return 'Tap a file to open it.'; }
 }
 
 // ------------------------------------------------------------------------- fire panel (L6; canon MUTE -> NORMAL; Q7 toggle off)
@@ -306,6 +361,10 @@ class PanelOv extends Ov {
   down(x, y) { if (this.hit(x, y) === 'key' && !this.g.save.f.f_panel_unmuted) { this.drag = true; this.a0 = Math.atan2(y - this.ky, x - this.kx); this.ang0 = this.ang; } }
   move(x, y) { if (!this.drag) return; let a = Math.atan2(y - this.ky, x - this.kx); let d = (a - this.a0) * 180 / Math.PI; d = ((d + 540) % 360) - 180; this.ang = clamp(this.ang0 + d, -45, 45); if (this.ang - -45 >= 70) { this.ang = 45; this.drag = false; this.g.panelUnmute(); } }
   up() { if (this.drag && !this.g.save.f.f_panel_unmuted) this.ang = -45; this.drag = false; }
+  hintText() {
+    if (this.g.save.f.f_panel_unmuted) return 'The panel is live — tap X to close.';
+    return 'Turn the key from MUTE to NORMAL.';
+  }
 }
 
 // ------------------------------------------------------------------------- recorder (long-press MIC): live spectrogram, REC, sub4k, samples
@@ -325,6 +384,11 @@ class RecorderOv extends Ov {
     if (!L7) { let y = by + 46; this.label(c, 'SAMPLES', fx + 14, y, 9); y += 16; for (const s of S.samples.slice(-4)) { this.label(c, s.id + (s.notched ? '  · band 3.8–4.3 k missing' : ''), fx + 14, y, 10, BONE); this.B('smp:' + s.id, fx + 10, y - 9, fw - 20, 18); y += 18; } }
   }
   down(x, y) { const b = this.hit(x, y); const S = this.g.save; if (b === 'sub') { if (this.g.ctxFlags.l7sub) { if (S.sub4k) { S.sub4k = false; this.g.l7SubOff(); } } else S.sub4k = !S.sub4k; this.g.audio.play('tape_transport_click', { gain: -12 }); } if (b === 'rec' && this.recT == null) { this.recT = 0; this.g.audio.play('tape_transport_click', { gain: -10 }); } if (b && b.startsWith('smp:') && b.slice(4) === 'smp_L1_cal' && !S.f.f_S1_10) { S.f.f_S1_10 = true; this.g.say('S1-10'); } }
+  hintText() {
+    if (this.g.ctxFlags.l7sub) return 'Toggle 4 kHz SUBTRACT to clear the tone.';
+    if (this.recT != null) return 'Recording…  ' + this.recT.toFixed(1) + ' / 10 s';
+    return 'Tap REC to capture ten seconds, or toggle 4 kHz SUBTRACT.';
+  }
 }
 
 // ------------------------------------------------------------------------- L7 grille + bolt
@@ -334,6 +398,10 @@ class GrilleOv extends Ov {
   down(x, y) { if (this.hit(x, y)) { this.drag = { x, v: this.v }; } }
   move(x) { if (!this.drag) return; this.v = clamp(this.drag.v + (this.drag.x - x) / (120 * this.P.scale) * 0.7, 0, 1); this.g.world.setGrille(this.v); if (this.drag.x - x >= 120 * this.P.scale && !this.g.save.f.f_grille_open) { this.g.save.f.f_grille_open = true; this.g.audio.play('grille_open', { pos: [-1.4, 1.2, -20.1], gain: -2, own: true }); this.v = 1; this.g.world.setGrille(1); this.drag = null; setTimeout(() => this.P.close(), 600); } }
   up() { if (this.drag && !this.g.save.f.f_grille_open) { this.v = this.drag.v; } this.drag = null; }
+  hintText() {
+    if (this.g.save.f.f_grille_open) return 'The grille is open.';
+    return 'Drag the grille aside until it opens.';
+  }
 }
 class BoltOv extends Ov {
   open() { this.st = this.g.save.puz.bolt || (this.g.save.puz.bolt = { fails: 0 }); this.v = 0; }
@@ -348,12 +416,18 @@ class BoltOv extends Ov {
   _sync() { const bs = this.g.assets.node(this.g.world.anchors.bolt, 'bolt_slider'); if (bs) bs.position.x = -0.075 * this.v; }
   _open() { if (this.done) return; this.done = true; this.drag = null; this.v = 1; this._sync(); if (this.scr) this.scr.stop(0.05); this.g.boltOpen(); setTimeout(() => this.P.close(), 900); }
   up() { if (!this.drag) return; if (!this.done) { if (this.v < 0.6) { this.st.fails++; this.v = 0; this._sync(); } else this._open(); } if (this.scr) this.scr.stop(0.1); this.drag = null; }
+  hintText() {
+    if (this.done) return 'The bolt is drawn.';
+    if (this.st.fails >= 3) return 'Hold the bolt until it gives.';
+    return 'Slide the bolt all the way to the latch.';
+  }
 }
 
 // ------------------------------------------------------------------------- read cards
 class ReadOv extends Ov {
   draw(c, w, h) { this.btn = []; const fx = 26, fy = 16, fw = w - 52; const lines = this.lines || []; const fh = Math.min(h - 30, 60 + lines.length * 22); c.save(); c.fillStyle = this.paper ? 'rgba(206,200,190,0.95)' : 'rgba(16,16,19,0.92)'; rr(c, fx, fy, fw, fh, 6); c.fill(); c.restore(); lines.forEach((s, i) => this.label(c, s, fx + fw / 2, fy + 34 + i * 22, i === 0 ? 13 : 11, this.paper ? '#2a2a30' : BONE, 'center')); }
   down() { this.P.close(); }
+  hintText() { return 'Tap the card to put it away.'; }
 }
 
 // ------------------------------------------------------------------------- manager
@@ -363,25 +437,39 @@ export class Puzzles {
     this.g = g; this.cur = null; this.stack = []; this.el = document.getElementById('overlay'); this.body = document.getElementById('ovBody'); this.closeBtn = document.getElementById('ovClose');
     this.cv = document.createElement('canvas'); this.cv.className = 'ov-canvas'; this.body.appendChild(this.cv); this.c = this.cv.getContext('2d'); this.scale = Math.min(window.innerWidth, 500) / 390;
     const pt = (e) => { const r = this.cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
-    this.cv.addEventListener('pointerdown', (e) => { e.preventDefault(); this.cv.setPointerCapture(e.pointerId); if (this.cur) this.cur.down(...pt(e), e.pointerId); });
+    this.cv.addEventListener('pointerdown', (e) => { e.preventDefault(); try { this.cv.setPointerCapture(e.pointerId); } catch (err) {} if (this.cur) this.cur.down(...pt(e), e.pointerId); });
     this.cv.addEventListener('pointermove', (e) => { e.preventDefault(); if (this.cur) this.cur.move(...pt(e), e.pointerId); });
     const up = (e) => { e.preventDefault(); if (this.cur) this.cur.up(...pt(e), e.pointerId); }; this.cv.addEventListener('pointerup', up); this.cv.addEventListener('pointercancel', up);
-    this.closeBtn.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); this.back(); });
+    // Swallow every pointer/touch/mouse/click on the X so iOS Safari cannot leak a trailing
+    // pointerup / synthetic click through to the canvas or a proximity ring underneath.
+    const swallow = (e) => { if (e.cancelable) e.preventDefault(); e.stopPropagation(); };
+    for (const ev of ['pointerdown', 'pointerup', 'pointercancel', 'touchstart', 'touchend', 'touchcancel', 'mousedown', 'mouseup', 'click', 'contextmenu']) {
+      this.closeBtn.addEventListener(ev, swallow, { passive: false });
+    }
+    this.closeBtn.addEventListener('pointerdown', (e) => { swallow(e); this.back(); });
+    this.closeBtn.addEventListener('click', (e) => { swallow(e); this.back(); }); // keyboard / no-pointer fallback; back() is a no-op if already closed
   }
   get open_() { return !!this.cur; }
+  _hideRings() { if (this.g._hideProx) this.g._hideProx(); }
   open(kind, o = {}) {
     if (this.cur) { this.stack.push(this.cur); }
     const ov = new KINDS[kind](this, { kind, ...o }); this.cur = ov; this.el.classList.remove('hidden'); this._size(); ov.open();
-    if (o.focus) this.g.focusCam(o.focus); this.g.input.reset(); this.g.inOverlay = true; return ov;
+    if (o.focus) this.g.focusCam(o.focus); this.g.input.reset(); this.g.inOverlay = true; this._hideRings(); this.g._syncInteractLock && this.g._syncInteractLock(); return ov;
   }
   back() { if (!this.cur) return; this.cur.close(); this.cur = this.stack.pop() || null; if (this.cur) { this._size(); return; } this._end(); }
   close(soft = false) { while (this.cur) { this.cur.close(); this.cur = this.stack.pop() || null; } this._end(); if (soft) this.g.audio.play('deck_transport_stop', { gain: -10 }); }
-  _end() { this.el.classList.add('hidden'); this.g.unfocusCam(); this.g.inOverlay = false; this.g.input.reset(); }
+  _end() {
+    this.el.classList.add('hidden'); this.g.unfocusCam(); this.g.inOverlay = false; this.g.input.reset();
+    // iOS fires a ghost mouse/click ~300 ms after a touch on a node that then disappears;
+    // keep rings dead and ignore world taps until that window has passed.
+    this.g.interactLockUntil = performance.now() + 400; this._hideRings(); this.g._syncInteractLock && this.g._syncInteractLock();
+  }
   _size() { const r = this.el.getBoundingClientRect(); const dpr = Math.min(2, window.devicePixelRatio || 1); this.w = r.width; this.h = r.height; this.cv.width = Math.round(r.width * dpr); this.cv.height = Math.round(r.height * dpr); this.c.setTransform(dpr, 0, 0, dpr, 0, 0); }
   update(dt) {
     for (const o of this.stack) if (o.kind === 'deck' || o.kind === 'dicta' || o.kind === 'surveyor') o.update(dt); // background transports keep running
     if (!this.cur) return; this.cur.update(dt); const c = this.c; c.clearRect(0, 0, this.w, this.h);
     const gr = c.createLinearGradient(0, 0, 0, this.h); gr.addColorStop(0, 'rgba(5,5,7,0.0)'); gr.addColorStop(0.08, 'rgba(5,5,7,0.55)'); gr.addColorStop(1, 'rgba(5,5,7,0.8)'); c.fillStyle = gr; c.fillRect(0, 0, this.w, this.h);
     this.cur.draw(c, this.w, this.h);
+    const ht = this.cur.hintText && this.cur.hintText(); if (ht) this.cur.drawHint(c, this.w, this.h, ht);
   }
 }

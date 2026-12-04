@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { ATN, HIDES, NZ, PLAYER } from './config.js';
 const D2R = Math.PI / 180, rnd = (a, b) => a + Math.random() * (b - a);
-const S = { DORMANT: 'DORMANT', STILL: 'STILL', PATROL: 'PATROL', ALERT: 'ALERT', APPROACH: 'APPROACH', HOLD: 'HOLD', CHECK_HIDE: 'CHECK_HIDE', STALK_CLOSE: 'STALK_CLOSE', GRAB: 'GRAB', RECEDE: 'RECEDE', RESET: 'RESET', BOARD_FREEZE: 'BOARD_FREEZE', BOARD_HANG: 'BOARD_HANG', BOARD_TAKE: 'BOARD_TAKE' };
+const S = { DORMANT: 'DORMANT', STILL: 'STILL', PATROL: 'PATROL', ALERT: 'ALERT', APPROACH: 'APPROACH', HOLD: 'HOLD', WAIT: 'WAIT', CHECK_HIDE: 'CHECK_HIDE', STALK_CLOSE: 'STALK_CLOSE', GRAB: 'GRAB', RECEDE: 'RECEDE', RESET: 'RESET', BOARD_FREEZE: 'BOARD_FREEZE', BOARD_HANG: 'BOARD_HANG', BOARD_TAKE: 'BOARD_TAKE' };
 export { S as ATN_STATE };
 class Attendant {
   constructor(ai, id, def, route, loop) {
@@ -23,11 +23,22 @@ class Attendant {
     if (d.phase === 'north_end') wi = this.route.length - 1; if (d.phaseWp != null) wi = d.phaseWp;
     this.wi = wi; this.dir = 1; if (wi === this.route.length - 1 && !this.closed) this.dir = -1;
     this.pos.copy(this.route[wi]); this.path = null; this.s = 0; this.linger = 0; this.lkp = null; this.exposure = 0; this.sawT = -99; this.stimT = 0; this.giveT = 0; this.holdT = 0; this.pauseT = 0; this.timer = 0;
-    this.state = first ? (d.start === 'STILL' ? (this.loop === 1 ? S.DORMANT : S.STILL) : S.PATROL) : S.DORMANT; this.graceT = first ? 0 : ATN.grace;
-    if (this.loop === 1) this.state = S.DORMANT;
+    // Always start hidden. Loop 2+ attendants are placed at the far end of the hall when V1 opens (see arriveAtFarEnd).
+    this.state = S.DORMANT; this.graceT = first ? 0 : ATN.grace;
     this.tutorialDone = false; this.speed = 0; this.twitchT = 0; this.boardT = 0; this.ringTakenByPlayer = this.ringTakenByPlayer || false;
     if (this.n === 3) this.hasRing = !this.ringTakenByPlayer;
     this.mesh.position.copy(this.pos); this._face(this.route[Math.min(this.route.length - 1, wi + 1)] || this.route[0]); this._show();
+  }
+  // Stand calmly at the far exit / East-leg mouth, facing the vestibule, until she spots the player or hears a loud noise.
+  arriveAtFarEnd() {
+    const posts = { 1: [0.62, -32.2], 2: [-0.58, -31.0], 3: [0.90, -33.05] };
+    const p = posts[this.n] || posts[1];
+    this.pos.set(p[0], 0, p[1]); this.path = null; this.s = 0; this.linger = 0; this.lkp = null;
+    this.exposure = 0; this.stimT = 0; this.giveT = 0; this.pauseT = 0; this.timer = 0; this.graceT = 0; this.speed = 0;
+    this._face(new THREE.Vector3(this.pos.x, 0, 0)); // yaw 0 — look down the spine toward V1
+    this.set(S.WAIT);
+    this.mesh.position.set(this.pos.x, this.g.grid.floorAt(this.pos.x, this.pos.z), this.pos.z);
+    this.mesh.rotation.y = this.yaw; this._show();
   }
   get live() { return this.state !== S.DORMANT && this.state !== S.RESET; }
   _show() { this.mesh.visible = this.live; if (!this.live) this.mesh.position.set(0, -100, 0); if (this.keys) this.keys.visible = this.hasRing && this.state !== S.BOARD_FREEZE; }
@@ -63,14 +74,15 @@ class Attendant {
     // beam on her
     const fl = g.lighting.flashLinger(head) > 0 && losLight && !(hide && hide.kind === 'locker' && d > 1.5);
     if (fl) { this.linger += dt; if (this.n === 1 && this.ai.onBeam) this.ai.onBeam(this); } else this.linger = Math.max(0, this.linger - ATN.beam.lingerDecay * dt);
-    if (this.linger >= ATN.beam.lingerAlert) { this.s = Math.max(this.s, 0.60); this.lkp = new THREE.Vector3(pl.pos.x, 0, pl.pos.y); stim = true; if (this.state === S.PATROL || this.state === S.STILL || this.state === S.HOLD || this.state === S.RECEDE) this.set(S.ALERT); }
+    if (this.linger >= ATN.beam.lingerAlert) { this.s = Math.max(this.s, 0.60); this.lkp = new THREE.Vector3(pl.pos.x, 0, pl.pos.y); stim = true; if (this.state === S.PATROL || this.state === S.STILL || this.state === S.HOLD || this.state === S.RECEDE || this.state === S.WAIT) this.set(S.ALERT); }
     else if (fl) boost(ATN.beam.brushGain * dt);
     // lens glare (light on, beam not on her)
-    if (g.lighting.flashOn && !fl && inFov && losLight && d <= ATN.lensGlare.range && !daHidden && !(hide && hide.kind === 'locker' && d > 1.5)) boost(ATN.lensGlare.gain * (1 - d / ATN.lensGlare.range) * dt);
+    const sight = ATN.sight ?? 1, glareR = ATN.lensGlare.range * sight;
+    if (g.lighting.flashOn && !fl && inFov && losLight && d <= glareR && !daHidden && !(hide && hide.kind === 'locker' && d > 1.5)) boost(ATN.lensGlare.gain * (1 - d / glareR) * dt);
     // lit silhouette (light off)
     if (!g.lighting.flashOn && inFov && losShape && !daHidden && !(hide && hide.phys)) {
       const lum = g.lighting.lumAt(tp, undefined, false) * 0.2; const mul = this.n === 3 ? 1.5 : 1;
-      if (lum > ATN.litSilhouette.lux) { if (d < ATN.litSilhouette.near * mul) boost(ATN.litSilhouette.nearGain * dt); else if (d < ATN.litSilhouette.far * mul) boost(ATN.litSilhouette.farGain * dt); }
+      if (lum > ATN.litSilhouette.lux) { if (d < ATN.litSilhouette.near * sight * mul) boost(ATN.litSilhouette.nearGain * dt); else if (d < ATN.litSilhouette.far * sight * mul) boost(ATN.litSilhouette.farGain * dt); }
     }
     // dark proximity
     const dark = this.n === 3 ? 4.0 : 1.2; if (d <= dark && !(hide && hide.kind === 'locker') && (!hide || hide.kind === 'dark' ? true : losShape)) { if (!daHidden || d < HIDES.dark.seenMouth) boost((this.n === 3 ? 0.6 : 1.0) * dt); }
@@ -82,6 +94,7 @@ class Attendant {
     } else this.exposure = Math.max(0, this.exposure - HIDES.exposure.decay * dt);
     this.losShape = losShape; this.dist = d;
     if (stim) this.stimT = 0; else { this.stimT += dt; this.s = Math.max(0, this.s - this.P.decay * this.ai.fair.decay * dt); }
+    if (this.state === S.WAIT && this.s >= ATN.thresholds.alert) this.set(S.ALERT);
   }
   _los(head, P, mode) {
     const g = this.g, cam = g.camera, pl = g.player; const eye = cam.position;
@@ -107,17 +120,18 @@ class Attendant {
     const hm = this.P.hearing * (this.def.hearingMul || 1); const occ = this.ai.occlusion(ev.x, ev.z, this);
     const d = Math.hypot(ev.x - this.pos.x, ev.z - this.pos.z); if (d > ev.r * hm * occ) return;
     const imp = ev.cont ? ev.imp * ev.dt : ev.imp; this.s = Math.min(1, this.s + imp * this.P.gain * this.ai.fair.gain); this.lkp = new THREE.Vector3(ev.x, 0, ev.z); this.stimT = 0;
-    if (this.s >= ATN.thresholds.alert && (this.state === S.PATROL || this.state === S.STILL || this.state === S.RECEDE || this.state === S.HOLD)) this.set(S.ALERT);
+    if (this.s >= ATN.thresholds.alert && (this.state === S.PATROL || this.state === S.STILL || this.state === S.RECEDE || this.state === S.HOLD || this.state === S.WAIT)) this.set(S.ALERT);
   }
   _twitchGrab() { this.twitchT = 0.6; this.s = 1; this.lkp = new THREE.Vector3(this.g.player.pos.x, 0, this.g.player.pos.y); this.set(S.STALK_CLOSE); this.ai.tick(this); }
   // ------------------------------------------------------------------ FSM step
   update(dt) {
     const g = this.g; const nav = this.ai.nav(); const P = this.ai.pctx; const pl = g.player;
-    if (this.state === S.DORMANT) { this.mesh.visible = false; this.mesh.position.set(0, -100, 0); this._bedOff(); if (this.graceT > 0) this.graceT -= dt; if (this.graceT <= 0) { if (this.loop === 1) { if (this.ai.tutorialArmed && !this.tutorialDone) { this.set(S.STILL); this.timer = 0; } } else this.set(this.def.start === 'STILL' ? S.STILL : S.PATROL); } this._show(); return; }
+    if (this.state === S.DORMANT) { this.mesh.visible = false; this.mesh.position.set(0, -100, 0); this._bedOff(); if (this.graceT > 0) this.graceT -= dt; if (this.graceT <= 0 && this.loop !== 1 && this.ai.admitted) this.arriveAtFarEnd(); this._show(); return; }
     this.percT -= dt; if (this.percT <= 0) { this.percT += 1 / ATN.perceptionHz; this.perceive(1 / ATN.perceptionHz, P); }
     this.timer += dt; let moving = false; const appSpd = this.P.approach >= 0 ? [0.60, 0.65, 0.75, 0.85][Math.min(4, this.loop) - 1] * this.ai.fair.speed : 0.6;
     const ppos = new THREE.Vector3(pl.pos.x, 0, pl.pos.y); const dP = Math.hypot(ppos.x - this.pos.x, ppos.z - this.pos.z);
     switch (this.state) {
+      case S.WAIT: { this._face(new THREE.Vector3(this.pos.x, 0, 0), 2 * dt); if (this.s >= ATN.thresholds.alert) this.set(S.ALERT); break; }
       case S.STILL: { const hold = this.loop === 1 ? 5.0 : 4.0; if (this.timer > hold) this.set(S.PATROL); break; }
       case S.PATROL: {
         if (this.pauseT > 0) { this.pauseT -= dt; break; }
@@ -192,7 +206,7 @@ class Attendant {
       case S.BOARD_HANG: { this._face(new THREE.Vector3(this.pos.x - 1, 0, this.pos.z), 4 * dt); if (this.timer > 0.3 && !this.hung) { this.hung = true; this.ai.clinkCluster(this); } if (this.timer > ATN.who.atn_corrB_4_3.board.hang) { this.hasRing = false; this.ai.board(true); this.hung = false; this.set(S.BOARD_FREEZE); } break; }
       case S.BOARD_FREEZE: {
         if (this.ringTakenByPlayer) { // Q9: frozen until the player is > 8 m away and out of LOS, then respawn at UT without the ring
-          if (dP > 8 && !this.losShape) { this.reset(false); this.graceT = 0.01; this.hasRing = false; } break; }
+          if (dP > 8 && !this.losShape) { this.reset(false); this.graceT = 99; this.hasRing = false; this.pos.copy(this.route[0]); this.wi = 0; this.dir = 1; this.set(S.PATROL); this._show(); } break; }
         if (this.timer > ATN.who.atn_corrB_4_3.board.freeze) this.set(S.BOARD_TAKE); break;
       }
       case S.BOARD_TAKE: { if (this.timer > 0.4 && !this.took) { this.took = true; this.ai.clinkCluster(this); this.ai.board(false); this.hasRing = true; } if (this.timer > ATN.who.atn_corrB_4_3.board.take) { this.took = false; this.dir = -1; this.wi = this.route.length - 2; this.set(S.PATROL); } break; }
@@ -200,7 +214,7 @@ class Attendant {
     this.mesh.position.set(this.pos.x, g.grid.floorAt(this.pos.x, this.pos.z), this.pos.z); this.mesh.rotation.y = this.yaw;
     // animation: walk when moving, mannequin freeze otherwise
     if (this.walk) { this.walk.weight = moving ? 1 : 0; this.walk.timeScale = moving ? this.speed / 0.55 : 0; }
-    if (this.idle) { this.idle.weight = moving ? 0 : 1; this.idle.timeScale = (this.state === S.ALERT && this.timer < 0.5) || this.twitchT > 0 ? 1.4 : 0; }
+    if (this.idle) { this.idle.weight = moving ? 0 : 1; this.idle.timeScale = this.state === S.WAIT ? 0.45 : ((this.state === S.ALERT && this.timer < 0.5) || this.twitchT > 0 ? 1.4 : 0); }
     this.mixer.update(dt);
     this._tells(dt, moving, dP); this._show();
     // doors she passes through swing open (UT ajar, NS in L4)
@@ -231,13 +245,19 @@ class Attendant {
 function segT(ax, az, bx, bz, cx, cz, dx, dz) { const r = [bx - ax, bz - az], s = [dx - cx, dz - cz]; const den = r[0] * s[1] - r[1] * s[0]; if (Math.abs(den) < 1e-9) return -1; const t = ((cx - ax) * s[1] - (cz - az) * s[0]) / den, u = ((cx - ax) * r[1] - (cz - az) * r[0]) / den; return t >= 0 && t <= 1 && u >= 0 && u <= 1 ? t : -1; }
 
 export class AI {
-  constructor(g) { this.g = g; this.list = []; this.pctx = {}; this.fair = { gain: 1, decay: 1, speed: 1, app: 1 }; this.catches = []; this.vacEndT = -99; this.tutorialArmed = false; }
+  constructor(g) { this.g = g; this.list = []; this.pctx = {}; this.fair = { gain: 1, decay: 1, speed: 1, app: 1 }; this.catches = []; this.vacEndT = -99; this.tutorialArmed = false; this.admitted = false; }
   nav() { return this.g.loop === 4 ? this.g.navL4 : this.g.nav; }
   setLoop(loop) {
-    for (const a of this.list) a.dispose(); this.list = []; this.tutorialArmed = false;
+    for (const a of this.list) a.dispose(); this.list = []; this.tutorialArmed = false; this.admitted = false;
     const LP = this.g.LOOPS[loop]; if (!LP || loop === 1) return; // Loop 1 has no Attendants at all (pure atmosphere)
     for (const id of LP.attendants) { const def = ATN.who[id]; const route = this.g.layout.attendant_routes.find((r) => r.id === id); if (def && route) this.list.push(new Attendant(this, id, def, route, loop)); }
     this.catchesLoop = []; this.fair = { gain: 1, decay: 1, speed: 1, app: 1 };
+  }
+  // Called the moment V1 (hallway entry) swings open on loop 2+. Places every attendant at the far end, waiting.
+  admit() {
+    if (this.g.loop === 1 || this.admitted) return;
+    this.admitted = true;
+    for (const a of this.list) a.arriveAtFarEnd();
   }
   hideDef(id) { return this.g.layout.hides.find((h) => h.id === id); }
   lkpInHide(p) { for (const h of this.g.layout.hides) { const v = h.volume; if (p.x >= v[0] - 0.05 && p.x <= v[2] + 0.05 && p.z >= v[1] - 0.05 && p.z <= v[3] + 0.05) return h; } return null; }

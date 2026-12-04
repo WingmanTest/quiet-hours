@@ -25,6 +25,9 @@ export const INPUT = {
 // §5.1 qh_attendants.json
 export const ATN = {
   perceptionHz: 10, fov: { h: 120, v: 70 },
+  // sight: visual spotting range along the spine, 28% shorter than the design doc so the player
+  // can reach a side room or hide before being seen from the far end. FOV (corridor width of vision) is unchanged.
+  sight: 0.72,
   thresholds: { alert: 0.35, approach: 0.60, max: 1.0 },
   beam: { lingerAlert: 1.5, lingerDecay: 0.75, coneFrac: 0.70, litCd: 0.15, brushGain: 0.15 },
   lensGlare: { range: 18, gain: 0.25 },
@@ -89,7 +92,7 @@ export const FIG = {
 // blueprint §9 loop matrix. Door angles in degrees (shut 0, cracked ~3, ajar 15, half 45, wide 90).
 export const CRACK = 3.0;
 export const LOOPS = {
-  1: { doors: { NS: 90, AUD: 90, LIN: 45 }, gurney: 'G1', burn: 0, board: 11, attendants: ['atn_corrB_1_1'] },
+  1: { doors: { NS: 90, AUD: 90, LIN: 45 }, gurney: 'G1', burn: 0, board: 11, attendants: [] }, // Loop 1 is entity-free: no Attendants
   2: { doors: { NS: 15, AUD: 90, LIN: 0 }, gurney: 'G1', burn: 0, board: 11, attendants: ['atn_corrB_2_1'] },
   3: { doors: { NS: 90, AUD: 0, LIN: 90 }, gurney: 'G3', burn: 0, board: 11, attendants: ['atn_corrB_3_1', 'atn_corrB_3_2'] },
   4: { doors: { NS: 90, AUD: 90, LIN: CRACK }, gurney: 'G3', burn: 1, board: 11, attendants: ['atn_corrB_4_1', 'atn_corrB_4_2', 'atn_corrB_4_3'] },

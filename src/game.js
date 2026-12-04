@@ -10,6 +10,7 @@ import { Puzzles } from './puzzles.js';
 import { Decals } from './decals.js';
 import { TapeDeck } from './audio.js';
 import { currentObjective, findingsList, syncFindings, addNote } from './objectives.js';
+import { QuestGlow } from './questglow.js';
 const D2R = Math.PI / 180;
 const SEAM = new THREE.Vector3(6.3, -0.34, -42.3);
 const AFTER = { 'T-02': 'L2-04', 'T-03': 'L2-07', 'T-04': 'L3-07', 'T-05': 'L3-06', 'T-06': 'L5-05', 'T-07': 'L6-04' };
@@ -29,9 +30,9 @@ function lerpPreset(A, B, t) {
 export class Game {
   constructor({ eng, audio, hud, input }) {
     Object.assign(this, { eng, audio, hud, input }); this.scene = eng.scene; this.camera = eng.camera; this.grid = eng.grid; this.world = eng.world; this.lighting = eng.lighting; this.assets = eng.assets; this.layout = eng.layout; this.nav = eng.nav; this.navL4 = eng.navL4; this.LOOPS = LOOPS;
-    this.player = new Player(this); this.ai = new AI(this); this.figures = new Figures(this); this.decals = new Decals(this.world, this.assets); this.puzzles = new Puzzles(this);
+    this.player = new Player(this); this.ai = new AI(this); this.figures = new Figures(this); this.decals = new Decals(this.world, this.assets); this.puzzles = new Puzzles(this); this.questGlow = new QuestGlow(this);
     this.decks = { AB: new TapeDeck(audio, { pos: [2.0, 0.9, -11.3] }), NS: new TapeDeck(audio, { pos: [-2.05, 0.9, -9.3] }), dict: new TapeDeck(audio, {}) };
-    this.ctxFlags = {}; this.voQ = []; this.ambQ = []; this.voCur = null; this.voSeen = new Set(); this.voLastById = {}; this.voLastEnd = -99; this.voNextAt = 0; this.lastAmbT = -99; this.entered = false; this.corrT = 0; this.runT = 0; this.loopT = 0; this.mode = 'idle'; this.vu = -20; this.vuT = -20; this.inOverlay = false; this.timers = [];
+    this.ctxFlags = {}; this.voQ = []; this.ambQ = []; this.voCur = null; this.voSeen = new Set(); this.voLastById = {}; this.voLastEnd = -99; this.voNextAt = 0; this.lastAmbT = -99; this.entered = false; this.corrT = 0; this.runT = 0; this.loopT = 0; this.mode = 'idle'; this.vu = -20; this.vuT = -20; this.inOverlay = false; this.interactLockUntil = 0; this.timers = [];
     this._frustum = new THREE.Frustum(); this._pm = new THREE.Matrix4();
     this.save = this.freshSave();
     audio.setEchoSource(() => this.echoPos()); audio.subs = hud.subs;
@@ -170,7 +171,7 @@ export class Game {
     }
     I({ id: 'unhide', screen: true, reach: 99, pos: () => [0, 0, 0], usable: () => !!(this.player.hide && this.player.hide.phys), tap: () => this.exitHide() });
     // L1
-    I({ id: 'cal', pos: () => [2.15, 0.5, -13.0], r: 0.5, when: () => L() === 1 || !F().f_cal_sample_taken, tap: () => this.puzzles.open('cal', { focus: { pos: [2.55, 1.57, -12.5], yaw: -90, pitch: -4 } }) });
+    I({ id: 'cal', pos: () => [2.28, 1.04, -12.52], r: 0.45, pr: 2.2, reach: 2.6, cone: 62, when: () => L() === 1 || !F().f_cal_sample_taken, tap: () => this.puzzles.open('cal', { focus: { pos: [1.62, 1.48, -12.52], yaw: -90, pitch: -8 } }) });
     I({ id: 'surveyor', pos: () => [-1.9, 0.85, -9.75], when: () => L() === 1, tap: () => this.puzzles.open('surveyor', { focus: { pos: [-1.25, 1.45, -9.75], yaw: 90, pitch: -38 } }) });
     I({ id: 'board', pos: () => [-1.38, 1.6, -1.8], r: 0.4, tap: () => { const n = this.loop >= 8 ? 12 : 11; this.read(['SUBJECTS ON WING: ' + n, 'chalk · 38 years of dust'], true); this.bark('f_S1_01b', 'S1-01b'); } });
     I({ id: 'gown', pos: () => [2.66, 1.35, -4.62], when: () => L() <= 5, tap: () => { this.read(['VANE INST. / SLEEP STUDY', '19-11-88 / SUBJ. 04-B'], true); if (L() === 3) this.bark('f_L3_03', 'L3-03'); else if (this.bark('f_S1_04', 'S1-04')) this.say('S1-04b', { pri: 2 }); } });
@@ -482,10 +483,12 @@ export class Game {
     this.objPend = null; if (this.objSeen === cur.id) return;
     this.objSeen = cur.id; S.objSeen = cur.id; this.hud.showObjective(cur.text);
   }
-  // Nothing in the corridor (figures, Attendants, ambient lines, memo) may start until the player has opened V1 and stepped through it.
+  // Figures / ambient wait until the player has opened V1 and stepped through it.
+  // Attendants (loop 2+ only) are admitted the moment V1 itself swings open, already waiting at the far end.
   _enterCheck(dt) {
+    const V1 = this.world.doors.V1;
+    if (this.loop >= 2 && !this.ai.admitted && ((V1 && V1.angle > 20) || this.entered)) this.ai.admit();
     if (!this.entered) {
-      const V1 = this.world.doors.V1;
       if (this.player.pos.y < -0.9 && V1 && V1.angle > 20) {
         this.entered = true; this.corrT = 0; this.lastAmbT = this.runT; const n = this.loop;
         if (n === 1 && !this.flashTouched && !this.lighting.flashOn) this.after(0.9, () => { if (!this.flashTouched && !this.lighting.flashOn && this.mode === 'play') { this.lighting.flashOn = true; this.audio.play('flashlight_on', { gain: -8, bus: 'sfx_3d', own: true }); this.hud.setGlyph('light', true); } });
@@ -498,7 +501,7 @@ export class Game {
     this.world.update(dt);
     this.camera.updateMatrixWorld(); this._pm.multiplyMatrices(this.camera.projectionMatrix, this.camera.matrixWorldInverse); this._frustum.setFromProjectionMatrix(this._pm);
     const pl = this.player, da = this._daCompliant();
-    if (this.entered) this.ai.update(dt, { hide: pl.hide, daCompliant: da });
+    if (this.entered || this.ai.admitted) this.ai.update(dt, { hide: pl.hide, daCompliant: da });
     const beamDist = (p) => { const fl = this.lighting.flashLinger(p instanceof THREE.Vector3 ? p : new THREE.Vector3(p.x, p.y || 1.2, p.z)); return fl > 0 ? (1 - fl) : 99; };
     const atns = this.ai.list.map((a) => ({ live: a.live, pos: a.pos, inFrustum: a.inFrustum, bedAudible: a.s > 0.2, n: a.n, z: a.pos.z }));
     if (this.entered) this.figures.update(dt, {
@@ -530,6 +533,7 @@ export class Game {
       const b = this.world.anchors.board; if (b) { const sp = new THREE.Sphere(); if (b.geometry) { /* skip */ } const c = new THREE.Vector3(-1.38, 1.6, -1.8); if (!this._frustum.containsPoint(c)) { this.world.setTally(12); this.tallyPending = false; } }
     }
     this._proxUpdate();
+    if (this.questGlow) this.questGlow.update(dt);
     this.audio.updateListener(this.camera);
   }
   _ringLevel(nearest) {
@@ -627,6 +631,10 @@ export class Game {
     const v = new THREE.Vector3(x, y, z).project(this.camera); if (v.z > 1) return null;
     return { x: (v.x * 0.5 + 0.5) * window.innerWidth, y: (-v.y * 0.5 + 0.5) * window.innerHeight, z: v.z };
   }
+  interactLocked() { return this.inOverlay || performance.now() < (this.interactLockUntil || 0); }
+  _syncInteractLock() { const hud = this.hud && this.hud.el; if (!hud) return; hud.classList.toggle('ov-open', !!this.inOverlay); hud.classList.toggle('interact-lock', performance.now() < (this.interactLockUntil || 0)); }
+  _hideProx() { const map = this.proxMap || (this.proxMap = [null, null, null, null]); for (let i = 0; i < 4; i++) { map[i] = null; this.hud.setProx(i, 0, 0, 0); } this.hot = null; this.hud.setHot(false); this.proxHold = null; this.ringHold = 0; this._syncInteractLock(); }
+
   // ------------------------------------------------------------------ proximity buttons + tap targeting
   _eyeTarget(p, skip) { // can the eye see this anchor? test to a point pulled 0.35 m toward the eye so props sitting in their own solid cell don't self-occlude
     const e = this.camera.position; let dx = e.x - p[0], dy = e.y - p[1], dz = e.z - p[2]; const l = Math.hypot(dx, dy, dz) || 1; const k = Math.min(0.35, l * 0.5) / l;
@@ -645,7 +653,8 @@ export class Game {
   _proxUpdate() {
     const H = this.hud, W = window.innerWidth, Ht = window.innerHeight; const map = this.proxMap || (this.proxMap = [null, null, null, null]);
     const hide = () => { for (let i = 0; i < 4; i++) { map[i] = null; H.setProx(i, 0, 0, 0); } this.hot = null; H.setHot(false); };
-    if (this.mode !== 'play' || this.inOverlay || this.player.locked && !this.player.hide || this.player.override || this.glide) return hide();
+    this._syncInteractLock();
+    if (this.mode !== 'play' || this.interactLocked() || this.player.locked && !this.player.hide || this.player.override || this.glide) return hide();
     const cands = []; this.camera.updateMatrixWorld(); const eye = this.camera.position, fw = new THREE.Vector3(); this.camera.getWorldDirection(fw);
     for (const it of this.inter) {
       if (!it.when() || !it.usable()) continue;
@@ -653,7 +662,7 @@ export class Game {
       if (this.player.hide) continue;
       const reach = this.proxReach(it), d = this.reachDist(it); if (d > reach) continue;
       const p = it.pos(); const v = new THREE.Vector3(p[0], p[1], p[2]).project(this.camera); if (v.z >= 1 || v.z <= -1) continue;
-      const dir = new THREE.Vector3(p[0] - eye.x, p[1] - eye.y, p[2] - eye.z).normalize(); const ang = Math.acos(Math.max(-1, Math.min(1, dir.dot(fw)))) * 180 / Math.PI; if (ang > 38) continue; // must be looking reasonably toward it
+      const dir = new THREE.Vector3(p[0] - eye.x, p[1] - eye.y, p[2] - eye.z).normalize(); const ang = Math.acos(Math.max(-1, Math.min(1, dir.dot(fw)))) * 180 / Math.PI; if (ang > (it.cone || 38)) continue; // must be looking reasonably toward it
       let x = (v.x * 0.5 + 0.5) * W, y = (-v.y * 0.5 + 0.5) * Ht; const ov = Math.max(30 - x, x - (W - 30), 90 - y, y - (Ht - 130), 0); if (ov > (it.door ? 110 : 45)) continue; // off-screen items get no ring (a door handle just past the edge pins to it)
       x = Math.max(30, Math.min(W - 30, x)); y = Math.max(90, Math.min(Ht - 130, y));
       const skip = it.door ? this.world.doors[it.door].seg : null; if (!this._eyeTarget(p, skip)) continue;
@@ -671,7 +680,7 @@ export class Game {
   onProx(i, phase) {
     const it = this.proxMap && this.proxMap[i];
     if (phase === 'up') { if (this.proxHold && (!it || this.proxHold === it)) { this.proxHold = null; this.ringHold = 0; } return; }
-    if (!it || this.mode !== 'play' || this.inOverlay || !it.usable() || !it.when()) return;
+    if (!it || this.mode !== 'play' || this.interactLocked() || !it.usable() || !it.when()) return;
     if (!it.screen && this.reachDist(it) > this.proxReach(it) + 0.25) return;
     this.input.reset();
     if (it.hold) { this.proxHold = it; this.ringHold = 0; return; }
@@ -697,6 +706,7 @@ export class Game {
     return null;
   }
   tryTap(sx, sy, reticle = false) {
+    if (this.interactLocked()) return;
     if (this.player.hide) { const u = this.inter.find((x) => x.screen && x.usable()); if (u) u.tap(); return; }
     const ray = reticle ? this._ray(window.innerWidth / 2, window.innerHeight / 2) : this._ray(sx, sy); if (reticle) { sx = window.innerWidth / 2; sy = window.innerHeight / 2; }
     let best = null, bs = 1e9;
@@ -709,7 +719,7 @@ export class Game {
     if (best) { if (best.hold) return; if (best.usable()) best.tap(); else if (best.door) this.rattle(best.pos()); else if (best.tap && best.rattleOnTap !== false && best.id.startsWith('sealed_')) best.tap(); }
   }
   _taps() {
-    const taps = this.input.taps.splice(0, this.input.taps.length); if (this.inOverlay || this.mode !== 'play') return;
+    const taps = this.input.taps.splice(0, this.input.taps.length); if (this.interactLocked() || this.mode !== 'play') return;
     for (const t of taps) this.tryTap(t.x, t.y, !!t.reticle);
   }
   _holdRing(dt) {
@@ -747,6 +757,8 @@ export class Game {
       setPose(x, z, yaw, pitch) { g.player.setPose(x, z, yaw || 0, pitch || 0); },
       setFlash(on) { g.lighting.flashOn = !!on; g.lighting.flashLevel = on ? 1 : 0; g.hud.setGlyph('light', !!on); },
       openPuzzle(kind, o) { return g.puzzles.open(kind, o || {}); },
+      closePuzzle() { g.puzzles.close(); },
+      get overlay() { return { open: !!g.inOverlay, kind: g.puzzles.cur && g.puzzles.cur.kind, locked: g.interactLocked(), until: g.interactLockUntil || 0 }; },
       tap(id) { const it = g.inter.find((x) => x.id === id); if (it) it.tap(); },
       takeRing() { g.setBoardRing(true); g.takeRing(); },
       fastForward(sec, dt = 1 / 30) { const n = Math.round(sec / dt); for (let i = 0; i < n; i++) g.update(dt); },

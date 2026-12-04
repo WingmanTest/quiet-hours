@@ -29,7 +29,7 @@ export const GLB_LIST = [
   'eeg_headbox_leads', 'eeg_monitor_wall', 'privacy_curtain_track', 'shelving_steel_tall_linen', 'gown_prop_folded', 'desk_steel_1988', 'chair_swivel',
   'recorder_dat_surveyor', 'deck_speaker_ns', 'paper_document_stack', 'window_pass_slider', 'key_board_nurses', 'fire_panel_muted', 'cabinet_keyed_ns',
   'reel_rack_ns', 'hook_wall', 'wall_clock', 'reel_deck_studer', 'audiometer_console', 'binaural_playback_rig', 'stool_booth_r9', 'stool_booth_r9_charred',
-  'calibration_kit_case', 'audiometry_headphones', 'reel_tape_hero', 'reel_tape_hero_melted', 'burnt_debris_pile', 'foam_baffle_loose', 'box_archive_crushed',
+  'calibration_kit_case', 'cart_medical', 'audiometry_headphones', 'reel_tape_hero', 'reel_tape_hero_melted', 'burnt_debris_pile', 'foam_baffle_loose', 'box_archive_crushed',
   'fountain_recessed', 'payphone_1988', 'electrical_panel_wall', 'janitor_set', 'sign_wet_floor', 'chart_rack_wall', 'trash_bin_steel', 'microcassette',
   'dictaphone_microcassette', 'polaroid_subj04', 'key_ring_obs', 'arch_acoustic_foam_panel_sooted',
 ];
@@ -45,7 +45,7 @@ export class World {
   build() {
     const arch = buildArch(this.grid, this.archMats); this.root.add(arch); this.arch = arch;
     this._seamCell(new THREE.Vector3(0, 0, 0), 'VEST'); this._seamCell(new THREE.Vector3(6.3, -0.34, -42.3), 'CELLA');
-    this._doors(); this._fixtures(); this._spine(); this._rooms(); this._r9(); this._east(); this._gurneys();
+    this._doors(); this._fixtures(); this._spine(); this._rooms(); this._roomPlaques(); this._r9(); this._east(); this._gurneys();
     for (const d of Object.values(this.doors)) d.piv.traverse((m) => { m.userData.dynamic = true; });
     this.root.updateMatrixWorld(true);
     this.batchStatic();
@@ -286,7 +286,10 @@ export class World {
     this.anchors.t05_ab = this.put('microcassette', 3.15, 0.77, -11.2, 'N', { loops: [4] });
     this.put('stool_booth_r9', 2.85, 0, -11.85, 'S', { collide: true });
     this.anchors.rig = this.put('binaural_playback_rig', 2.85, 0.65, -11.85, 'W');
-    this.anchors.calkit = this.put('calibration_kit_case', 2.15, 0, -13.0, 'E', { name: 'calkit' });
+    // medical cart just inside the AUD door (in the doorway sight-line) so the calibration case is the first thing you see — not lost on the floor or behind the booth partition
+    this.anchors.cal_cart = this.put('cart_medical', 2.28, 0, -12.52, 'W', { collide: true, cast: true, name: 'cal_cart' });
+    this.anchors.calkit = this.put('calibration_kit_case', 2.28, 0.98, -12.52, 'W', { name: 'calkit', cast: true });
+    this.anchors.calkit.traverse((m) => { if (m.isMesh && m.material && /chrome/i.test(m.material.name || '')) { m.material = m.material.clone(); m.material.roughness = Math.min(0.28, m.material.roughness ?? 0.28); m.material.metalness = 1; m.material.envMapIntensity = 1.15; } });
     this.put('audiometry_headphones', 4.72, 1.45, -12.9, 'W'); this.put('stool_booth_r9', 4.0, 0, -12.7, 'S');
     // W_BTH: wired booth window (dark, faintly reflective)
     const bth = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.55), new THREE.MeshStandardMaterial({ color: 0x050507, roughness: 0.06, metalness: 0.0, transparent: true, opacity: 0.55, envMapIntensity: 0.2 }));
@@ -297,6 +300,77 @@ export class World {
     this.grid.addSeg({ ax: -1.5, az: -10.05, bx: -1.5, bz: -9.35, h0: 1.0, h1: 1.9, occlude: true, glass: true, solid: false });
     // East leg / janitor
     this.put('janitor_set', 3.6, 0, -37.05, 'S');
+  }
+
+  // Corridor room plaques: crisp dark phenolic plates, cream lettering, hung at eye level on the
+  // approach (vestibule-ward) side of each key doorway so they are read as you walk the spine.
+  _roomPlaques() {
+    const W = 0.36, H = 0.115, T = 0.009;
+    const specs = [
+      { id: 'AUD', text: 'AUDIOMETRY\nBOOTH', wall: 'E', zJamb: -12.1 },
+      { id: 'NS',  text: "NURSES'\nSTATION", wall: 'W', zJamb: -8.1 },
+      { id: 'LIN', text: 'LINEN\nALCOVE', wall: 'E', zJamb: -3.9 },
+      { id: 'UT',  text: 'UTILITY', wall: 'E', zJamb: -21.0 },
+      { id: 'D9',  text: 'OBSERVATION 9', wall: 'W', zJamb: -18.05 },
+    ];
+    for (const s of specs) {
+      const o = this._makePlaque(s.text, W, H, T);
+      const x = s.wall === 'W' ? -1.392 : 1.392;
+      const z = s.zJamb + 0.08 + W / 2; // 8 cm clearance past the jamb, then half the plate
+      o.position.set(x, 1.55, z);
+      o.rotation.y = s.wall === 'W' ? FACE.E : FACE.W;
+      o.name = 'plaque_' + s.id; o.userData.plaque = s.text.replace('\n', ' ');
+      this.root.add(o); this.anchors['plaque_' + s.id] = o;
+    }
+  }
+  _makePlaque(text, W, H, T) {
+    const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 328;
+    const c = cv.getContext('2d'); const pw = cv.width, ph = cv.height;
+    c.fillStyle = '#1b1715'; c.fillRect(0, 0, pw, ph);
+    const img = c.getImageData(0, 0, pw, ph), d = img.data;
+    for (let i = 0; i < d.length; i += 4) { const n = (Math.random() - 0.5) * 16; d[i] += n + 3; d[i + 1] += n; d[i + 2] += n - 2; }
+    c.putImageData(img, 0, 0);
+    c.globalAlpha = 0.07; c.strokeStyle = '#d4cbb8'; c.lineWidth = 1;
+    for (let i = 0; i < 22; i++) { c.beginPath(); c.moveTo(Math.random() * pw, Math.random() * ph); c.lineTo(Math.random() * pw, Math.random() * ph); c.stroke(); }
+    c.globalAlpha = 1;
+    c.strokeStyle = '#d7cbb3'; c.lineWidth = 5; c.strokeRect(18, 16, pw - 36, ph - 32);
+    c.strokeStyle = '#7a6d58'; c.lineWidth = 1.5; c.strokeRect(26, 24, pw - 52, ph - 48);
+    const screw = (x, y) => {
+      c.fillStyle = '#3a3530'; c.beginPath(); c.arc(x, y, 9, 0, Math.PI * 2); c.fill();
+      c.strokeStyle = '#c4b8a0'; c.lineWidth = 1.6; c.stroke();
+      c.strokeStyle = '#161412'; c.lineWidth = 1.4; c.beginPath(); c.moveTo(x - 5, y - 1.5); c.lineTo(x + 5, y + 1.5); c.stroke();
+    };
+    screw(36, 34); screw(pw - 36, 34); screw(36, ph - 34); screw(pw - 36, ph - 34);
+    const lines = text.split('\n');
+    const tracked = (str, x, y, tracking) => {
+      const ch = [...str], ws = ch.map((k) => c.measureText(k).width);
+      const tot = ws.reduce((a, b) => a + b, 0) + tracking * Math.max(0, ch.length - 1);
+      let cx = x - tot / 2;
+      for (let i = 0; i < ch.length; i++) { c.fillText(ch[i], cx + ws[i] / 2, y); cx += ws[i] + tracking; }
+    };
+    c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#efe7d6';
+    if (lines.length === 1) {
+      c.font = '600 112px "Helvetica Neue", Helvetica, Arial, sans-serif';
+      // incised edge
+      c.fillStyle = '#2a2420'; tracked(lines[0], pw / 2, ph / 2 + 3, 10);
+      c.fillStyle = '#efe7d6'; tracked(lines[0], pw / 2, ph / 2, 10);
+    } else {
+      const sz = 86, mid = ph / 2, gap = 52;
+      c.font = `600 ${sz}px "Helvetica Neue", Helvetica, Arial, sans-serif`;
+      lines.forEach((ln, i) => {
+        const y = mid + (i - (lines.length - 1) / 2) * gap;
+        c.fillStyle = '#2a2420'; tracked(ln, pw / 2, y + 2.5, 8);
+        c.fillStyle = '#efe7d6'; tracked(ln, pw / 2, y, 8);
+      });
+    }
+    const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8; tex.needsUpdate = true;
+    const mat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.52, metalness: 0.16, envMapIntensity: 0.45 });
+    const g = new THREE.Group();
+    const back = new THREE.Mesh(new THREE.BoxGeometry(W + 0.004, H + 0.004, 0.003), new THREE.MeshStandardMaterial({ color: 0x141210, roughness: 0.7, metalness: 0.2 }));
+    back.position.z = 0.0015; g.add(back);
+    const plate = new THREE.Mesh(new THREE.BoxGeometry(W, H, T), mat);
+    plate.position.z = T * 0.5 + 0.002; plate.castShadow = true; plate.receiveShadow = true; g.add(plate);
+    return g;
   }
   _r9() {
     this.anchors.w9 = this.put('window_w9_viewing', -2.1, 0.95, -20.1, 'E', { loops: [1, 2, 3, 4, 5, 6] });

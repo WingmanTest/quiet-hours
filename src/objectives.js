@@ -75,3 +75,51 @@ export function addNote(g, key, text) { // a clue read off a card / plate / boar
   log.push({ id, text, note: true }); if (log.length > 40) log.shift();
 }
 export function findingsList(g) { syncFindings(g); return (g.save.log || []).slice().reverse(); } // newest first
+
+// World objects that belong to the *current* objective (for the soft quest rim).
+export function questProps(g) {
+  const o = currentObjective(g); if (!o) return [];
+  const step = String(o.id).replace(/^o_\d+_/, '');
+  const A = (g.world && g.world.anchors) || {};
+  const out = []; const add = (k, obj) => { const o2 = obj || A[k]; if (o2 && o2.visible !== false) out.push({ key: k, obj: o2 }); };
+  const tape = (id) => !!(g.save.f['f_tape_' + id + '_played']);
+  switch (step) {
+    case 'both': add('calkit'); add('surveyor'); break;
+    case 'cal': add('calkit'); break;
+    case 'tape': add('surveyor'); break;
+    case 'reels':
+      if (!tape('T-02')) { add('deck_ab'); add('reel_ab'); }
+      if (!tape('T-03')) { add('deck_ns'); add('reel_ns'); }
+      break;
+    case 'reel1':
+      if (!tape('T-02')) { add('deck_ab'); add('reel_ab'); }
+      else { add('deck_ns'); add('reel_ns'); }
+      break;
+    case 'rec':
+      if (!tape('T-04')) { add('deck_ns'); add('reel_ns'); }
+      if (!tape('T-05')) add('t05_la');
+      break;
+    case 'rec1':
+      if (!tape('T-04')) { add('deck_ns'); add('reel_ns'); }
+      else add('t05_la');
+      break;
+    case 'ring':
+    case 'ringfind':
+    case 'noring':
+      if (g.ringMesh && g.ringMesh.visible) add('ring', g.ringMesh);
+      else add('keyboard');
+      break;
+    case 'cab':
+    case 'cabin':
+    case 'cabtape':
+    case 'cabdoc': add('cabinet'); break;
+    case 'panel': add('firepanel'); break;
+    case 'pad': add('padlock'); break;
+    case 'grille': add('grille'); break;
+    case 'bolt': add('bolt'); break;
+    case 'exit':
+    case 'fd': add('maglock'); break;
+    default: break;
+  }
+  return out;
+}
