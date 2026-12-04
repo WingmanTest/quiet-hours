@@ -16,6 +16,8 @@ window.addEventListener('unhandledrejection', (e) => window.__errors.push('rejec
 const stage = document.getElementById('stage');
 const titleEl = document.getElementById('title');
 const tapEl = document.getElementById('tTap');
+const choicesEl = document.getElementById('tChoices');
+const contEl = document.getElementById('tContinue');
 const barEl = document.getElementById('tBar');
 const newEl = document.getElementById('tNew');
 const pausedEl = document.getElementById('paused');
@@ -39,7 +41,8 @@ eng.camera.position.set(0, 1.57, 1.65); eng.camera.rotation.set(0, 0, 0);
 eng.lighting.flashOn = false; eng.lighting.flashLevel = 0;
 
 const saved = await Game.loadSave();
-if (saved && saved.loop >= 1 && saved.f && saved.f.f_spawned) newEl.classList.remove('hidden');
+const resumeSave = Game.hasProgress(saved);
+if (resumeSave) { tapEl.classList.add('hidden'); choicesEl.classList.remove('hidden'); }
 
 function titleTick(t) {
   eng.world.update(0.033);
@@ -104,21 +107,50 @@ function playLoop(now) {
   eng.renderFrame(clock.t);
 }
 
-function onFirstTap(ev) {
-  ev.preventDefault(); ev.stopPropagation();
+function unbindTitle() {
   titleEl.removeEventListener('pointerdown', onFirstTap);
-  newEl.removeEventListener('pointerdown', onNew);
+  if (contEl) contEl.removeEventListener('pointerdown', onContinue);
+  if (newEl) newEl.removeEventListener('pointerdown', onNew);
+}
+function onFirstTap(ev) {
+  if (choicesEl && !choicesEl.classList.contains('hidden')) return;
+  ev.preventDefault(); ev.stopPropagation();
+  unbindTitle();
   begin(false);
 }
-function onNew(ev) { ev.preventDefault(); ev.stopPropagation(); titleEl.removeEventListener('pointerdown', onFirstTap); newEl.removeEventListener('pointerdown', onNew); begin(true); }
+function onContinue(ev) { ev.preventDefault(); ev.stopPropagation(); unbindTitle(); if (started) { location.reload(); return; } begin(false); }
+function onNew(ev) {
+  ev.preventDefault(); ev.stopPropagation(); unbindTitle();
+  if (started) { if (game) game.restartFromBeginning(); else begin(true); return; }
+  begin(true);
+}
 
-// QA: skip the title only when a loop is requested
-if (QA && Q.get('loop')) {
+// After credits, bring the title back with Continue / New Game (a save exists).
+window.__showResumeTitle = () => {
+  titleEl.classList.remove('hidden', 'out');
+  tapEl.classList.add('hidden');
+  choicesEl.classList.remove('hidden');
+  unbindTitle();
+  if (contEl) contEl.addEventListener('pointerdown', onContinue);
+  if (newEl) newEl.addEventListener('pointerdown', onNew);
+};
+
+// A Field-Log / title New Game sets this so a reload boots straight into a fresh opening, not the title.
+let freshBoot = false;
+try { freshBoot = sessionStorage.getItem('qh_boot_fresh') === '1'; if (freshBoot) sessionStorage.removeItem('qh_boot_fresh'); } catch (e) {}
+
+// QA: skip the title only when a loop is requested (unless we are forcing a fresh start).
+if (freshBoot) {
+  titleEl.classList.add('hidden', 'out');
+  begin(true);
+} else if (QA && Q.get('loop')) {
   titleEl.classList.add('hidden', 'out');
   begin(false);
+} else if (resumeSave) {
+  if (contEl) contEl.addEventListener('pointerdown', onContinue);
+  if (newEl) newEl.addEventListener('pointerdown', onNew);
 } else {
   titleEl.addEventListener('pointerdown', onFirstTap);
-  newEl.addEventListener('pointerdown', onNew);
 }
 
 window.addEventListener('keydown', (e) => { if (e.code === 'Escape' && game) { if (game.menuOpen) game.closeMenu(); else game.openMenu(); } });

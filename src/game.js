@@ -41,7 +41,7 @@ export class Game {
     this.ai.onTutorialDone = () => {}; this.onBoard = (hung) => this.setBoardRing(hung);
     this.figures.g = this; this.onFigure = (ev, f, seen) => this.figureEvent(ev, f, seen);
     this.inter = []; this._buildInteractables(); this.ringMesh = null; this.proxMap = [null, null, null, null]; this.proxHold = null; this.ringHold = 0; hud.onProx = (i, ph) => this.onProx(i, ph);
-    this.menuOpen = false; this.objArmed = false; this.objPend = null; this.objPendT = 0; this.objSeen = null; hud.onMenu = (open) => (open ? this.openMenu() : this.closeMenu());
+    this.menuOpen = false; this.objArmed = false; this.objPend = null; this.objPendT = 0; this.objSeen = null; hud.onMenu = (open) => (open ? this.openMenu() : this.closeMenu()); hud.onNewGame = () => this.restartFromBeginning();
   }
   freshSave() { return { v: 1, loop: 1, f: {}, inv: {}, puz: { deck_AB: { ips: 15, vari: 0, drift: -(0.01 + Math.random() * 0.02), head: 0, reel: 'DEMO-HB' }, deck_NS: { ips: 7.5, route: 'speaker', reel: null, head: 0, swapped: false } }, samples: [], sightings: [], sub4k: false, catches: 0, wake: 0, runT: 0, ng: false, doors: {} }; }
   get loop() { return this.save.loop; }
@@ -410,6 +410,7 @@ export class Game {
   }
   // ------------------------------------------------------------------ persist
   persist() {
+    if (this._wiping) return;
     try {
       const req = indexedDB.open('qh_save', 1);
       req.onupgradeneeded = () => { if (!req.result.objectStoreNames.contains('slot0')) req.result.createObjectStore('slot0'); };
@@ -426,7 +427,41 @@ export class Game {
       } catch (e) { res(null); }
     });
   }
-  wipeSave() { this.save = this.freshSave(); try { const req = indexedDB.open('qh_save', 1); req.onsuccess = () => req.result.transaction('slot0', 'readwrite').objectStore('slot0').delete('slot0'); } catch (e) {} }
+  static hasProgress(s) {
+    if (!s || typeof s !== 'object') return false;
+    if ((s.loop || 1) > 1) return true;
+    if (s.ng || s.catches || s.wake || s.objSeen || (s.log && s.log.length) || (s.samples && s.samples.length) || (s.sightings && s.sightings.length)) return true;
+    if (s.inv && Object.keys(s.inv).length) return true;
+    if (s.f && (s.f.f_spawned || Object.keys(s.f).some((k) => k !== 'f_spawned' && s.f[k]))) return true;
+    return false;
+  }
+  wipeSave() {
+    this._wiping = true; this.save = this.freshSave(); this.objSeen = null;
+    const clearLocal = () => { try { const drop = []; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && /^qh/i.test(k)) drop.push(k); } drop.forEach((k) => localStorage.removeItem(k)); } catch (e) {} };
+    return new Promise((res) => {
+      let done = false; const finish = () => { if (done) return; done = true; clearLocal(); res(); };
+      try {
+        const req = indexedDB.open('qh_save', 1);
+        req.onerror = finish;
+        req.onsuccess = () => {
+          try {
+            const tx = req.result.transaction('slot0', 'readwrite');
+            tx.objectStore('slot0').delete('slot0');
+            tx.oncomplete = finish; tx.onerror = finish;
+          } catch (e) { finish(); }
+        };
+      } catch (e) { finish(); }
+      setTimeout(finish, 1200);
+    });
+  }
+  async restartFromBeginning() {
+    this._wiping = true;
+    try { this.closeMenu(); } catch (e) {}
+    await this.wipeSave();
+    try { sessionStorage.setItem('qh_boot_fresh', '1'); } catch (e) {}
+    const u = new URL(location.href); u.searchParams.delete('loop');
+    location.replace(u.pathname + u.search + u.hash);
+  }
   // ------------------------------------------------------------------ frame
   update(dt) {
     if (this.menuOpen) return; // Field Log open: the whole simulation (timers, AI, audio clock, input) is frozen
@@ -767,6 +802,8 @@ export class Game {
       get vo() { return { cur: g.voCur && g.voCur.id, q: g.voQ.map((x) => x.id), active: g.audio.voActive(), entered: g.entered, corrT: g.corrT }; },
       release() { g.save.f['f_release_L' + g.loop] = true; g.checkRelease(); g.loopArmed = true; },
       l7(act) { if (g.loop !== 7) g.qaApi().setLoop(7); g.save.f.f_padlock_open = true; g.save.f.f_grille_open = true; g.world.setGrille(1); g.world.anchors.padlock.visible = false; g.l7 = { act: act || 1, t: 0, w9T: 0, away: false, turnT: 0 }; },
+      restartFromBeginning() { return g.restartFromBeginning(); },
+      wipeSave() { return g.wipeSave(); },
     };
   }
 }

@@ -46,6 +46,16 @@ export class Hud {
     this.logEl.addEventListener('pointerdown', (e) => { e.stopPropagation(); if (e.cancelable) e.preventDefault(); if (e.target === this.logEl && performance.now() - this._logAt > 350) this.onMenu && this.onMenu(false); }, { passive: false });
     const rs = document.getElementById('flResume');
     rs.addEventListener('pointerup', (e) => { e.stopPropagation(); if (e.cancelable) e.preventDefault(); if (performance.now() - this._logAt > 350) this.onMenu && this.onMenu(false); }, { passive: false });
+    this.confirmEl = document.getElementById('flConfirm');
+    this.onNewGame = null;
+    const bindBtn = (el, fn) => {
+      if (!el) return;
+      for (const ev of ['pointerdown', 'touchstart', 'mousedown', 'click', 'touchend']) el.addEventListener(ev, swallow, { passive: false });
+      el.addEventListener('pointerup', (e) => { swallow(e); if (performance.now() - this._logAt > 350) fn(e); }, { passive: false });
+    };
+    bindBtn(document.getElementById('flNew'), () => this.showNewGameConfirm(true));
+    bindBtn(document.getElementById('flCancel'), () => this.showNewGameConfirm(false));
+    bindBtn(document.getElementById('flRestart'), () => this.onNewGame && this.onNewGame());
     this.objEl.addEventListener('animationend', () => this.objEl.classList.remove('show'));
     this.overlay = document.getElementById('overlay'); this.ovBody = document.getElementById('ovBody'); this.ovClose = document.getElementById('ovClose'); this.vuVal = -20; this.lastInput = performance.now();
   }
@@ -62,14 +72,15 @@ export class Hud {
   showObjective(text) { const o = this.objEl; o.querySelector('.ob-text').textContent = text; o.classList.remove('show'); void o.offsetWidth; o.classList.add('show'); }
   hideObjective() { this.objEl.classList.remove('show'); }
   get objectiveShowing() { return this.objEl.classList.contains('show'); }
+  showNewGameConfirm(on) { if (this.confirmEl) this.confirmEl.classList.toggle('hidden', !on); }
   openLog(objective, finds) {
     document.getElementById('flObj').textContent = objective;
     const ul = document.getElementById('flFind'); ul.textContent = '';
     if (!finds.length) { const li = document.createElement('li'); li.className = 'none'; li.textContent = 'Nothing yet.'; ul.appendChild(li); }
     for (const f of finds) { const li = document.createElement('li'); if (f.note) li.className = 'note'; li.textContent = f.text; ul.appendChild(li); }
-    ul.scrollTop = 0; this._logAt = performance.now(); this.logEl.classList.remove('hidden'); this.hideObjective();
+    ul.scrollTop = 0; this.showNewGameConfirm(false); this._logAt = performance.now(); this.logEl.classList.remove('hidden'); this.hideObjective();
   }
-  closeLog() { this.logEl.classList.add('hidden'); }
+  closeLog() { this.showNewGameConfirm(false); this.logEl.classList.add('hidden'); }
   get logOpen() { return !this.logEl.classList.contains('hidden'); }
   setMenuVisible(on) { this.menuBtn.classList.toggle('off', !on); }
   setGlyph(k, active) { this.btn[k].classList.toggle('active', !!active); }

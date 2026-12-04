@@ -35,6 +35,14 @@
       <div class="fl-sec">CONTROLS</div>
       <div class="fl-ctl">Left thumb — slide to move. Right thumb — swipe to look.<br>Tap the glass rings to interact.</div>
       <button id="flResume" type="button">RESUME</button>
+      <button id="flNew" type="button">NEW GAME</button>
+      <div id="flConfirm" class="hidden">
+        <div class="fl-confirm-msg">Restart from the beginning? Progress will be lost.</div>
+        <div class="fl-confirm-row">
+          <button id="flRestart" type="button">Restart</button>
+          <button id="flCancel" type="button">Cancel</button>
+        </div>
+      </div>
     </div>
   </div>
   <div id="vu"><div id="vuNeedle"></div><div id="vuScale">-20 · -10 · -5 · 0 · +3 VU</div></div>
@@ -45,9 +53,12 @@
   <div id="tWrap">
     <h1>QUIET HOURS</h1>
     <div id="tTap">Tap to Begin</div>
+    <div id="tChoices" class="hidden">
+      <button id="tContinue" type="button">Continue</button>
+      <button id="tNew" type="button">New Game</button>
+    </div>
     <div id="tLoad"><div id="tBar"></div></div>
     <div id="tHead">Best with headphones</div>
-    <div id="tNew" class="hidden">start over</div>
   </div>
 </div>
 <div id="land"><div>Turn your phone upright</div></div>

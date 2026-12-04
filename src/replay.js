@@ -58,8 +58,11 @@ export class Replay {
     }
   }
   _again() {
-    const t = document.getElementById('title'); const tap = document.getElementById('tTap'); const neu = document.getElementById('tNew');
-    this.el.classList.add('hidden'); t.classList.remove('hidden', 'out'); tap.textContent = 'Tap to Begin';
-    neu.classList.remove('hidden'); neu.textContent = 'start over';
+    this.el.classList.add('hidden');
+    if (window.__showResumeTitle) window.__showResumeTitle();
+    else {
+      const t = document.getElementById('title'); const choices = document.getElementById('tChoices'); const tap = document.getElementById('tTap');
+      t.classList.remove('hidden', 'out'); if (tap) tap.classList.add('hidden'); if (choices) choices.classList.remove('hidden');
+    }
   }
 }
