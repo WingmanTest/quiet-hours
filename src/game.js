@@ -567,6 +567,8 @@ export class Game {
       beamDist, atns, runT: this.runT, crouched: pl.crouch, catches: this.save.catches, doorsOverride: () => this.save.doors,
     });
     this.audio.setVacuum(this.figures.vacuum || this.runT < this.vacUntil ? 1 : 0); // vacUntil: the loop 4 booth silence (no figure)
+    // tape heads follow the audio: without this the head never moved, so the heard-mask never filled and reels never counted as heard
+    for (const k of ['AB', 'NS', 'dict']) this.decks[k].tick(dt);
     if (this.inOverlay) this.puzzles.update(dt);
     const nearest = this.ai.nearest();
     this.audio.setRing(this._ringLevel(nearest), (this.room === 'AUDC' || this.room === 'R9') ? 3 : 0, this.entered ? this.corrT : -1);
