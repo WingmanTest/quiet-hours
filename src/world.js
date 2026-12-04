@@ -89,6 +89,20 @@ export class World {
     if (opt.name) { this.anchors[opt.name] = o; o.traverse((m) => { m.userData.dynamic = true; }); }
     return o;
   }
+  // Sculptor wall GLBs store v = 1 - y/2.8. Generated spine walls use v = y/2.8 on the same
+  // qh_wall_paint sheet, so an authored end wall reads as an upside-down dado. Flip V to match.
+  _matchWallV(o) {
+    o.traverse((m) => {
+      if (!m.isMesh || !m.geometry || !m.geometry.attributes.uv) return;
+      const n = m.material && m.material.name;
+      if (n !== 'qh_wall_paint' && n !== 'qh_wall_tile_wainscot') return;
+      if (m.geometry.userData.wallVMatched) return;
+      const g = m.geometry.clone();
+      const uv = g.attributes.uv;
+      for (let i = 0; i < uv.count; i++) uv.setY(i, 1 - uv.getY(i));
+      uv.needsUpdate = true; g.userData.wallVMatched = true; m.geometry = g;
+    });
+  }
   solidBox(o, occlude = false, pad = 0) {
     const b = new THREE.Box3().setFromObject(o); const [x0, z0, x1, z1] = [b.min.x - pad, b.min.z - pad, b.max.x + pad, b.max.z + pad];
     const segs = [[x0, z0, x1, z0], [x1, z0, x1, z1], [x1, z1, x0, z1], [x0, z1, x0, z0]].map(([ax, az, bx, bz]) => this.grid.addSeg({ ax, az, bx, bz, h0: b.min.y, h1: b.max.y, occlude, thick: 0.02, id: o.userData.assetId }));
@@ -112,6 +126,7 @@ export class World {
   // ---------------------------------------------------------------- doors
   _doors() {
     this.anchors.fdwall = this.put('arch_exit_wall_fd', 0, 0, -34.0, 'S'); // before the leaves so FD can be fitted to its jamb/stop
+    this._matchWallV(this.anchors.fdwall);
     const frames = { LIN: ['arch_door_frame_1p0', 1.4, -4.4, 'W'], NS: ['arch_door_frame_1p0', -1.4, -8.6, 'E'], AUD: ['arch_door_frame_1p0', 1.4, -12.6, 'W'],
       UT: ['arch_door_frame_1p0', 1.4, -21.5, 'W'], D9: ['arch_door_frame_0p9', -1.4, -18.55, 'E'], TR9: ['arch_door_frame_0p9', -4.3, -21.4, 'S'] };
     for (const [id, [glb, x, z, f]] of Object.entries(frames)) { const fr = this.put(glb, x, 0, z, f); this.anchors['frame_' + id] = fr; this._seatFrame(fr); }
@@ -230,7 +245,7 @@ export class World {
     this.put('hero_vent_warped', -0.65, 2.8, -19.0, 'S', { loops: [6, 7, 8] });
     this.put('hero_ceiling_tile_burned', -1.2, 2.785, -21.6, 'S', { loops: [5, 6, 7, 8] });
     this.anchors.board = this.put('head_count_board', -1.4, 1.5, -1.8, 'E', { name: 'board' });
-    this.put('arch_riser_chase', 1.02, 0, -15.95, 'W');
+    this._matchWallV(this.put('arch_riser_chase', 1.02, 0, -15.95, 'W'));
     this.put('chart_rack_wall', 1.4, 0.95, -17.3, 'W');
     this.put('sign_wet_floor', 0.85, 0, -18.4, 0.6);
     this.put('trash_bin_steel', 1.2, 0, -32.7);
