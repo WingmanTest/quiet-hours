@@ -355,7 +355,7 @@ export class World {
       c.fillStyle = '#2a2420'; tracked(lines[0], pw / 2, ph / 2 + 3, 10);
       c.fillStyle = '#efe7d6'; tracked(lines[0], pw / 2, ph / 2, 10);
     } else {
-      const sz = 86, mid = ph / 2, gap = 52;
+      const sz = 80, mid = ph / 2, gap = 96;
       c.font = `600 ${sz}px "Helvetica Neue", Helvetica, Arial, sans-serif`;
       lines.forEach((ln, i) => {
         const y = mid + (i - (lines.length - 1) / 2) * gap;
