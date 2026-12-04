@@ -187,7 +187,7 @@ export class Game {
     I({ id: 'padlock', pos: () => [-1.38, 1.05, -19.4], r: 0.3, when: () => !F().f_padlock_open, usable: () => this.loop >= 7 && !!inv().itm_key_ring_obs, tap: () => this.tapPadlock() });
     I({ id: 'bolt', pos: () => { const p = this.world.anchors.bolt.position; return [p.x, p.y, p.z]; }, r: 0.3, when: () => !F().f_bolt_open, usable: () => this.loop >= 7 && !!this.l7 && this.l7.act >= 5, tap: () => this.tapBolt() });
     // L2 / L3 decks
-    I({ id: 'deckAB', pos: () => [2.0, 0.95, -11.3], r: 0.45, when: () => L() === 2, tap: () => this.puzzles.open('deck', { which: 'AB', focus: { pos: [2.0, 1.5, -12.05], yaw: 0, pitch: -38 } }) });
+    I({ id: 'deckAB', pos: () => [2.0, 0.95, -11.3], r: 0.7, pr: 2.2, reach: 2.6, cone: 62, when: () => L() === 2, tap: () => this.puzzles.open('deck', { which: 'AB', focus: { pos: [2.0, 1.5, -12.05], yaw: 0, pitch: -38 } }) });
     I({ id: 'rack', pos: () => [-3.0, 1.1, -7.25], r: 0.45, when: () => L() === 2 || L() === 3, tap: () => this.takeReel() });
     I({ id: 'deckNS', pos: () => [-2.05, 0.9, -9.3], r: 0.35, usable: () => !!this.save.puz.deck_NS.reel, when: () => (L() === 2 || L() === 3), tap: () => { if (!this.save.puz.deck_NS.reel) { this.say('TH-01', { pri: 1, repeat: true }); return; } this.puzzles.open('deck', { which: 'NS', focus: { pos: [-1.35, 1.5, -9.3], yaw: 90, pitch: -40 } }); } });
     I({ id: 't05la', pos: () => [2.6, 1.02, -4.15], r: 0.3, when: () => L() === 3, tap: () => this.puzzles.open('dicta', { tape: 'T-05' }) });
@@ -195,7 +195,7 @@ export class Game {
     // L4 key board (hold-to-lift handled in update), L5 cabinet, L6 drawer + panel
     I({ id: 'ring', pos: () => [-5.13, 1.42, -8.6], r: 0.3, when: () => L() === 4 && this.ringOnBoard, usable: () => !this.save.inv.itm_key_ring_obs, hold: true, tap: () => {} });
     I({ id: 'cabinet', pos: () => [-4.6, 0.9, -10.0], r: 0.45, usable: () => !!this.save.inv.itm_key_ring_obs && this.loop >= 5, tap: () => this.tapCabinet() });
-    I({ id: 'drawer', pos: () => [2.5, 0.85, -11.1], r: 0.35, usable: () => this.loop >= 6 && !!this.save.inv.itm_key_ring_obs, tap: () => this.tapDrawer() });
+    I({ id: 'drawer', pos: () => [2.5, 0.85, -11.1], r: 0.35, when: () => L() >= 6, usable: () => this.loop >= 6 && !!this.save.inv.itm_key_ring_obs, tap: () => this.tapDrawer() });
     I({ id: 'panel', pos: () => [-3.4, 1.35, -10.15], r: 0.35, usable: () => this.loop >= 6 || !!F().f_panel_unmuted, tap: () => { if (L() === 6 || F().f_panel_unmuted) this.puzzles.open('panel', { focus: { pos: [-3.4, 1.5, -9.4], yaw: 0, pitch: -8 } }); else this.read(['FIRE PANEL · NIGHT MUTE', 'key switch: MUTE'], false); } });
   }
   doorGeo(id) {
@@ -688,7 +688,16 @@ export class Game {
   // ------------------------------------------------------------------ proximity buttons + tap targeting
   _eyeTarget(p, skip) { // can the eye see this anchor? test to a point pulled 0.35 m toward the eye so props sitting in their own solid cell don't self-occlude
     const e = this.camera.position; let dx = e.x - p[0], dy = e.y - p[1], dz = e.z - p[2]; const l = Math.hypot(dx, dy, dz) || 1; const k = Math.min(0.35, l * 0.5) / l;
-    return this.grid.los(e.x, e.y, e.z, p[0] + dx * k, p[1] + dy * k, p[2] + dz * k, 'shape', skip);
+    // A door swung open sits beside the doorway, not in it. Leave it out of this test so a 90° leaf
+    // parked between you and a visible, outlined prop (the Loop 2 AUD reel deck) does not block the tap.
+    const off = [];
+    for (const d of Object.values((this.world && this.world.doors) || {})) {
+      if (d.seg && d.seg !== skip && d.seg.occlude && d.angle > 40) { off.push(d.seg); d.seg.occlude = false; }
+    }
+    let ok = false;
+    try { ok = this.grid.los(e.x, e.y, e.z, p[0] + dx * k, p[1] + dy * k, p[2] + dz * k, 'shape', skip); }
+    finally { for (const s of off) s.occlude = true; }
+    return ok;
   }
   reachDist(it) { // horizontal distance used for reach; doors use the nearest point of the leaf
     const pl = this.player.pos;
@@ -760,12 +769,21 @@ export class Game {
     if (this.player.hide) { const u = this.inter.find((x) => x.screen && x.usable()); if (u) u.tap(); return; }
     const ray = reticle ? this._ray(window.innerWidth / 2, window.innerHeight / 2) : this._ray(sx, sy); if (reticle) { sx = window.innerWidth / 2; sy = window.innerHeight / 2; }
     let best = null, bs = 1e9;
+    let bestDoor = null, bd = 1e9;
     for (const it of this.inter) {
       if (it.screen || !it.when()) continue; if (this.reachDist(it) > it.reach) continue;
-      const sc = this._hitScore(it, ray, sx, sy); if (sc === null || sc >= bs) continue;
+      // Unusable non-doors (e.g. the L6 desk drawer on Loop 2) must not swallow a tap on a live, outlined objective.
+      if (!it.usable() && !it.door && !(it.id && it.id.startsWith('sealed_'))) continue;
+      const sc = this._hitScore(it, ray, sx, sy); if (sc === null) continue;
       const skip = it.door ? this.world.doors[it.door].seg : null; if (!this._eyeTarget(it.pos(), skip)) continue;
-      best = it; bs = sc;
+      if (it.door) { if (sc < bd) { bestDoor = it; bd = sc; } continue; }
+      if (sc < bs) { best = it; bs = sc; }
     }
+    // An open door leaf often sits in front of a prop. If the finger is on the prop, prefer the prop.
+    if (best && bestDoor) {
+      const p = best.pos(), pr = this._project(p[0], p[1], p[2]), px = window.innerWidth / 390;
+      if (!(pr && Math.hypot(pr.x - sx, pr.y - sy) <= 72 * px)) best = bestDoor;
+    } else if (!best) best = bestDoor;
     if (best) { if (best.hold) return; if (best.usable()) best.tap(); else if (best.door) this.rattle(best.pos()); else if (best.tap && best.rattleOnTap !== false && best.id.startsWith('sealed_')) best.tap(); }
   }
   _taps() {

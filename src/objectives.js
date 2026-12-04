@@ -83,31 +83,36 @@ export function questProps(g) {
   const A = (g.world && g.world.anchors) || {};
   const out = []; const add = (k, obj) => { const o2 = obj || A[k]; if (o2 && o2.visible !== false) out.push({ key: k, obj: o2 }); };
   const tape = (id) => !!(g.save.f['f_tape_' + id + '_played']);
+  // NS tapes start on the rack; the desk deck only becomes usable once takeReel() has mounted the reel for this loop.
+  // Outline the rack until then, otherwise a glow sits on a deck that tryTap silently ignores (usable() is false).
+  const wantNs = g.loop === 2 ? 'TH-11' : g.loop === 3 ? 'JL-11' : null;
+  const nsMounted = !!(wantNs && g.save.puz && g.save.puz.deck_NS && g.save.puz.deck_NS.reel === wantNs);
+  const nsReel = () => { if (nsMounted) { add('deck_ns'); add('reel_ns'); } else add('rack'); };
   switch (step) {
     case 'both': add('calkit'); add('surveyor'); break;
     case 'cal': add('calkit'); break;
     case 'tape': add('surveyor'); break;
     case 'reels':
       if (!tape('T-02')) { add('deck_ab'); add('reel_ab'); }
-      if (!tape('T-03')) { add('deck_ns'); add('reel_ns'); }
+      if (!tape('T-03')) nsReel();
       break;
     case 'reel1':
       if (!tape('T-02')) { add('deck_ab'); add('reel_ab'); }
-      else { add('deck_ns'); add('reel_ns'); }
+      else nsReel();
       break;
     case 'rec':
-      if (!tape('T-04')) { add('deck_ns'); add('reel_ns'); }
+      if (!tape('T-04')) nsReel();
       if (!tape('T-05')) add('t05_la');
       break;
     case 'rec1':
-      if (!tape('T-04')) { add('deck_ns'); add('reel_ns'); }
+      if (!tape('T-04')) nsReel();
       else add('t05_la');
       break;
     case 'ring':
     case 'ringfind':
     case 'noring':
+      // Only the key ring is interactable, and only once it is on the board. The empty keyboard is not a tap target.
       if (g.ringMesh && g.ringMesh.visible) add('ring', g.ringMesh);
-      else add('keyboard');
       break;
     case 'cab':
     case 'cabin':
