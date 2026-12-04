@@ -1,1 +1,1573 @@
-../../level/layout.json
+{
+ "rev": 2,
+ "units": "m",
+ "axes": "right-handed, Y up, North=-Z, East=+X",
+ "eye_height": 1.57,
+ "eye_crouch": 0.95,
+ "seam_delta": [
+  -6.3,
+  0.34,
+  42.3
+ ],
+ "seam_yaw_deg": 0,
+ "rooms": [
+  {
+   "id": "VEST",
+   "label": "ENTRY VESTIBULE (SEAM CELL B)",
+   "rect": [
+    -1.3,
+    0.2,
+    1.3,
+    2.6
+   ],
+   "floor_y": 0.0,
+   "ceil_h": 2.6
+  },
+  {
+   "id": "SPINE",
+   "label": "CORRIDOR B - MAIN SPINE",
+   "rect": [
+    -1.4,
+    -34.0,
+    1.4,
+    0.0
+   ],
+   "floor_y": 0.0,
+   "ceil_h": 2.8
+  },
+  {
+   "id": "BAY",
+   "label": "CHK_BED SLEEP-STUDY BAY",
+   "rect": [
+    1.6,
+    -3.4,
+    3.7,
+    -1.4
+   ],
+   "floor_y": 0.0,
+   "ceil_h": 2.6
+  },
+  {
+   "id": "LIN",
+   "label": "LINEN ALCOVE (SIDE ROOM 3)",
+   "rect": [
+    1.6,
+    -5.2,
+    2.9,
+    -3.6
+   ],
+   "floor_y": 0.0,
+   "ceil_h": 2.8
+  },
+  {
+   "id": "NS",
+   "label": "NURSES' STATION (SIDE ROOM 1)",
+   "rect": [
+    -5.2,
+    -10.2,
+    -1.6,
+    -7.0
+   ],
+   "floor_y": 0.0,
+   "ceil_h": 2.7
+  },
+  {
+   "id": "AUD",
+   "label": "AUDIOMETRY BOOTH (SIDE ROOM 2)",
+   "rect": [
+    1.6,
+    -14.4,
+    5.0,
+    -10.8
+   ],
+   "floor_y": 0.0,
+   "ceil_h": 2.7
+  },
+  {
+   "id": "AUDC",
+   "label": "BOOTH CHAMBER",
+   "rect": [
+    3.1,
+    -14.1,
+    4.8,
+    -11.7
+   ],
+   "floor_y": 0.0,
+   "ceil_h": 2.2
+  },
+  {
+   "id": "R9",
+   "label": "OBSERVATION ROOM 9 (SIDE ROOM 4)",
+   "rect": [
+    -6.4,
+    -21.4,
+    -2.2,
+    -17.6
+   ],
+   "floor_y": 0.0,
+   "ceil_h": 2.8
+  },
+  {
+   "id": "STUB",
+   "label": "ROOM 9 DOOR PASSAGE",
+   "rect": [
+    -2.2,
+    -19.0,
+    -1.6,
+    -18.0
+   ],
+   "floor_y": 0.0,
+   "ceil_h": 2.8
+  },
+  {
+   "id": "ALC9",
+   "label": "ROOM 9 OBSERVATION ALCOVE",
+   "rect": [
+    -2.0,
+    -20.9,
+    -1.4,
+    -19.3
+   ],
+   "floor_y": 0.0,
+   "ceil_h": 2.8
+  },
+  {
+   "id": "TR9",
+   "label": "TAPE ROOM (BURNT)",
+   "rect": [
+    -6.8,
+    -25.6,
+    -3.2,
+    -21.7
+   ],
+   "floor_y": 0.0,
+   "ceil_h": 2.8
+  },
+  {
+   "id": "UT",
+   "label": "UTILITY (DEAD SPACE)",
+   "rect": [
+    1.6,
+    -22.0,
+    2.5,
+    -21.0
+   ],
+   "floor_y": 0.0,
+   "ceil_h": 2.4
+  },
+  {
+   "id": "LK1",
+   "label": "LOCKER 1 (HIDE)",
+   "rect": [
+    -1.9,
+    -22.9,
+    -1.4,
+    -22.2
+   ],
+   "floor_y": 0.0,
+   "ceil_h": 2.1
+  },
+  {
+   "id": "LK2",
+   "label": "LOCKER 2 (HIDE)",
+   "rect": [
+    -1.9,
+    -23.7,
+    -1.4,
+    -23.0
+   ],
+   "floor_y": 0.0,
+   "ceil_h": 2.1
+  },
+  {
+   "id": "DA1",
+   "label": "FOUNTAIN ALCOVE (DARK HIDE DA1)",
+   "rect": [
+    -2.3,
+    -25.15,
+    -1.4,
+    -23.95
+   ],
+   "floor_y": 0.0,
+   "ceil_h": 2.15
+  },
+  {
+   "id": "DA2",
+   "label": "PAYPHONE ALCOVE (DARK HIDE DA2)",
+   "rect": [
+    1.4,
+    -27.1,
+    2.3,
+    -26.1
+   ],
+   "floor_y": 0.0,
+   "ceil_h": 2.15
+  },
+  {
+   "id": "DA3",
+   "label": "ELECTRICAL ALCOVE (DARK HIDE DA3)",
+   "rect": [
+    -2.3,
+    -30.3,
+    -1.4,
+    -29.3
+   ],
+   "floor_y": 0.0,
+   "ceil_h": 2.15
+  },
+  {
+   "id": "LOB",
+   "label": "EAST STAIR LOBBY",
+   "rect": [
+    -1.4,
+    -36.7,
+    1.4,
+    -34.3
+   ],
+   "floor_y": 0.0,
+   "ceil_h": 2.6
+  },
+  {
+   "id": "LEG",
+   "label": "EAST LEG (DOGLEG)",
+   "rect": [
+    1.4,
+    -36.7,
+    7.6,
+    -34.3
+   ],
+   "floor_y": 0.0,
+   "ceil_h": 2.6
+  },
+  {
+   "id": "JAN",
+   "label": "JANITOR RECESS",
+   "rect": [
+    3.0,
+    -37.3,
+    4.2,
+    -36.7
+   ],
+   "floor_y": 0.0,
+   "ceil_h": 2.4
+  },
+  {
+   "id": "LAND",
+   "label": "EAST STAIR LANDING",
+   "rect": [
+    5.0,
+    -39.4,
+    7.6,
+    -36.7
+   ],
+   "floor_y": 0.0,
+   "ceil_h": 3.2
+  },
+  {
+   "id": "CELLA",
+   "label": "SEAM CELL A",
+   "rect": [
+    5.0,
+    -42.1,
+    7.6,
+    -39.7
+   ],
+   "floor_y": -0.34,
+   "ceil_h": 2.6
+  },
+  {
+   "id": "SHAFT",
+   "label": "STAIR SHAFT (VISUAL ONLY)",
+   "rect": [
+    7.8,
+    -39.4,
+    9.8,
+    -34.3
+   ],
+   "floor_y": -3.4,
+   "ceil_h": 6.6
+  }
+ ],
+ "doors": [
+  {
+   "id": "S0",
+   "label": "Service door (exterior, push-bar)",
+   "cut": [
+    -0.5,
+    2.55,
+    0.5,
+    2.95
+   ],
+   "width": 1.0,
+   "hinge": [
+    0.5,
+    2.9
+   ],
+   "closed_dir": [
+    -1,
+    0
+   ],
+   "swing_dir": [
+    0,
+    1
+   ],
+   "unlock": "L1",
+   "kind": "seam"
+  },
+  {
+   "id": "V1",
+   "label": "Vestibule door (closer, wired glass)",
+   "cut": [
+    -0.5,
+    -0.05,
+    0.5,
+    0.25
+   ],
+   "width": 1.0,
+   "hinge": [
+    -0.5,
+    0.0
+   ],
+   "closed_dir": [
+    1,
+    0
+   ],
+   "swing_dir": [
+    0,
+    -1
+   ],
+   "unlock": "L1",
+   "kind": "seam"
+  },
+  {
+   "id": "SD",
+   "label": "Stair door (seam twin of S0)",
+   "cut": [
+    5.8,
+    -39.75,
+    6.8,
+    -39.35
+   ],
+   "width": 1.0,
+   "hinge": [
+    6.8,
+    -39.4
+   ],
+   "closed_dir": [
+    -1,
+    0
+   ],
+   "swing_dir": [
+    0,
+    1
+   ],
+   "unlock": "SEAM",
+   "kind": "seam"
+  },
+  {
+   "id": "V1A",
+   "label": "Dummy twin of V1 (never opens)",
+   "cut": [
+    5.8,
+    -42.35,
+    6.8,
+    -42.05
+   ],
+   "width": 1.0,
+   "hinge": [
+    5.8,
+    -42.3
+   ],
+   "closed_dir": [
+    1,
+    0
+   ],
+   "swing_dir": [
+    0,
+    -1
+   ],
+   "unlock": "SEAM",
+   "kind": "dummy"
+  },
+  {
+   "id": "LIN",
+   "label": "Linen Alcove (peeling frame)",
+   "cut": [
+    1.35,
+    -4.9,
+    1.65,
+    -3.9
+   ],
+   "width": 1.0,
+   "hinge": [
+    1.6,
+    -3.9
+   ],
+   "closed_dir": [
+    0,
+    -1
+   ],
+   "swing_dir": [
+    1,
+    0
+   ],
+   "unlock": "L1",
+   "kind": "door"
+  },
+  {
+   "id": "NS",
+   "label": "Nurses' Station (frosted panel)",
+   "cut": [
+    -1.65,
+    -9.1,
+    -1.35,
+    -8.1
+   ],
+   "width": 1.0,
+   "hinge": [
+    -1.6,
+    -8.1
+   ],
+   "closed_dir": [
+    0,
+    -1
+   ],
+   "swing_dir": [
+    -1,
+    0
+   ],
+   "unlock": "L1",
+   "kind": "door"
+  },
+  {
+   "id": "AUD",
+   "label": "Audiometry Booth outer (gasketed)",
+   "cut": [
+    1.35,
+    -13.1,
+    1.65,
+    -12.1
+   ],
+   "width": 1.0,
+   "hinge": [
+    1.6,
+    -13.1
+   ],
+   "closed_dir": [
+    0,
+    1
+   ],
+   "swing_dir": [
+    1,
+    0
+   ],
+   "unlock": "L1",
+   "kind": "door"
+  },
+  {
+   "id": "BTH",
+   "label": "Booth chamber inner (double-seal)",
+   "cut": [
+    2.95,
+    -14.0,
+    3.15,
+    -13.1
+   ],
+   "width": 0.9,
+   "hinge": [
+    3.0,
+    -14.0
+   ],
+   "closed_dir": [
+    0,
+    1
+   ],
+   "swing_dir": [
+    -1,
+    0
+   ],
+   "unlock": "L4",
+   "kind": "door"
+  },
+  {
+   "id": "UT",
+   "label": "Utility door (ajar 4 cm, blocked)",
+   "cut": [
+    1.35,
+    -22.0,
+    1.65,
+    -21.0
+   ],
+   "width": 1.0,
+   "hinge": [
+    1.6,
+    -22.0
+   ],
+   "closed_dir": [
+    0,
+    1
+   ],
+   "swing_dir": [
+    1,
+    0
+   ],
+   "unlock": "--",
+   "kind": "blocked"
+  },
+  {
+   "id": "FD",
+   "label": "FAR EXIT DOOR (loop door, mag-lock)",
+   "cut": [
+    -0.55,
+    -34.35,
+    0.55,
+    -33.95
+   ],
+   "width": 1.1,
+   "hinge": [
+    -0.55,
+    -34.3
+   ],
+   "closed_dir": [
+    1,
+    0
+   ],
+   "swing_dir": [
+    0,
+    -1
+   ],
+   "unlock": "EXIT",
+   "kind": "door"
+  },
+  {
+   "id": "D9",
+   "label": "Room 9 door (exterior slide-bolt)",
+   "cut": [
+    -1.65,
+    -19.05,
+    -1.35,
+    -18.05
+   ],
+   "width": 0.9,
+   "hinge": [
+    -1.6,
+    -19.0
+   ],
+   "closed_dir": [
+    0,
+    1
+   ],
+   "swing_dir": [
+    -1,
+    0
+   ],
+   "unlock": "L7",
+   "kind": "door"
+  },
+  {
+   "id": "TR9",
+   "label": "Burnt tape room (from Room 9)",
+   "cut": [
+    -4.8,
+    -21.75,
+    -3.8,
+    -21.35
+   ],
+   "width": 0.9,
+   "hinge": [
+    -3.85,
+    -21.4
+   ],
+   "closed_dir": [
+    -1,
+    0
+   ],
+   "swing_dir": [
+    0,
+    -1
+   ],
+   "unlock": "L7",
+   "kind": "door"
+  }
+ ],
+ "sealed_doors": [
+  {
+   "id": "P7",
+   "label": "ROOM 7",
+   "pos": [
+    -1.5,
+    -28.4
+   ],
+   "side": "W"
+  },
+  {
+   "id": "P8",
+   "label": "ROOM 8",
+   "pos": [
+    -1.5,
+    -31.6
+   ],
+   "side": "W"
+  },
+  {
+   "id": "P6",
+   "label": "ROOM 6",
+   "pos": [
+    1.5,
+    -29.6
+   ],
+   "side": "E"
+  }
+ ],
+ "windows": [
+  {
+   "id": "W_NS",
+   "label": "Nurses' Station sliding pass-through",
+   "seg": [
+    [
+     -1.5,
+     -10.05
+    ],
+    [
+     -1.5,
+     -9.35
+    ]
+   ],
+   "sill": 1.0,
+   "head": 1.9
+  },
+  {
+   "id": "W_BTH",
+   "label": "Booth chamber wired window",
+   "seg": [
+    [
+     3.05,
+     -12.8
+    ],
+    [
+     3.05,
+     -12.2
+    ]
+   ],
+   "sill": 1.2,
+   "head": 1.75
+  },
+  {
+   "id": "W9",
+   "label": "Room 9 observation glass (alcove back)",
+   "seg": [
+    [
+     -2.1,
+     -20.8
+    ],
+    [
+     -2.1,
+     -19.4
+    ]
+   ],
+   "sill": 0.95,
+   "head": 2.05
+  }
+ ],
+ "grille": [
+  [
+   -1.4,
+   -20.9
+  ],
+  [
+   -1.4,
+   -19.3
+  ]
+ ],
+ "fixtures": [
+  {
+   "id": "FX0",
+   "pos": [
+    0.0,
+    2.78,
+    -6.2
+   ],
+   "kind": "troffer_2x4"
+  },
+  {
+   "id": "FX1",
+   "pos": [
+    0.0,
+    2.78,
+    -14.5
+   ],
+   "kind": "troffer_2x4"
+  },
+  {
+   "id": "FX2",
+   "pos": [
+    0.0,
+    2.78,
+    -23.0
+   ],
+   "kind": "troffer_2x4 (dead tube)"
+  },
+  {
+   "id": "FX3",
+   "pos": [
+    0.0,
+    2.78,
+    -31.0
+   ],
+   "kind": "troffer_2x4"
+  },
+  {
+   "id": "FXL",
+   "pos": [
+    4.5,
+    2.58,
+    -35.5
+   ],
+   "kind": "troffer_2x4"
+  },
+  {
+   "id": "CGB",
+   "pos": [
+    0.0,
+    2.45,
+    1.4
+   ],
+   "kind": "caged bulkhead (seam twin)"
+  },
+  {
+   "id": "CGA",
+   "pos": [
+    6.3,
+    2.11,
+    -40.9
+   ],
+   "kind": "caged bulkhead (seam twin)"
+  },
+  {
+   "id": "CGL",
+   "pos": [
+    7.45,
+    2.3,
+    -38.1
+   ],
+   "kind": "caged wall lamp"
+  },
+  {
+   "id": "LBL",
+   "pos": [
+    0.0,
+    2.45,
+    -35.5
+   ],
+   "kind": "caged bulkhead (lobby)"
+  },
+  {
+   "id": "BAYL",
+   "pos": [
+    2.7,
+    2.45,
+    -2.4
+   ],
+   "kind": "caged bulkhead (bay)"
+  }
+ ],
+ "triggers": {
+  "T_SEAM": {
+   "plane": "z = -40.60",
+   "x": [
+    5.0,
+    7.6
+   ],
+   "y": [
+    -0.34,
+    2.26
+   ],
+   "cond": "player.z < -40.60 && SD.latched && loopArmed"
+  },
+  "T_PRESEAM": {
+   "plane": "z = -39.95",
+   "x": [
+    5.0,
+    7.6
+   ],
+   "note": "SD closer starts when capsule fully past z -39.95"
+  },
+  "T_ATN1": {
+   "plane": "z = -16.00",
+   "x": [
+    -1.4,
+    1.4
+   ],
+   "note": "L1 attendant tells start (player heading north)"
+  },
+  "T_FIG1CLR": {
+   "plane": "z = -6.00",
+   "note": "clears fig_bg_corrB_1_1"
+  }
+ },
+ "figure_placements": [
+  {
+   "id": "fig_bg_corrB_1_1",
+   "loop": 1,
+   "pos": [
+    0.3,
+    0.0,
+    -21.0
+   ],
+   "type": "Deep End",
+   "marker": "F1"
+  },
+  {
+   "id": "fig_bg_corrB_1_2",
+   "loop": 1,
+   "pos": [
+    1.95,
+    0.0,
+    -4.7
+   ],
+   "type": "Doorframe Peek (Linen Alcove)",
+   "marker": null
+  },
+  {
+   "id": "fig_bg_corrB_1_3",
+   "loop": 1,
+   "pos": [
+    -1.15,
+    0.0,
+    -8.6
+   ],
+   "type": "Behind Glass (NS frosted panel)",
+   "marker": null
+  },
+  {
+   "id": "fig_bg_corrB_1_4",
+   "loop": 1,
+   "pos": [
+    1.95,
+    0.0,
+    -12.25
+   ],
+   "type": "Reflection Only (booth glass)",
+   "marker": null
+  },
+  {
+   "id": "fig_bg_corrB_1_5",
+   "loop": 1,
+   "pos": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "type": "Doorway Behind / Back Turned",
+   "marker": null
+  },
+  {
+   "id": "fig_bg_corrB_1_6",
+   "loop": 1,
+   "pos": [
+    1.15,
+    0.0,
+    -15.5
+   ],
+   "type": "Crouched Corner (riser)",
+   "marker": null
+  },
+  {
+   "id": "fig_bg_corrB_2_1",
+   "loop": 2,
+   "pos": [
+    0.1,
+    0.0,
+    -29.0
+   ],
+   "type": "Back Turned (exit-pane glow)",
+   "marker": "F2"
+  },
+  {
+   "id": "fig_bg_corrB_2_2",
+   "loop": 2,
+   "pos": [
+    2.05,
+    0.0,
+    -12.1
+   ],
+   "type": "Reflection Only (booth glass)",
+   "marker": null
+  },
+  {
+   "id": "fig_bg_corrB_2_3",
+   "loop": 2,
+   "pos": [
+    -1.95,
+    0.0,
+    -8.95
+   ],
+   "type": "Doorframe Peek (NS ajar door)",
+   "marker": null
+  },
+  {
+   "id": "fig_bg_corrB_3_1",
+   "loop": 3,
+   "pos": [
+    -1.1,
+    0.0,
+    -10.7
+   ],
+   "type": "Crouched Corner (moved gurney)",
+   "marker": "F3"
+  },
+  {
+   "id": "fig_bg_corrB_3_2",
+   "loop": 3,
+   "pos": [
+    2.35,
+    0.0,
+    -4.4
+   ],
+   "type": "Back Turned (Linen Alcove shelves)",
+   "marker": null
+  },
+  {
+   "id": "fig_bg_corrB_3_3",
+   "loop": 3,
+   "pos": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "type": "Doorway Behind (service door)",
+   "marker": null
+  },
+  {
+   "id": "fig_bg_corrB_4_1",
+   "loop": 4,
+   "pos": [
+    4.55,
+    0.0,
+    -11.95
+   ],
+   "type": "Crouched Corner (booth far corner)",
+   "marker": "F4"
+  },
+  {
+   "id": "fig_bg_corrB_4_2",
+   "loop": 4,
+   "pos": [
+    -1.15,
+    0.0,
+    -8.6
+   ],
+   "type": "Behind Glass (NS frosted panel)",
+   "marker": null
+  },
+  {
+   "id": "fig_bg_corrB_4_3",
+   "loop": 4,
+   "pos": [
+    0.0,
+    0.0,
+    -32.5
+   ],
+   "type": "Deep End (exit pane)",
+   "marker": null
+  },
+  {
+   "id": "fig_bg_corrB_5_1",
+   "loop": 5,
+   "pos": [
+    -1.15,
+    0.0,
+    -8.6
+   ],
+   "type": "Behind Glass (NS frosted panel)",
+   "marker": "F5"
+  },
+  {
+   "id": "fig_bg_corrB_5_2",
+   "loop": 5,
+   "pos": [
+    -4.95,
+    0.0,
+    -9.95
+   ],
+   "type": "Back Turned (NS coat hooks)",
+   "marker": null
+  },
+  {
+   "id": "fig_bg_corrB_5_3",
+   "loop": 5,
+   "pos": [
+    0.3,
+    0.0,
+    -21.0
+   ],
+   "type": "Deep End (Loop 1 pose echo)",
+   "marker": null
+  },
+  {
+   "id": "fig_bg_corrB_6_5",
+   "loop": 6,
+   "pos": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "type": "Doorway Behind (all six L1 marks re-armed)",
+   "marker": "F6"
+  },
+  {
+   "id": "fig_bg_corrB_7_1",
+   "loop": 7,
+   "pos": [
+    -0.9,
+    0.0,
+    -20.1
+   ],
+   "type": "Reflection Only (Room 9 glass; virtual x -3.10)",
+   "marker": "F7"
+  }
+ ],
+ "attendant_routes": [
+  {
+   "id": "atn_corrB_1_1",
+   "loop": 1,
+   "waypoints": [
+    [
+     2.0,
+     0.0,
+     -21.5
+    ],
+    [
+     1.05,
+     0.0,
+     -22.3
+    ],
+    [
+     0.95,
+     0.0,
+     -19.0
+    ],
+    [
+     0.85,
+     0.0,
+     -16.6
+    ]
+   ],
+   "closed": false
+  },
+  {
+   "id": "atn_corrB_1_1r",
+   "loop": 1,
+   "waypoints": [
+    [
+     1.05,
+     0.0,
+     -22.3
+    ],
+    [
+     2.0,
+     0.0,
+     -21.5
+    ]
+   ],
+   "closed": false
+  },
+  {
+   "id": "atn_corrB_2_1",
+   "loop": 2,
+   "waypoints": [
+    [
+     1.05,
+     0.0,
+     -21.5
+    ],
+    [
+     0.7,
+     0.0,
+     -15.0
+    ],
+    [
+     -0.5,
+     0.0,
+     -9.9
+    ],
+    [
+     -1.05,
+     0.0,
+     -8.6
+    ]
+   ],
+   "closed": false
+  },
+  {
+   "id": "atn_corrB_3_1",
+   "loop": 3,
+   "waypoints": [
+    [
+     0.95,
+     0.0,
+     -5.5
+    ],
+    [
+     0.95,
+     0.0,
+     -14.8
+    ]
+   ],
+   "closed": false
+  },
+  {
+   "id": "atn_corrB_3_2",
+   "loop": 3,
+   "waypoints": [
+    [
+     -0.55,
+     0.0,
+     -17.0
+    ],
+    [
+     -0.55,
+     0.0,
+     -29.5
+    ],
+    [
+     0.55,
+     0.0,
+     -29.5
+    ],
+    [
+     0.55,
+     0.0,
+     -17.0
+    ]
+   ],
+   "closed": true
+  },
+  {
+   "id": "atn_corrB_4_1",
+   "loop": 4,
+   "waypoints": [
+    [
+     0.95,
+     0.0,
+     -5.5
+    ],
+    [
+     0.95,
+     0.0,
+     -12.0
+    ],
+    [
+     1.05,
+     0.0,
+     -12.6
+    ]
+   ],
+   "closed": false
+  },
+  {
+   "id": "atn_corrB_4_2",
+   "loop": 4,
+   "waypoints": [
+    [
+     0.9,
+     0.0,
+     -15.8
+    ],
+    [
+     -0.55,
+     0.0,
+     -22.0
+    ],
+    [
+     -0.55,
+     0.0,
+     -30.0
+    ],
+    [
+     0.55,
+     0.0,
+     -30.0
+    ],
+    [
+     0.55,
+     0.0,
+     -22.0
+    ]
+   ],
+   "closed": true
+  },
+  {
+   "id": "atn_corrB_4_3",
+   "loop": 4,
+   "waypoints": [
+    [
+     2.05,
+     0.0,
+     -21.5
+    ],
+    [
+     0.95,
+     0.0,
+     -19.0
+    ],
+    [
+     0.95,
+     0.0,
+     -11.0
+    ],
+    [
+     0.95,
+     0.0,
+     -9.0
+    ],
+    [
+     -0.4,
+     0.0,
+     -8.6
+    ],
+    [
+     -1.0,
+     0.0,
+     -8.6
+    ],
+    [
+     -3.2,
+     0.0,
+     -8.6
+    ],
+    [
+     -4.7,
+     0.0,
+     -8.6
+    ]
+   ],
+   "closed": false
+  }
+ ],
+ "gurneys": {
+  "G1": {
+   "centre": [
+    -0.6,
+    -4.1
+   ],
+   "long_axis": "z",
+   "loops": "L1,L2,L5,L6,L7"
+  },
+  "G3": {
+   "centre": [
+    -0.45,
+    -10.0
+   ],
+   "long_axis": "x",
+   "loops": "L3,L4"
+  }
+ },
+ "hides": [
+  {
+   "id": "DA1",
+   "kind": "dark",
+   "label": "Fountain alcove",
+   "volume": [
+    -2.3,
+    -25.15,
+    -1.4,
+    -23.95
+   ],
+   "pose": [
+    -1.78,
+    -24.4
+   ],
+   "yaw_deg": -90,
+   "eye": 1.57
+  },
+  {
+   "id": "DA2",
+   "kind": "dark",
+   "label": "Payphone alcove",
+   "volume": [
+    1.4,
+    -27.1,
+    2.3,
+    -26.1
+   ],
+   "pose": [
+    1.78,
+    -26.6
+   ],
+   "yaw_deg": 90,
+   "eye": 1.57
+  },
+  {
+   "id": "DA3",
+   "kind": "dark",
+   "label": "Electrical alcove",
+   "volume": [
+    -2.3,
+    -30.3,
+    -1.4,
+    -29.3
+   ],
+   "pose": [
+    -1.78,
+    -29.8
+   ],
+   "yaw_deg": -90,
+   "eye": 1.57
+  },
+  {
+   "id": "PH1a",
+   "kind": "phys",
+   "label": "Gurney G1, south lee",
+   "volume": [
+    -0.95,
+    -2.95,
+    -0.25,
+    -2.45
+   ],
+   "pose": [
+    -0.6,
+    -2.75
+   ],
+   "yaw_deg": 0,
+   "eye": 0.95
+  },
+  {
+   "id": "PH1b",
+   "kind": "phys",
+   "label": "Gurney G1, north lee",
+   "volume": [
+    -0.95,
+    -5.75,
+    -0.25,
+    -5.25
+   ],
+   "pose": [
+    -0.6,
+    -5.4
+   ],
+   "yaw_deg": 180,
+   "eye": 0.95
+  },
+  {
+   "id": "PH2a",
+   "kind": "phys",
+   "label": "Gurney G3, south lee",
+   "volume": [
+    -0.95,
+    -9.4,
+    -0.15,
+    -8.95
+   ],
+   "pose": [
+    -0.55,
+    -9.2
+   ],
+   "yaw_deg": 0,
+   "eye": 0.95
+  },
+  {
+   "id": "PH2b",
+   "kind": "phys",
+   "label": "Gurney G3, north lee",
+   "volume": [
+    -0.95,
+    -11.05,
+    -0.15,
+    -10.6
+   ],
+   "pose": [
+    -0.55,
+    -10.8
+   ],
+   "yaw_deg": 180,
+   "eye": 0.95
+  },
+  {
+   "id": "PH3",
+   "kind": "phys",
+   "label": "Linen Alcove closet",
+   "volume": [
+    1.65,
+    -5.15,
+    2.85,
+    -3.7
+   ],
+   "pose": [
+    2.3,
+    -4.9
+   ],
+   "yaw_deg": 0,
+   "eye": 0.95
+  },
+  {
+   "id": "PH4",
+   "kind": "phys",
+   "label": "Locker 1",
+   "volume": [
+    -1.9,
+    -22.9,
+    -1.4,
+    -22.2
+   ],
+   "pose": [
+    -1.65,
+    -22.55
+   ],
+   "yaw_deg": -90,
+   "eye": 1.57
+  },
+  {
+   "id": "PH5",
+   "kind": "phys",
+   "label": "Locker 2",
+   "volume": [
+    -1.9,
+    -23.7,
+    -1.4,
+    -23.0
+   ],
+   "pose": [
+    -1.65,
+    -23.35
+   ],
+   "yaw_deg": -90,
+   "eye": 1.57
+  }
+ ],
+ "chk_bed": {
+  "id": "chk_bed",
+  "bay": [
+   1.6,
+   -3.4,
+   3.7,
+   -1.4
+  ],
+  "cot_centre": [
+   2.7,
+   -2.4
+  ],
+  "cot_extent": [
+   1.75,
+   -2.825,
+   3.65,
+   -1.975
+  ],
+  "mattress_top": 0.55,
+  "cot_long_axis": "x",
+  "head_end": "east",
+  "wake_cam_lying": {
+   "pos": [
+    3.15,
+    0.78,
+    -2.4
+   ],
+   "yaw_deg": 90,
+   "pitch_deg": 70,
+   "note": "eyes open on ceiling, 3 s fade-in"
+  },
+  "wake_cam_sitting": {
+   "pos": [
+    2.95,
+    1.1,
+    -2.4
+   ],
+   "yaw_deg": 90,
+   "pitch_deg": 0,
+   "note": "sits up; head-count board in frame"
+  },
+  "exit_pose": {
+   "pos": [
+    1.2,
+    1.57,
+    -2.4
+   ],
+   "yaw_deg": 90
+  }
+ },
+ "burn": {
+  "epicentre": [
+   -2.6,
+   -21.6
+  ],
+  "rings_m": [
+   6.0,
+   12.0,
+   20.0
+  ]
+ },
+ "head_count_board": [
+  -1.4,
+  1.5,
+  -1.8
+ ],
+ "thick_walls": [
+  [
+   -1.6,
+   2.6,
+   1.6,
+   2.9
+  ],
+  [
+   4.8,
+   -39.7,
+   7.8,
+   -39.4
+  ],
+  [
+   -1.6,
+   -34.3,
+   1.6,
+   -34.0
+  ]
+ ],
+ "open": [
+  [
+   1.3,
+   -3.3,
+   1.7,
+   -1.5
+  ],
+  [
+   1.2,
+   -36.7,
+   1.6,
+   -34.3
+  ],
+  [
+   5.0,
+   -36.9,
+   7.6,
+   -36.5
+  ],
+  [
+   3.0,
+   -36.9,
+   4.2,
+   -36.5
+  ],
+  [
+   -2.4,
+   -19.0,
+   -2.0,
+   -18.0
+  ]
+ ],
+ "mesh": [
+  [
+   7.6,
+   -39.4,
+   7.8,
+   -36.7
+  ]
+ ],
+ "solids": [
+  [
+   1.1,
+   -16.15,
+   1.4,
+   -15.75,
+   "riser"
+  ]
+ ]
+}

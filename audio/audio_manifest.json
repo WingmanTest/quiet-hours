@@ -1,1 +1,7948 @@
-../../audio/audio_manifest.json
+{
+ "name": "Quiet Hours audio manifest",
+ "version": "1.0.0-production",
+ "built": "2026-12-02 22:18 PST",
+ "sample_rate_hz": 44100,
+ "base_path": "./",
+ "formats": [
+  "m4a",
+  "ogg"
+ ],
+ "format_notes": {
+  "m4a": "AAC-LC (iOS Safari primary). Mono 64 kbps (vo/sfx), mono 48 kbps (tape), stereo 128 kbps (amb/music). +faststart. Encoder priming 1024 samples is signalled in the MP4 edit list.",
+  "ogg": "Ogg Opus fallback (Chrome/Firefox/desktop). Mono 32 kbps VBR (vo/tape), 48 kbps (sfx), stereo 96 kbps (amb/music). Decodes at 48 kHz.",
+  "pick": "canPlayType('audio/mp4; codecs=\"mp4a.40.2\"') -> m4a, else ogg. Never assume ogg on iOS."
+ },
+ "buses": {
+  "master": {
+   "note": "safety DynamicsCompressor thr -8 dB, knee 0, ratio 20, attack 3 ms, release 120 ms; profile trim speaker 0 dB / headphones -2 dB"
+  },
+  "ambience": {
+   "nominal_rms_dbfs": -20,
+   "vacuum_gated": true,
+   "note": "room tone beds; -26 in Loops 5-7"
+  },
+  "dread_drone": {
+   "nominal_rms_dbfs": -30,
+   "vacuum_gated": true,
+   "note": "Attendant weight bed lives here"
+  },
+  "tinnitus": {
+   "nominal_dbfs": -29.5,
+   "vacuum_gated": "own tinGate",
+   "reverb": false,
+   "panner": false,
+   "note": "L 1.0 / R 0.5"
+  },
+  "sfx_3d": {
+   "note": "HRTF PannerNode <= 6 emitters (refDistance 1, rolloff 1, inverse), equal-power for the rest, 3-band occlusion rig 450/1.5k/3.2k"
+  },
+  "vo": {
+   "note": "Tessa's voice: dry, centred, not spatial; feeds tessaBus for the splice echo (memos + own foley only)"
+  },
+  "tapes": {
+   "speech_lufs_s": -20,
+   "note": "headphones route here only; SPEAKER route mirrors into sfx_3d at the deck emitter (nz_tape_speaker)"
+  },
+  "vacuum_content": {
+   "note": "heartbeat + micro-sounds inside the vacuum; all notched"
+  },
+  "music": {
+   "note": "title/menu only; no music on threat"
+  },
+  "ui": {
+   "nominal_dbfs": -28,
+   "vacuum_gated": false
+  }
+ },
+ "tinnitus_spec": {
+  "carrier_hz": 4100.0,
+  "second_carrier_hz": 4096.5,
+  "second_db": -10.5,
+  "drift": "random walk \u00b15 Hz (1\u03c3) 0.18 Hz BW + \u00b11 Hz @1.6 Hz (LFOs 0.11 Hz \u00d7 4.5 Hz, 0.23 Hz \u00d7 2.5 Hz into osc.frequency)",
+  "level_left_dbfs": -29.5,
+  "right_rel_db": -6.0,
+  "range_dbfs": [
+   -32,
+   -26
+  ],
+  "stress_gain_db": 2.5,
+  "am": "1 + 0.45*stress*(heartEnv - 0.3)",
+  "vacuum_duck_ms": 120,
+  "vacuum_return": "last: +1.2 s after room, 1.6 s raised-cosine",
+  "booth_AUDC_gain_db": 6.0,
+  "catch_gain_db": 6.0,
+  "catch_gain_sec": 1.2,
+  "fallback_cue": "tinnitus_bed"
+ },
+ "notch_iir": {
+  "band_hz": [
+   3800,
+   4300
+  ],
+  "design": "3rd-order Butterworth band-stop (6th order overall), one IIRFilterNode; cross-fade dry/notched with two GainNodes, never toggle in-line",
+  "fs44100": {
+   "feedforward": [
+    0.9312262526,
+    -4.685669937,
+    10.6526721,
+    -13.76514604,
+    10.6526721,
+    -4.685669937,
+    0.9312262526
+   ],
+   "feedback": [
+    1.0,
+    -4.912262235,
+    10.90324591,
+    -13.75721298,
+    10.39736846,
+    -4.467010693,
+    0.8671823317
+   ]
+  },
+  "fs48000": {
+   "feedforward": [
+    0.9366350683,
+    -4.85100097,
+    11.18463983,
+    -14.52136331,
+    11.18463983,
+    -4.85100097,
+    0.9366350683
+   ],
+   "feedback": [
+    1.0,
+    -5.06620724,
+    11.42663182,
+    -14.51443164,
+    10.93863272,
+    -4.642726363,
+    0.8772852501
+   ]
+  },
+  "vacuum": {
+   "ring_duck_ms": 120,
+   "room_xfade_to_notched_ms": 250,
+   "room_xfade_lead_ms": 130,
+   "room_drop_ms": 350,
+   "room_floor_db": -96,
+   "return_ms": 400,
+   "return_to_db": -9,
+   "ease_to_0db_sec": 3.2,
+   "notch_out_sec": 2.2
+  }
+ },
+ "splice_echo_sec": 2.0,
+ "splice_echo": {
+  "delay_sec": 2.0,
+  "source": "Tessa's OWN last sound only (boots, breath, pen, latch, voice memos); never an Attendant, never another voice, never during a vacuum, max once per 45 s, one emitter at a time",
+  "chain": [
+   "highpass 150 Hz Q0.5",
+   "peaking 250 Hz +2.5 dB Q1.2",
+   "lowpass 6000 Hz Q0.5",
+   "lowpass 3600 Hz Q0.7 x2",
+   "wobble DelayNode 2 ms \u00b1 LFO 0.8 Hz\u00d70.00055 + 1.9 Hz\u00d70.00019 + 8.7 Hz\u00d70.000035",
+   "gain -3 dB (steps) / -8.5 dB (bolt)",
+   "HRTF Panner at the figure placement (13-15 m)",
+   "corridor send -2 dB"
+  ],
+  "tick_cue": "splice_click",
+  "tick_offset_sec": -0.006,
+  "tick_rel_db": -9.0,
+  "voice_sources": [
+   "S1-14_echo",
+   "L7-10_echo"
+  ]
+ },
+ "bolt": {
+  "stage_gap_ms": 186.0,
+  "close": "room9_bolt_close (scrape -> clack -> 186 ms -> chunk)",
+  "open_loop7": "room9_bolt_open (chunk -> 186 ms -> clack; reversed ORDER, unreversed waveforms)",
+  "stems": [
+   "r9_bolt_scrape",
+   "r9_bolt_clack",
+   "r9_bolt_chunk"
+  ],
+  "echo": "S1-11: replay the whole close gesture 2.000 s later at Room 9's door (L, z -18.5), -8.5 dB, own splice tick"
+ },
+ "ios_loop_notes": [
+  "Loop the DECODED AudioBuffer (AudioBufferSourceNode.loop = true), never an <audio> element.",
+  "Every loop file = [100 ms circular guard pad | loop | 100 ms circular guard pad]. Set src.loopStart = cue.loop_start_sec (0.1) and src.loopEnd = cue.loop_end_sec EXACTLY (both formats); start with src.start(when, cue.loop_start_sec). The pads are real continuation, so codec edge smear never lands on the seam, and AAC tail padding is never reached.",
+  "Segment/subtitle times (T-08) are relative to loop_start_sec: subtitle t = ((ctx.currentTime - startedAt) mod loop_length_sec).",
+  "If a decoder ignores the MP4 edit list (decoded m4a duration > duration_sec + 0.02 s), add m4a_priming_sec (1024/44100 = 0.02322 s) to both loop points. verify_production.py measured Chrome: edit list honoured.",
+  "Ogg Opus decodes at 48 kHz with pre-skip honoured: use the same loop_start_sec / loop_end_sec (seconds, not samples).",
+  "Keep at most two long stereo loops decoded at once (36 s stereo \u2248 12.7 MB PCM)."
+ ],
+ "m4a_priming_sec": 0.02322,
+ "tape_playback": {
+  "spin_up": "playbackRate 0.85 -> target over 120 ms",
+  "spin_down": "target -> 0 over 90 ms (catch: 90 ms)",
+  "transport_cues": [
+   "tape_transport_click",
+   "deck_transport_stop",
+   "dictaphone_click",
+   "reel_swap"
+  ],
+  "sub4k": "every tape has <id>_sub4k (Tessa's card subtraction ON); default ON after f_cal_card_read; switch T-08 only at its loop boundary",
+  "varispeed": "AudioBufferSourceNode.playbackRate (pitch follows speed, as a real deck). See cues T-02/T-03/T-04 .varispeed"
+ },
+ "nz_to_cue": {
+  "nz_step_creep": "pool:footstep_creep",
+  "nz_step_crouch": "pool:footstep_creep (-4 dB)",
+  "nz_step_walk": "pool:footstep_walk",
+  "nz_step_hurry": "pool:footstep_hurry",
+  "nz_door_soft": "door_creak_* + door_latch",
+  "nz_door_slam": "door_latch (+6 dB, louder variant at engine)",
+  "nz_hide_locker": "locker_enter / locker_exit",
+  "nz_flash_click": "flashlight_on / flashlight_off",
+  "nz_ring_clink": "pool:keyring_jingle",
+  "nz_deck_transport": "tape_transport_click / deck_transport_stop",
+  "nz_dictaphone_speaker": "tapes (micro) on the dictaphone emitter",
+  "nz_tape_speaker": "tapes mirrored into sfx_3d at the deck"
+ },
+ "totals": {
+  "vo": {
+   "count": 89,
+   "m4a_bytes": 4733601,
+   "ogg_bytes": 2126072
+  },
+  "tape": {
+   "count": 22,
+   "m4a_bytes": 3357143,
+   "ogg_bytes": 2150433
+  },
+  "sfx": {
+   "count": 57,
+   "m4a_bytes": 422798,
+   "ogg_bytes": 325736
+  },
+  "amb": {
+   "count": 7,
+   "m4a_bytes": 2542365,
+   "ogg_bytes": 2667216
+  },
+  "music": {
+   "count": 1,
+   "m4a_bytes": 686041,
+   "ogg_bytes": 627731
+  }
+ },
+ "pools": {
+  "wake_lines": {
+   "cues": [
+    "WU-01",
+    "WU-02",
+    "WU-03",
+    "WU-04"
+   ],
+   "mode": "sequential_then_cycle",
+   "note": "systems \u00a72.7: in order for the first four catches, then cycle (stats_hidden.wakeLineIndex)"
+  },
+  "tessa_thought": {
+   "cues": [
+    "TH-01",
+    "TH-02",
+    "TH-03",
+    "TH-04"
+   ],
+   "mode": "random_no_repeat",
+   "note": "approved audition barks; optional ambient thoughts (Loremaster to place)"
+  },
+  "footstep_creep": {
+   "cues": [
+    "footstep_creep_1",
+    "footstep_creep_2",
+    "footstep_creep_3",
+    "footstep_creep_4"
+   ],
+   "mode": "random_no_repeat"
+  },
+  "footstep_walk": {
+   "cues": [
+    "footstep_walk_1",
+    "footstep_walk_2",
+    "footstep_walk_3",
+    "footstep_walk_4"
+   ],
+   "mode": "random_no_repeat"
+  },
+  "footstep_hurry": {
+   "cues": [
+    "footstep_hurry_1",
+    "footstep_hurry_2",
+    "footstep_hurry_3",
+    "footstep_hurry_4"
+   ],
+   "mode": "random_no_repeat"
+  },
+  "door_creak": {
+   "cues": [
+    "door_creak_1",
+    "door_creak_2"
+   ],
+   "mode": "random_no_repeat"
+  },
+  "door_locked_rattle": {
+   "cues": [
+    "door_locked_rattle_1",
+    "door_locked_rattle_2"
+   ],
+   "mode": "random_no_repeat"
+  },
+  "keyring_jingle": {
+   "cues": [
+    "keyring_jingle_1",
+    "keyring_jingle_2"
+   ],
+   "mode": "random_no_repeat"
+  },
+  "attendant_pager": {
+   "cues": [
+    "attendant_pager_1",
+    "attendant_pager_2"
+   ],
+   "mode": "random_no_repeat"
+  },
+  "attendant_clog": {
+   "cues": [
+    "attendant_clog_1",
+    "attendant_clog_2",
+    "attendant_clog_3"
+   ],
+   "mode": "random_no_repeat",
+   "note": "alternate heavy (1,2) / light (3), 1.0-1.3 s apart (limp)"
+  },
+  "attendant_tick": {
+   "cues": [
+    "attendant_tick_1",
+    "attendant_tick_2"
+   ],
+   "mode": "random_no_repeat"
+  },
+  "attendant_clink": {
+   "cues": [
+    "attendant_clink_1",
+    "attendant_clink_2"
+   ],
+   "mode": "random_no_repeat"
+  },
+  "knock_wall": {
+   "cues": [
+    "knock_wall_3_3_1",
+    "knock_wall_3_3_2",
+    "knock_wall_3_3_3"
+   ],
+   "mode": "random_no_repeat"
+  }
+ },
+ "aliases": {
+  "tape_T01": "T-01_event",
+  "DEMO-HB": "T-02",
+  "TH-11": "T-03",
+  "JL-11": "T-04",
+  "JL-11_tails_out": "T-04_tails_out",
+  "T08_full": "T-08_full",
+  "T-08": "T-08_full",
+  "T08_sub4k": "T-08_sub4k",
+  "flashlight_click_2": "flashlight_off",
+  "flashlight_click_1": "flashlight_on",
+  "unknown_latch": "room9_bolt_close",
+  "r9_bolt_close": "room9_bolt_close",
+  "r9_bolt_open": "room9_bolt_open",
+  "splice_tick": "splice_click",
+  "deck_transport_play": "tape_transport_click",
+  "tin_bed": "tinnitus_bed"
+ },
+ "cues": {
+  "E-00": {
+   "path": "vo/tessa/E-00",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "vo",
+   "bus": "vo",
+   "duration_sec": 1.9527,
+   "channels": 1,
+   "loop": false,
+   "spatial": false,
+   "speaker": "tessa",
+   "loop_num": 8,
+   "chapter": "epilogue",
+   "text": "Twelve.",
+   "segments": [
+    {
+     "start_sec": 0.1,
+     "end_sec": 0.953,
+     "text": "Twelve."
+    }
+   ],
+   "context": "far exit opens on the east stair; board reads 12",
+   "whisper": false,
+   "lufs_target": -18.5,
+   "bytes": {
+    "m4a": 17196,
+    "ogg": 6731
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 32
+   }
+  },
+  "E-01": {
+   "path": "vo/tessa/E-01",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "vo",
+   "bus": "vo",
+   "duration_sec": 11.0302,
+   "channels": 1,
+   "loop": false,
+   "spatial": false,
+   "speaker": "tessa",
+   "loop_num": 8,
+   "chapter": "epilogue",
+   "text": "Field log. Second December, oh-six-hundred. Source of the recorded knocking: identified. Not pipes.",
+   "segments": [
+    {
+     "start_sec": 0.1,
+     "end_sec": 1.124,
+     "text": "Field log."
+    },
+    {
+     "start_sec": 1.424,
+     "end_sec": 3.92,
+     "text": "Second December, oh-six-hundred."
+    },
+    {
+     "start_sec": 4.37,
+     "end_sec": 7.314,
+     "text": "Source of the recorded knocking: identified."
+    },
+    {
+     "start_sec": 9.014,
+     "end_sec": 10.081,
+     "text": "Not pipes."
+    }
+   ],
+   "context": "memo",
+   "whisper": false,
+   "lufs_target": -18.5,
+   "bytes": {
+    "m4a": 90802,
+    "ogg": 41975
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 32
+   }
+  },
+  "E-02": {
+   "path": "vo/tessa/E-02",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "vo",
+   "bus": "vo",
+   "duration_sec": 15.2678,
+   "channels": 1,
+   "loop": false,
+   "spatial": false,
+   "speaker": "tessa",
+   "loop_num": 8,
+   "chapter": "epilogue",
+   "text": "My brother's name was Julian Lind. He was eleven. He was in Room 9 and I was outside it, and I\u2014 I'll write the rest down. All of it. I'm done subtracting it.",
+   "segments": [
+    {
+     "start_sec": 0.1,
+     "end_sec": 2.681,
+     "text": "My brother's name was Julian Lind."
+    },
+    {
+     "start_sec": 3.181,
+     "end_sec": 4.333,
+     "text": "He was eleven."
+    },
+    {
+     "start_sec": 4.933,
+     "end_sec": 8.179,
+     "text": "He was in Room 9 and I was outside it, and I\u2014"
+    },
+    {
+     "start_sec": 9.029,
+     "end_sec": 10.629,
+     "text": "I'll write the rest down."
+    },
+    {
+     "start_sec": 11.029,
+     "end_sec": 11.989,
+     "text": "All of it."
+    },
+    {
+     "start_sec": 12.489,
+     "end_sec": 14.11,
+     "text": "I'm done subtracting it."
+    }
+   ],
+   "context": "walking out",
+   "whisper": false,
+   "lufs_target": -18.5,
+   "bytes": {
+    "m4a": 128394,
+    "ogg": 60311
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 32
+   }
+  },
+  "E-03": {
+   "path": "vo/tessa/E-03",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "vo",
+   "bus": "vo",
+   "duration_sec": 9.1317,
+   "channels": 1,
+   "loop": false,
+   "spatial": false,
+   "speaker": "tessa",
+   "loop_num": 8,
+   "chapter": "epilogue",
+   "text": "Ambient's about thirty-eight dB. Ringing at four-point-one. That one's mine. Leave it in.",
+   "segments": [
+    {
+     "start_sec": 0.1,
+     "end_sec": 2.34,
+     "text": "Ambient's about thirty-eight dB."
+    },
+    {
+     "start_sec": 3.19,
+     "end_sec": 4.747,
+     "text": "Ringing at four-point-one."
+    },
+    {
+     "start_sec": 5.397,
+     "end_sec": 6.464,
+     "text": "That one's mine."
+    },
+    {
+     "start_sec": 6.864,
+     "end_sec": 7.995,
+     "text": "Leave it in."
+    }
+   ],
+   "context": "final line, walking out",
+   "whisper": false,
+   "lufs_target": -18.5,
+   "bytes": {
+    "m4a": 77365,
+    "ogg": 35165
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 32
+   }
+  },
+  "L2-01": {
+   "path": "vo/tessa/L2-01",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "vo",
+   "bus": "vo",
+   "duration_sec": 15.229,
+   "channels": 1,
+   "loop": false,
+   "spatial": false,
+   "speaker": "tessa",
+   "loop_num": 2,
+   "chapter": "loop_2",
+   "text": "Field log. 10:14 PM. Same time. I came in through that door and left through the other end, and I'm standing at the same door. I'm logging it. I'll deal with it later.",
+   "segments": [
+    {
+     "start_sec": 0.1,
+     "end_sec": 1.167,
+     "text": "Field log."
+    },
+    {
+     "start_sec": 1.467,
+     "end_sec": 2.832,
+     "text": "10:14 PM."
+    },
+    {
+     "start_sec": 3.682,
+     "end_sec": 4.685,
+     "text": "Same time."
+    },
+    {
+     "start_sec": 5.105,
+     "end_sec": 10.374,
+     "text": "I came in through that door and left through the other end, and I'm standing at the same door."
+    },
+    {
+     "start_sec": 11.224,
+     "end_sec": 12.248,
+     "text": "I'm logging it."
+    },
+    {
+     "start_sec": 12.628,
+     "end_sec": 14.036,
+     "text": "I'll deal with it later."
+    }
+   ],
+   "context": "memo at the service door",
+   "whisper": false,
+   "lufs_target": -18.0,
+   "bytes": {
+    "m4a": 127117,
+    "ogg": 60125
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 32
+   }
+  },
+  "L2-01_ng": {
+   "path": "vo/tessa/L2-01_ng",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "vo",
+   "bus": "vo",
+   "duration_sec": 4.1544,
+   "channels": 1,
+   "loop": false,
+   "spatial": false,
+   "speaker": "tessa",
+   "loop_num": 2,
+   "chapter": "second_playthrough",
+   "text": "The corridor wasn't looping. I was.",
+   "segments": [
+    {
+     "start_sec": 0.1,
+     "end_sec": 1.828,
+     "text": "The corridor wasn't looping."
+    },
+    {
+     "start_sec": 2.328,
+     "end_sec": 3.309,
+     "text": "I was."
+    }
+   ],
+   "context": "NG+ after L2-01",
+   "whisper": false,
+   "lufs_target": -21.0,
+   "second_playthrough": true,
+   "bytes": {
+    "m4a": 35314,
+    "ogg": 15420
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 32
+   }
+  },
+  "L2-02": {
+   "path": "vo/tessa/L2-02",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "vo",
+   "bus": "vo",
+   "duration_sec": 6.9833,
+   "channels": 1,
+   "loop": false,
+   "spatial": false,
+   "speaker": "tessa",
+   "loop_num": 2,
+   "chapter": "loop_2",
+   "text": "Alcove's shut. Station's open. I left it the other way round.",
+   "segments": [
+    {
+     "start_sec": 0.1,
+     "end_sec": 1.295,
+     "text": "Alcove's shut."
+    },
+    {
+     "start_sec": 1.695,
+     "end_sec": 3.017,
+     "text": "Station's open."
+    },
+    {
+     "start_sec": 3.517,
+     "end_sec": 5.784,
+     "text": "I left it the other way round."
+    }
+   ],
+   "context": "LA shut, NS ajar",
+   "whisper": false,
+   "lufs_target": -18.0,
+   "bytes": {
+    "m4a": 59128,
+    "ogg": 27019
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 32
+   }
+  },
+  "L2-03": {
+   "path": "vo/tessa/L2-03",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "vo",
+   "bus": "vo",
+   "duration_sec": 4.8438,
+   "channels": 1,
+   "loop": false,
+   "spatial": false,
+   "speaker": "tessa",
+   "loop_num": 2,
+   "chapter": "loop_2",
+   "text": "That's a seven again. Ahead of me, this time.",
+   "segments": [
+    {
+     "start_sec": 0.1,
+     "end_sec": 1.38,
+     "text": "That's a seven again."
+    },
+    {
+     "start_sec": 2.23,
+     "end_sec": 3.574,
+     "text": "Ahead of me, this time."
+    }
+   ],
+   "context": "bare trail ahead",
+   "whisper": false,
+   "lufs_target": -18.0,
+   "bytes": {
+    "m4a": 40398,
+    "ogg": 17783
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 32
+   }
+  },
+  "L2-04": {
+   "path": "vo/tessa/L2-04",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "vo",
+   "bus": "vo",
+   "duration_sec": 10.447,
+   "channels": 1,
+   "loop": false,
+   "spatial": false,
+   "speaker": "tessa",
+   "loop_num": 2,
+   "chapter": "loop_2",
+   "text": "'It just listens.' She said that to us every week. I put that line in my first lecture. I didn't remember where it came from.",
+   "segments": [
+    {
+     "start_sec": 0.1,
+     "end_sec": 1.316,
+     "text": "'It just listens.'"
+    },
+    {
+     "start_sec": 1.766,
+     "end_sec": 3.814,
+     "text": "She said that to us every week."
+    },
+    {
+     "start_sec": 4.664,
+     "end_sec": 6.776,
+     "text": "I put that line in my first lecture."
+    },
+    {
+     "start_sec": 7.196,
+     "end_sec": 9.244,
+     "text": "I didn't remember where it came from."
+    }
+   ],
+   "context": "after T-02",
+   "whisper": false,
+   "lufs_target": -18.0,
+   "bytes": {
+    "m4a": 88343,
+    "ogg": 40562
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 32
+   }
+  },
+  "L2-05": {
+   "path": "vo/tessa/L2-05",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "vo",
+   "bus": "vo",
+   "duration_sec": 5.8522,
+   "channels": 1,
+   "loop": false,
+   "spatial": false,
+   "speaker": "tessa",
+   "loop_num": 2,
+   "chapter": "loop_2",
+   "text": "There's no one behind me. I checked. I'm checking again.",
+   "segments": [
+    {
+     "start_sec": 0.1,
+     "end_sec": 1.679,
+     "text": "There's no one behind me."
+    },
+    {
+     "start_sec": 2.079,
+     "end_sec": 2.932,
+     "text": "I checked."
+    },
+    {
+     "start_sec": 3.432,
+     "end_sec": 4.627,
+     "text": "I'm checking again."
+    }
+   ],
+   "context": "booth glass reflection",
+   "whisper": false,
+   "lufs_target": -18.0,
+   "bytes": {
+    "m4a": 48898,
+    "ogg": 22336
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 32
+   }
+  },
+  "L2-06": {
+   "path": "vo/tessa/L2-06",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "vo",
+   "bus": "vo",
+   "duration_sec": 3.8763,
+   "channels": 1,
+   "loop": false,
+   "spatial": false,
+   "speaker": "tessa",
+   "loop_num": 2,
+   "chapter": "loop_2",
+   "text": "Headphones. I know better than that.",
+   "segments": [
+    {
+     "start_sec": 0.1,
+     "end_sec": 1.06,
+     "text": "Headphones."
+    },
+    {
+     "start_sec": 1.41,
+     "end_sec": 2.839,
+     "text": "I know better than that."
+    }
+   ],
+   "context": "T-03 on SPEAKER, Attendant #1 turns",
+   "whisper": false,
+   "lufs_target": -18.0,
+   "bytes": {
+    "m4a": 32845,
+    "ogg": 14645
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 32
+   },
+   "note": "escalation v2: moved to loop 5 (the speaker draws the nurse that now walks)"
+  },
+  "L2-07": {
+   "path": "vo/tessa/L2-07",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "vo",
+   "bus": "vo",
+   "duration_sec": 5.9674,
+   "channels": 1,
+   "loop": false,
+   "spatial": false,
+   "speaker": "tessa",
+   "loop_num": 2,
+   "chapter": "loop_2",
+   "text": "'I don't like listening on purpose.' No. I didn't.",
+   "segments": [
+    {
+     "start_sec": 0.1,
+     "end_sec": 2.084,
+     "text": "'I don't like listening on purpose.'"
+    },
+    {
+     "start_sec": 2.934,
+     "end_sec": 3.617,
+     "text": "No."
+    },
+    {
+     "start_sec": 4.017,
+     "end_sec": 4.977,
+     "text": "I didn't."
+    }
+   ],
+   "context": "after T-03",
+   "whisper": false,
+   "lufs_target": -18.0,
+   "bytes": {
+    "m4a": 50211,
+    "ogg": 22436
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 32
+   }
+  },
+  "L3-01": {
+   "path": "vo/tessa/L3-01",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "vo",
+   "bus": "vo",
+   "duration_sec": 11.0962,
+   "channels": 1,
+   "loop": false,
+   "spatial": false,
+   "speaker": "tessa",
+   "loop_num": 3,
+   "chapter": "loop_3",
+   "text": "Field log. 10:14 PM. Gurney's moved. Signs on the wall. 'Quiet Hours.' I remember that sign.",
+   "segments": [
+    {
+     "start_sec": 0.1,
+     "end_sec": 1.167,
+     "text": "Field log."
+    },
+    {
+     "start_sec": 1.467,
+     "end_sec": 2.917,
+     "text": "10:14 PM."
+    },
+    {
+     "start_sec": 3.417,
+     "end_sec": 4.463,
+     "text": "Gurney's moved."
+    },
+    {
+     "start_sec": 4.863,
+     "end_sec": 6.057,
+     "text": "Signs on the wall."
+    },
+    {
+     "start_sec": 6.457,
+     "end_sec": 7.609,
+     "text": "'Quiet Hours.'"
+    },
+    {
+     "start_sec": 8.609,
+     "end_sec": 10.017,
+     "text": "I remember that sign."
+    }
+   ],
+   "context": "memo",
+   "whisper": false,
+   "lufs_target": -18.5,
+   "bytes": {
+    "m4a": 92286,
+    "ogg": 42394
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 32
+   }
+  },
+  "L3-01_ng": {
+   "path": "vo/tessa/L3-01_ng",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "vo",
+   "bus": "vo",
+   "duration_sec": 6.1856,
+   "channels": 1,
+   "loop": false,
+   "spatial": false,
+   "speaker": "tessa",
+   "loop_num": 3,
+   "chapter": "second_playthrough",
+   "text": "I know that sign because I read it every night, with my hands over my ears.",
+   "segments": [
+    {
+     "start_sec": 0.1,
+     "end_sec": 5.391,
+     "text": "I know that sign because I read it every night, with my hands over my ears."
+    }
+   ],
+   "context": "NG+ after L3-01",
+   "whisper": false,
+   "lufs_target": -21.0,
+   "second_playthrough": true,
+   "bytes": {
+    "m4a": 53421,
+    "ogg": 24601
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 32
+   }
+  },
+  "L3-02": {
+   "path": "vo/tessa/L3-02",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "vo",
+   "bus": "vo",
+   "duration_sec": 10.0541,
+   "channels": 1,
+   "loop": false,
+   "spatial": false,
+   "speaker": "tessa",
+   "loop_num": 3,
+   "chapter": "loop_3",
+   "text": "T.L., eleven. J.L., eleven. He was a centimetre taller. He made sure everyone knew it.",
+   "segments": [
+    {
+     "start_sec": 0.1,
+     "end_sec": 2.034,
+     "text": "T.L., eleven."
+    },
+    {
+     "start_sec": 2.384,
+     "end_sec": 4.314,
+     "text": "J.L., eleven."
+    },
+    {
+     "start_sec": 4.914,
+     "end_sec": 6.62,
+     "text": "He was a centimetre taller."
+    },
+    {
+     "start_sec": 7.04,
+     "end_sec": 8.832,
+     "text": "He made sure everyone knew it."
+    }
+   ],
+   "context": "height marks on the LA doorframe",
+   "whisper": false,
+   "lufs_target": -18.5,
+   "bytes": {
+    "m4a": 84792,
+    "ogg": 39314
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 32
+   }
+  },
+  "L3-03": {
+   "path": "vo/tessa/L3-03",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "vo",
+   "bus": "vo",
+   "duration_sec": 4.2346,
+   "channels": 1,
+   "loop": false,
+   "spatial": false,
+   "speaker": "tessa",
+   "loop_num": 3,
+   "chapter": "loop_3",
+   "text": "Dirty. It wasn't, last pass.",
+   "segments": [
+    {
+     "start_sec": 0.1,
+     "end_sec": 0.889,
+     "text": "Dirty."
+    },
+    {
+     "start_sec": 1.739,
+     "end_sec": 3.211,
+     "text": "It wasn't, last pass."
+    }
+   ],
+   "context": "first smudge on the gown hem",
+   "whisper": false,
+   "lufs_target": -18.5,
+   "bytes": {
+    "m4a": 36403,
+    "ogg": 15466
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 32
+   }
+  },
+  "L3-04": {
+   "path": "vo/tessa/L3-04",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "vo",
+   "bus": "vo",
+   "duration_sec": 5.0984,
+   "channels": 1,
+   "loop": false,
+   "spatial": false,
+   "speaker": "tessa",
+   "loop_num": 3,
+   "chapter": "loop_3",
+   "text": "I slept in one of those gowns. I wouldn't take it off.",
+   "segments": [
+    {
+     "start_sec": 0.1,
+     "end_sec": 2.041,
+     "text": "I slept in one of those gowns."
+    },
+    {
+     "start_sec": 2.541,
+     "end_sec": 3.949,
+     "text": "I wouldn't take it off."
+    }
+   ],
+   "context": "after the crouched figure vanishes",
+   "whisper": false,
+   "lufs_target": -18.5,
+   "bytes": {
+    "m4a": 43567,
+    "ogg": 19432
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 32
+   }
+  },
+  "L3-05": {
+   "path": "vo/tessa/L3-05",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "vo",
+   "bus": "vo",
+   "duration_sec": 2.1067,
+   "channels": 1,
+   "loop": false,
+   "spatial": false,
+   "speaker": "tessa",
+   "loop_num": 3,
+   "chapter": "loop_3",
+   "text": "Somebody's taken the keys.",
+   "segments": [
+    {
+     "start_sec": 0.1,
+     "end_sec": 1.807,
+     "text": "Somebody's taken the keys."
+    }
+   ],
+   "context": "the empty key board, the OBS hook still swinging (very quiet)",
+   "whisper": true,
+   "lufs_target": -18.5,
+   "bytes": {
+    "m4a": 18163,
+    "ogg": 8138
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 32
+   },
+   "source": "escalation_plan_v2 (gen_escalation_v2.py)"
+  },
+  "L3-06": {
+   "path": "vo/tessa/L3-06",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "vo",
+   "bus": "vo",
+   "duration_sec": 5.2131,
+   "channels": 1,
+   "loop": false,
+   "spatial": false,
+   "speaker": "tessa",
+   "loop_num": 3,
+   "chapter": "loop_3",
+   "text": "'Count twice.' ...They counted once.",
+   "segments": [
+    {
+     "start_sec": 0.1,
+     "end_sec": 1.124,
+     "text": "'Count twice.'"
+    },
+    {
+     "start_sec": 2.824,
+     "end_sec": 4.104,
+     "text": "...They counted once."
+    }
+   ],
+   "context": "after T-05",
+   "whisper": false,
+   "lufs_target": -18.5,
+   "bytes": {
+    "m4a": 41607,
+    "ogg": 17508
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 32
+   }
+  },
+  "L3-07": {
+   "path": "vo/tessa/L3-07",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "vo",
+   "bus": "vo",
+   "duration_sec": 4.7162,
+   "channels": 1,
+   "loop": false,
+   "spatial": false,
+   "speaker": "tessa",
+   "loop_num": 3,
+   "chapter": "loop_3",
+   "text": "He knocked like that all the time. Three and three.",
+   "segments": [
+    {
+     "start_sec": 0.1,
+     "end_sec": 1.849,
+     "text": "He knocked like that all the time."
+    },
+    {
+     "start_sec": 2.399,
+     "end_sec": 3.445,
+     "text": "Three and three."
+    }
+   ],
+   "context": "after T-04",
+   "whisper": false,
+   "lufs_target": -18.5,
+   "bytes": {
+    "m4a": 39266,
+    "ogg": 17599
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 32
+   }
+  },
+  "L4-01": {
+   "path": "vo/tessa/L4-01",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "vo",
+   "bus": "vo",
+   "duration_sec": 7.9004,
+   "channels": 1,
+   "loop": false,
+   "spatial": false,
+   "speaker": "tessa",
+   "loop_num": 4,
+   "chapter": "loop_4",
+   "text": "Field log. 10:14 PM. Infrasound's high. Watch the VU.",
+   "segments": [
+    {
+     "start_sec": 0.1,
+     "end_sec": 1.273,
+     "text": "Field log."
+    },
+    {
+     "start_sec": 1.573,
+     "end_sec": 3.301,
+     "text": "10:14 PM."
+    },
+    {
+     "start_sec": 3.751,
+     "end_sec": 5.117,
+     "text": "Infrasound's high."
+    },
+    {
+     "start_sec": 5.517,
+     "end_sec": 6.797,
+     "text": "Watch the VU."
+    }
+   ],
+   "context": "memo, whispered",
+   "whisper": true,
+   "lufs_target": -24.0,
+   "bytes": {
+    "m4a": 66580,
+    "ogg": 29982
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 32
+   }
+  },
+  "L4-02": {
+   "path": "vo/tessa/L4-02",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "vo",
+   "bus": "vo",
+   "duration_sec": 4.5512,
+   "channels": 1,
+   "loop": false,
+   "spatial": false,
+   "speaker": "tessa",
+   "loop_num": 4,
+   "chapter": "loop_4",
+   "text": "...It stopped. It's never stopped.",
+   "segments": [
+    {
+     "start_sec": 0.1,
+     "end_sec": 1.209,
+     "text": "...It stopped."
+    },
+    {
+     "start_sec": 2.059,
+     "end_sec": 3.617,
+     "text": "It's never stopped."
+    }
+   ],
+   "context": "AUDC vacuum, the ring stops (barely audible)",
+   "whisper": true,
+   "lufs_target": -24.0,
+   "bytes": {
+    "m4a": 39602,
+    "ogg": 16046
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 32
+   }
+  },
+  "L4-03": {
+   "path": "vo/tessa/L4-03",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "vo",
+   "bus": "vo",
+   "duration_sec": 8.252,
+   "channels": 1,
+   "loop": false,
+   "spatial": false,
+   "speaker": "tessa",
+   "loop_num": 4,
+   "chapter": "loop_4",
+   "text": "No reflections in here. Nothing comes back. Nothing should come back.",
+   "segments": [
+    {
+     "start_sec": 0.55,
+     "end_sec": 2.555,
+     "text": "No reflections in here."
+    },
+    {
+     "start_sec": 2.955,
+     "end_sec": 4.641,
+     "text": "Nothing comes back."
+    },
+    {
+     "start_sec": 5.491,
+     "end_sec": 7.283,
+     "text": "Nothing should come back."
+    }
+   ],
+   "context": "[/VACUUM], ring +6 dB, no echo in the booth",
+   "whisper": true,
+   "lufs_target": -24.0,
+   "bytes": {
+    "m4a": 68245,
+    "ogg": 30508
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 32
+   }
+  },
+  "L4-04": {
+   "path": "vo/tessa/L4-04",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "vo",
+   "bus": "vo",
+   "duration_sec": 1.872,
+   "channels": 1,
+   "loop": false,
+   "spatial": false,
+   "speaker": "tessa",
+   "loop_num": 4,
+   "chapter": "loop_4",
+   "text": "...She was right there.",
+   "segments": [
+    {
+     "start_sec": 0.1,
+     "end_sec": 1.572,
+     "text": "...She was right there."
+    }
+   ],
+   "context": "the translucent nurse at the end of the hall flickers out",
+   "whisper": true,
+   "lufs_target": -24.0,
+   "bytes": {
+    "m4a": 16492,
+    "ogg": 6777
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 32
+   },
+   "source": "escalation_plan_v2 (gen_escalation_v2.py)"
+  },
+  "L4-05": {
+   "path": "vo/tessa/L4-05",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "vo",
+   "bus": "vo",
+   "duration_sec": 5.2519,
+   "channels": 1,
+   "loop": false,
+   "spatial": false,
+   "speaker": "tessa",
+   "loop_num": 4,
+   "chapter": "loop_4",
+   "text": "Her eyes. ...They're crying ink.",
+   "segments": [
+    {
+     "start_sec": 0.1,
+     "end_sec": 1.209,
+     "text": "Her eyes."
+    },
+    {
+     "start_sec": 2.909,
+     "end_sec": 4.189,
+     "text": "...They're crying ink."
+    }
+   ],
+   "context": "after the key-ring lift",
+   "whisper": true,
+   "lufs_target": -24.0,
+   "bytes": {
+    "m4a": 41082,
+    "ogg": 17207
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 32
+   }
+  },
+  "L4-05_ng": {
+   "path": "vo/tessa/L4-05_ng",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "vo",
+   "bus": "vo",
+   "duration_sec": 6.9178,
+   "channels": 1,
+   "loop": false,
+   "spatial": false,
+   "speaker": "tessa",
+   "loop_num": 4,
+   "chapter": "second_playthrough",
+   "text": "She's crying because she's the one who held the keys. I'm not sure which of us I mean.",
+   "segments": [
+    {
+     "start_sec": 0.1,
+     "end_sec": 3.321,
+     "text": "She's crying because she's the one who held the keys."
+    },
+    {
+     "start_sec": 3.921,
+     "end_sec": 5.927,
+     "text": "I'm not sure which of us I mean."
+    }
+   ],
+   "context": "NG+ after L4-05",
+   "whisper": false,
+   "lufs_target": -21.0,
+   "second_playthrough": true,
+   "bytes": {
+    "m4a": 58238,
+    "ogg": 26650
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 32
+   }
+  },
+  "L4-06": {
+   "path": "vo/tessa/L4-06",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "vo",
+   "bus": "vo",
+   "duration_sec": 7.5408,
+   "channels": 1,
+   "loop": false,
+   "spatial": false,
+   "speaker": "tessa",
+   "loop_num": 4,
+   "chapter": "loop_4",
+   "text": "STATION. AUDIO. OBS. Observation.",
+   "segments": [
+    {
+     "start_sec": 0.1,
+     "end_sec": 1.103,
+     "text": "STATION."
+    },
+    {
+     "start_sec": 1.453,
+     "end_sec": 2.413,
+     "text": "AUDIO."
+    },
+    {
+     "start_sec": 2.763,
+     "end_sec": 4.277,
+     "text": "OBS."
+    },
+    {
+     "start_sec": 5.127,
+     "end_sec": 6.386,
+     "text": "Observation."
+    }
+   ],
+   "context": "key ring tags",
+   "whisper": false,
+   "lufs_target": -24.0,
+   "bytes": {
+    "m4a": 62875,
+    "ogg": 27595
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 32
+   }
+  },
+  "L5-01": {
+   "path": "vo/tessa/L5-01",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "vo",
+   "bus": "vo",
+   "duration_sec": 8.3835,
+   "channels": 1,
+   "loop": false,
+   "spatial": false,
+   "speaker": "tessa",
+   "loop_num": 5,
+   "chapter": "loop_5",
+   "text": "Field log. 10:14 PM. It's... quiet. I don't like how quiet it is.",
+   "segments": [
+    {
+     "start_sec": 0.1,
+     "end_sec": 1.188,
+     "text": "Field log."
+    },
+    {
+     "start_sec": 1.488,
+     "end_sec": 3.045,
+     "text": "10:14 PM."
+    },
+    {
+     "start_sec": 3.895,
+     "end_sec": 5.026,
+     "text": "It's... quiet."
+    },
+    {
+     "start_sec": 5.476,
+     "end_sec": 7.289,
+     "text": "I don't like how quiet it is."
+    }
+   ],
+   "context": "memo, clean quiet",
+   "whisper": false,
+   "lufs_target": -19.0,
+   "bytes": {
+    "m4a": 70586,
+    "ogg": 32067
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 32
+   }
+  },
+  "L5-02": {
+   "path": "vo/tessa/L5-02",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "vo",
+   "bus": "vo",
+   "duration_sec": 14.3899,
+   "channels": 1,
+   "loop": false,
+   "spatial": false,
+   "speaker": "tessa",
+   "loop_num": 5,
+   "chapter": "loop_5",
+   "text": "Eighty-eight. Normal. Flat as a table. Four k. Minus forty-five. Ringing at four-point-one. Then something happened to four k.",
+   "segments": [
+    {
+     "start_sec": 0.1,
+     "end_sec": 1.081,
+     "text": "Eighty-eight."
+    },
+    {
+     "start_sec": 1.431,
+     "end_sec": 2.221,
+     "text": "Normal."
+    },
+    {
+     "start_sec": 2.571,
+     "end_sec": 4.0,
+     "text": "Flat as a table."
+    },
+    {
+     "start_sec": 5.2,
+     "end_sec": 6.203,
+     "text": "Four k."
+    },
+    {
+     "start_sec": 6.503,
+     "end_sec": 7.911,
+     "text": "Minus forty-five."
+    },
+    {
+     "start_sec": 8.261,
+     "end_sec": 9.839,
+     "text": "Ringing at four-point-one."
+    },
+    {
+     "start_sec": 10.689,
+     "end_sec": 13.185,
+     "text": "Then something happened to four k."
+    }
+   ],
+   "context": "1988 intake audiogram + calibration card",
+   "whisper": false,
+   "lufs_target": -19.0,
+   "bytes": {
+    "m4a": 120328,
+    "ogg": 55114
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 32
+   }
+  },
+  "L5-03": {
+   "path": "vo/tessa/L5-03",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "vo",
+   "bus": "vo",
+   "duration_sec": 10.3895,
+   "channels": 1,
+   "loop": false,
+   "spatial": false,
+   "speaker": "tessa",
+   "loop_num": 5,
+   "chapter": "loop_5",
+   "text": "Every sample where something was in the room. The hole's the same shape. It's not the room dropping out. It's me.",
+   "segments": [
+    {
+     "start_sec": 0.1,
+     "end_sec": 3.023,
+     "text": "Every sample where something was in the room."
+    },
+    {
+     "start_sec": 3.473,
+     "end_sec": 5.03,
+     "text": "The hole's the same shape."
+    },
+    {
+     "start_sec": 5.88,
+     "end_sec": 7.779,
+     "text": "It's not the room dropping out."
+    },
+    {
+     "start_sec": 8.329,
+     "end_sec": 9.267,
+     "text": "It's me."
+    }
+   ],
+   "context": "Loop 1 samples, notch match",
+   "whisper": false,
+   "lufs_target": -19.0,
+   "bytes": {
+    "m4a": 87676,
+    "ogg": 40206
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 32
+   }
+  },
+  "L5-04": {
+   "path": "vo/tessa/L5-04",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "vo",
+   "bus": "vo",
+   "duration_sec": 7.7993,
+   "channels": 1,
+   "loop": false,
+   "spatial": false,
+   "speaker": "tessa",
+   "loop_num": 5,
+   "chapter": "loop_5",
+   "text": "That's the gown. I folded it like that. Corners in, like an envelope.",
+   "segments": [
+    {
+     "start_sec": 0.1,
+     "end_sec": 1.188,
+     "text": "That's the gown."
+    },
+    {
+     "start_sec": 2.788,
+     "end_sec": 4.303,
+     "text": "I folded it like that."
+    },
+    {
+     "start_sec": 4.723,
+     "end_sec": 6.749,
+     "text": "Corners in, like an envelope."
+    }
+   ],
+   "context": "intake Polaroid of Subject 04",
+   "whisper": false,
+   "lufs_target": -19.0,
+   "bytes": {
+    "m4a": 63996,
+    "ogg": 28558
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 32
+   }
+  },
+  "L5-05": {
+   "path": "vo/tessa/L5-05",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "vo",
+   "bus": "vo",
+   "duration_sec": 8.917,
+   "channels": 1,
+   "loop": false,
+   "spatial": false,
+   "speaker": "tessa",
+   "loop_num": 5,
+   "chapter": "loop_5",
+   "text": "'A child's height from the floor.' I wasn't trying to... It was supposed to be for a minute.",
+   "segments": [
+    {
+     "start_sec": 0.1,
+     "end_sec": 1.999,
+     "text": "'A child's height from the floor.'"
+    },
+    {
+     "start_sec": 3.699,
+     "end_sec": 5.128,
+     "text": "I wasn't trying to..."
+    },
+    {
+     "start_sec": 5.728,
+     "end_sec": 7.84,
+     "text": "It was supposed to be for a minute."
+    }
+   ],
+   "context": "after T-06, very quietly",
+   "whisper": false,
+   "lufs_target": -19.0,
+   "bytes": {
+    "m4a": 73129,
+    "ogg": 32582
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 32
+   }
+  },
+  "L5-06": {
+   "path": "vo/tessa/L5-06",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "vo",
+   "bus": "vo",
+   "duration_sec": 3.8597,
+   "channels": 1,
+   "loop": false,
+   "spatial": false,
+   "speaker": "tessa",
+   "loop_num": 5,
+   "chapter": "loop_5",
+   "text": "Eleven. There were twelve.",
+   "segments": [
+    {
+     "start_sec": 0.1,
+     "end_sec": 0.911,
+     "text": "Eleven."
+    },
+    {
+     "start_sec": 1.761,
+     "end_sec": 2.785,
+     "text": "There were twelve."
+    }
+   ],
+   "context": "after D-01 (second hand: twelve on roster)",
+   "whisper": false,
+   "lufs_target": -19.0,
+   "bytes": {
+    "m4a": 32251,
+    "ogg": 13741
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 32
+   }
+  },
+  "L5-06_ng": {
+   "path": "vo/tessa/L5-06_ng",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "vo",
+   "bus": "vo",
+   "duration_sec": 5.7844,
+   "channels": 1,
+   "loop": false,
+   "spatial": false,
+   "speaker": "tessa",
+   "loop_num": 5,
+   "chapter": "second_playthrough",
+   "text": "They counted eleven. I counted one. Me.",
+   "segments": [
+    {
+     "start_sec": 0.1,
+     "end_sec": 1.743,
+     "text": "They counted eleven."
+    },
+    {
+     "start_sec": 2.193,
+     "end_sec": 3.451,
+     "text": "I counted one."
+    },
+    {
+     "start_sec": 3.951,
+     "end_sec": 4.677,
+     "text": "Me."
+    }
+   ],
+   "context": "NG+ after L5-06",
+   "whisper": false,
+   "lufs_target": -21.0,
+   "second_playthrough": true,
+   "bytes": {
+    "m4a": 49021,
+    "ogg": 21568
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 32
+   }
+  },
+  "L5-07": {
+   "path": "vo/tessa/L5-07",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "vo",
+   "bus": "vo",
+   "duration_sec": 4.2907,
+   "channels": 1,
+   "loop": false,
+   "spatial": false,
+   "speaker": "tessa",
+   "loop_num": 5,
+   "chapter": "loop_5",
+   "text": "Jammed. Of course it jammed.",
+   "segments": [
+    {
+     "start_sec": 0.1,
+     "end_sec": 0.932,
+     "text": "Jammed."
+    },
+    {
+     "start_sec": 1.782,
+     "end_sec": 3.169,
+     "text": "Of course it jammed."
+    }
+   ],
+   "context": "OBS key jams in the grille padlock",
+   "whisper": false,
+   "lufs_target": -19.0,
+   "bytes": {
+    "m4a": 36221,
+    "ogg": 15348
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 32
+   }
+  },
+  "L6-01": {
+   "path": "vo/tessa/L6-01",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "vo",
+   "bus": "vo",
+   "duration_sec": 12.7314,
+   "channels": 1,
+   "loop": false,
+   "spatial": false,
+   "speaker": "tessa",
+   "loop_num": 6,
+   "chapter": "loop_6",
+   "text": "Field log. 10:14 PM. Lights are out. Same corridor. Same spots. Every one of those prints had somebody on it.",
+   "segments": [
+    {
+     "start_sec": 0.1,
+     "end_sec": 1.209,
+     "text": "Field log."
+    },
+    {
+     "start_sec": 1.509,
+     "end_sec": 3.067,
+     "text": "10:14 PM."
+    },
+    {
+     "start_sec": 4.017,
+     "end_sec": 5.275,
+     "text": "Lights are out."
+    },
+    {
+     "start_sec": 6.125,
+     "end_sec": 7.363,
+     "text": "Same corridor."
+    },
+    {
+     "start_sec": 7.913,
+     "end_sec": 9.022,
+     "text": "Same spots."
+    },
+    {
+     "start_sec": 9.722,
+     "end_sec": 12.431,
+     "text": "Every one of those prints had somebody on it."
+    }
+   ],
+   "context": "memo, lights out",
+   "whisper": false,
+   "lufs_target": -19.0,
+   "bytes": {
+    "m4a": 97853,
+    "ogg": 45536
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 32
+   },
+   "source": "escalation_plan_v2 (gen_escalation_v2.py)"
+  },
+  "L6-02": {
+   "path": "vo/tessa/L6-02",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "vo",
+   "bus": "vo",
+   "duration_sec": 2.4054,
+   "channels": 1,
+   "loop": false,
+   "spatial": false,
+   "speaker": "tessa",
+   "loop_num": 6,
+   "chapter": "loop_6",
+   "text": "It isn't dark because they're gone.",
+   "segments": [
+    {
+     "start_sec": 0.1,
+     "end_sec": 2.105,
+     "text": "It isn't dark because they're gone."
+    }
+   ],
+   "context": "the dark stretch, the nurses still walking",
+   "whisper": false,
+   "lufs_target": -19.0,
+   "bytes": {
+    "m4a": 20492,
+    "ogg": 9319
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 32
+   },
+   "source": "escalation_plan_v2 (gen_escalation_v2.py)"
+  },
+  "L6-03": {
+   "path": "vo/tessa/L6-03",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "vo",
+   "bus": "vo",
+   "duration_sec": 4.1671,
+   "channels": 1,
+   "loop": false,
+   "spatial": false,
+   "speaker": "tessa",
+   "loop_num": 6,
+   "chapter": "loop_6",
+   "text": "Subject 04. Gone.",
+   "segments": [
+    {
+     "start_sec": 0.1,
+     "end_sec": 1.423,
+     "text": "Subject 04."
+    },
+    {
+     "start_sec": 2.273,
+     "end_sec": 2.998,
+     "text": "Gone."
+    }
+   ],
+   "context": "empty LA shelf",
+   "whisper": false,
+   "lufs_target": -19.0,
+   "bytes": {
+    "m4a": 35111,
+    "ogg": 15109
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 32
+   }
+  },
+  "L6-04": {
+   "path": "vo/tessa/L6-04",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "vo",
+   "bus": "vo",
+   "duration_sec": 8.8035,
+   "channels": 1,
+   "loop": false,
+   "spatial": false,
+   "speaker": "tessa",
+   "loop_num": 6,
+   "chapter": "loop_6",
+   "text": "'Observed covering her ears in a silent room.' Same notch. I know what the room sounded like.",
+   "segments": [
+    {
+     "start_sec": 0.1,
+     "end_sec": 3.193,
+     "text": "'Observed covering her ears in a silent room.'"
+    },
+    {
+     "start_sec": 4.043,
+     "end_sec": 5.195,
+     "text": "Same notch."
+    },
+    {
+     "start_sec": 5.645,
+     "end_sec": 7.736,
+     "text": "I know what the room sounded like."
+    }
+   ],
+   "context": "after T-07",
+   "whisper": false,
+   "lufs_target": -19.0,
+   "bytes": {
+    "m4a": 73752,
+    "ogg": 34273
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 32
+   }
+  },
+  "L6-05": {
+   "path": "vo/tessa/L6-05",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "vo",
+   "bus": "vo",
+   "duration_sec": 6.4594,
+   "channels": 1,
+   "loop": false,
+   "spatial": false,
+   "speaker": "tessa",
+   "loop_num": 6,
+   "chapter": "loop_6",
+   "text": "Mute off. It was on the whole time. Nobody heard it.",
+   "segments": [
+    {
+     "start_sec": 0.1,
+     "end_sec": 0.975,
+     "text": "Mute off."
+    },
+    {
+     "start_sec": 1.825,
+     "end_sec": 3.489,
+     "text": "It was on the whole time."
+    },
+    {
+     "start_sec": 3.989,
+     "end_sec": 5.226,
+     "text": "Nobody heard it."
+    }
+   ],
+   "context": "MUTE key to NORMAL at the fire panel",
+   "whisper": false,
+   "lufs_target": -19.0,
+   "bytes": {
+    "m4a": 54219,
+    "ogg": 23720
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 32
+   }
+  },
+  "L6-05_ng": {
+   "path": "vo/tessa/L6-05_ng",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "vo",
+   "bus": "vo",
+   "duration_sec": 4.8605,
+   "channels": 1,
+   "loop": false,
+   "spatial": false,
+   "speaker": "tessa",
+   "loop_num": 6,
+   "chapter": "second_playthrough",
+   "text": "The panic wasn't the alarm. It was that it was off.",
+   "segments": [
+    {
+     "start_sec": 0.1,
+     "end_sec": 1.999,
+     "text": "The panic wasn't the alarm."
+    },
+    {
+     "start_sec": 2.499,
+     "end_sec": 3.949,
+     "text": "It was that it was off."
+    }
+   ],
+   "context": "NG+ after L6-05",
+   "whisper": false,
+   "lufs_target": -21.0,
+   "second_playthrough": true,
+   "bytes": {
+    "m4a": 42079,
+    "ogg": 18478
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 32
+   }
+  },
+  "L6-06": {
+   "path": "vo/tessa/L6-06",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "vo",
+   "bus": "vo",
+   "duration_sec": 4.2732,
+   "channels": 1,
+   "loop": false,
+   "spatial": false,
+   "speaker": "tessa",
+   "loop_num": 6,
+   "chapter": "loop_6",
+   "text": "Still jammed. Not yet.",
+   "segments": [
+    {
+     "start_sec": 0.1,
+     "end_sec": 1.316,
+     "text": "Still jammed."
+    },
+    {
+     "start_sec": 2.166,
+     "end_sec": 3.105,
+     "text": "Not yet."
+    }
+   ],
+   "context": "OBS key still jams",
+   "whisper": false,
+   "lufs_target": -19.0,
+   "bytes": {
+    "m4a": 35685,
+    "ogg": 15000
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 32
+   }
+  },
+  "L7-01": {
+   "path": "vo/tessa/L7-01",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "vo",
+   "bus": "vo",
+   "duration_sec": 7.9621,
+   "channels": 1,
+   "loop": false,
+   "spatial": false,
+   "speaker": "tessa",
+   "loop_num": 7,
+   "chapter": "loop_7",
+   "text": "Field log. 10:14 PM. Still 10:14 PM.",
+   "segments": [
+    {
+     "start_sec": 0.1,
+     "end_sec": 1.401,
+     "text": "Field log."
+    },
+    {
+     "start_sec": 1.751,
+     "end_sec": 3.373,
+     "text": "10:14 PM."
+    },
+    {
+     "start_sec": 4.573,
+     "end_sec": 6.706,
+     "text": "Still 10:14 PM."
+    }
+   ],
+   "context": "beat 1, memo at the service door",
+   "whisper": false,
+   "lufs_target": -19.5,
+   "bytes": {
+    "m4a": 66990,
+    "ogg": 29864
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 32
+   }
+  },
+  "L7-01b": {
+   "path": "vo/tessa/L7-01b",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "vo",
+   "bus": "vo",
+   "duration_sec": 2.4269,
+   "channels": 1,
+   "loop": false,
+   "spatial": false,
+   "speaker": "tessa",
+   "loop_num": 7,
+   "chapter": "loop_7",
+   "text": "It turned.",
+   "segments": [
+    {
+     "start_sec": 0.1,
+     "end_sec": 1.209,
+     "text": "It turned."
+    }
+   ],
+   "context": "beat 1, OBS key turns freely",
+   "whisper": false,
+   "lufs_target": -19.5,
+   "bytes": {
+    "m4a": 20297,
+    "ogg": 8248
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 32
+   }
+  },
+  "L7-02": {
+   "path": "vo/tessa/L7-02",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "vo",
+   "bus": "vo",
+   "duration_sec": 5.5036,
+   "channels": 1,
+   "loop": false,
+   "spatial": false,
+   "speaker": "tessa",
+   "loop_num": 7,
+   "chapter": "loop_7",
+   "text": "Fourteen seconds. That's all that's left of him.",
+   "segments": [
+    {
+     "start_sec": 0.1,
+     "end_sec": 1.7,
+     "text": "Fourteen seconds."
+    },
+    {
+     "start_sec": 2.25,
+     "end_sec": 4.319,
+     "text": "That's all that's left of him."
+    }
+   ],
+   "context": "beat 2, facing the dark glass, T-08 looping",
+   "whisper": false,
+   "lufs_target": -19.5,
+   "bytes": {
+    "m4a": 45859,
+    "ogg": 20922
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 32
+   }
+  },
+  "L7-04": {
+   "path": "vo/tessa/L7-04",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "vo",
+   "bus": "vo",
+   "duration_sec": 2.3887,
+   "channels": 1,
+   "loop": false,
+   "spatial": false,
+   "speaker": "tessa",
+   "loop_num": 7,
+   "chapter": "loop_7",
+   "text": "Same height.",
+   "segments": [
+    {
+     "start_sec": 0.1,
+     "end_sec": 1.359,
+     "text": "Same height."
+    }
+   ],
+   "context": "beat 4, flashlight on the glass (whispering)",
+   "whisper": true,
+   "lufs_target": -19.5,
+   "bytes": {
+    "m4a": 20324,
+    "ogg": 8254
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 32
+   }
+  },
+  "L7-06": {
+   "path": "vo/tessa/L7-06",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "vo",
+   "bus": "vo",
+   "duration_sec": 2.1389,
+   "channels": 1,
+   "loop": false,
+   "spatial": false,
+   "speaker": "tessa",
+   "loop_num": 7,
+   "chapter": "loop_7",
+   "text": "...Oh.",
+   "segments": [
+    {
+     "start_sec": 0.1,
+     "end_sec": 0.975,
+     "text": "...Oh."
+    }
+   ],
+   "context": "beat 6, the reflection is her own",
+   "whisper": false,
+   "lufs_target": -19.5,
+   "bytes": {
+    "m4a": 17697,
+    "ogg": 7033
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 32
+   }
+  },
+  "L7-07": {
+   "path": "vo/tessa/L7-07",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "vo",
+   "bus": "vo",
+   "duration_sec": 7.9169,
+   "channels": 1,
+   "loop": false,
+   "spatial": false,
+   "speaker": "tessa",
+   "loop_num": 7,
+   "chapter": "loop_7",
+   "text": "It was me. It was always me. Standing here. Not hearing.",
+   "segments": [
+    {
+     "start_sec": 0.1,
+     "end_sec": 1.124,
+     "text": "It was me."
+    },
+    {
+     "start_sec": 1.974,
+     "end_sec": 3.382,
+     "text": "It was always me."
+    },
+    {
+     "start_sec": 3.932,
+     "end_sec": 5.148,
+     "text": "Standing here."
+    },
+    {
+     "start_sec": 5.598,
+     "end_sec": 6.707,
+     "text": "Not hearing."
+    }
+   ],
+   "context": "beat 7, her own face",
+   "whisper": false,
+   "lufs_target": -19.5,
+   "bytes": {
+    "m4a": 65785,
+    "ogg": 29433
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 32
+   }
+  },
+  "L7-08": {
+   "path": "vo/tessa/L7-08",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "vo",
+   "bus": "vo",
+   "duration_sec": 2.3773,
+   "channels": 1,
+   "loop": false,
+   "spatial": false,
+   "speaker": "tessa",
+   "loop_num": 7,
+   "chapter": "loop_7",
+   "text": "Subtraction off.",
+   "segments": [
+    {
+     "start_sec": 0.1,
+     "end_sec": 1.38,
+     "text": "Subtraction off."
+    }
+   ],
+   "context": "beat 8, [/VACUUM], an instruction",
+   "whisper": false,
+   "lufs_target": -19.5,
+   "bytes": {
+    "m4a": 20235,
+    "ogg": 8621
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 32
+   }
+  },
+  "L7-09": {
+   "path": "vo/tessa/L7-09",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "vo",
+   "bus": "vo",
+   "duration_sec": 8.2006,
+   "channels": 1,
+   "loop": false,
+   "spatial": false,
+   "speaker": "tessa",
+   "loop_num": 7,
+   "chapter": "loop_7",
+   "text": "You could hear me. I'm sorry. I could hear you too. I just made it stop.",
+   "segments": [
+    {
+     "start_sec": 0.1,
+     "end_sec": 1.231,
+     "text": "You could hear me."
+    },
+    {
+     "start_sec": 2.081,
+     "end_sec": 3.105,
+     "text": "I'm sorry."
+    },
+    {
+     "start_sec": 3.655,
+     "end_sec": 5.148,
+     "text": "I could hear you too."
+    },
+    {
+     "start_sec": 5.598,
+     "end_sec": 7.177,
+     "text": "I just made it stop."
+    }
+   ],
+   "context": "beat 9, after the 08.4 s breath",
+   "whisper": false,
+   "lufs_target": -19.5,
+   "bytes": {
+    "m4a": 69600,
+    "ogg": 30724
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 32
+   }
+  },
+  "L7-10": {
+   "path": "vo/tessa/L7-10",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "vo",
+   "bus": "vo",
+   "duration_sec": 4.0777,
+   "channels": 1,
+   "loop": false,
+   "spatial": false,
+   "speaker": "tessa",
+   "loop_num": 7,
+   "chapter": "loop_7",
+   "text": "It's open. I'm here.",
+   "segments": [
+    {
+     "start_sec": 0.1,
+     "end_sec": 1.124,
+     "text": "It's open."
+    },
+    {
+     "start_sec": 1.974,
+     "end_sec": 2.934,
+     "text": "I'm here."
+    }
+   ],
+   "context": "beat 10, bolt open (splice echo L7-10_echo follows from inside the booth)",
+   "whisper": false,
+   "lufs_target": -19.5,
+   "bytes": {
+    "m4a": 34267,
+    "ogg": 14546
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 32
+   }
+  },
+  "L7-10_echo": {
+   "path": "vo/tessa/L7-10_echo",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "vo",
+   "bus": "vo",
+   "duration_sec": 2.1337,
+   "channels": 1,
+   "loop": false,
+   "spatial": true,
+   "speaker": "tessa",
+   "loop_num": 7,
+   "chapter": "loop_7",
+   "text": "...I'm here.",
+   "context": "[SPLICE] final echo from inside the booth, then f_echoes_retired",
+   "splice_echo_source": true,
+   "echo_of": "L7-10",
+   "note": "Feed through the splice chain (delay 2.000 s from the end of the source line's matching words, colour, HRTF at the figure spot). Never play dry.",
+   "bytes": {
+    "m4a": 17796,
+    "ogg": 7562
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 32
+   }
+  },
+  "L7-10_ng": {
+   "path": "vo/tessa/L7-10_ng",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "vo",
+   "bus": "vo",
+   "duration_sec": 5.3582,
+   "channels": 1,
+   "loop": false,
+   "spatial": false,
+   "speaker": "tessa",
+   "loop_num": 7,
+   "chapter": "second_playthrough",
+   "text": "I walked this corridor seven times and went past it every one.",
+   "segments": [
+    {
+     "start_sec": 0.1,
+     "end_sec": 4.367,
+     "text": "I walked this corridor seven times and went past it every one."
+    }
+   ],
+   "context": "NG+ after the bolt",
+   "whisper": false,
+   "lufs_target": -21.0,
+   "second_playthrough": true,
+   "bytes": {
+    "m4a": 45936,
+    "ogg": 20966
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 32
+   }
+  },
+  "S1-01": {
+   "path": "vo/tessa/S1-01",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "vo",
+   "bus": "vo",
+   "duration_sec": 14.3609,
+   "channels": 1,
+   "loop": false,
+   "spatial": false,
+   "speaker": "tessa",
+   "loop_num": 1,
+   "chapter": "loop_1",
+   "text": "Field log. First December, 10:14 PM. Vane Institute, east wing, Corridor B. Ambient's about thirty-eight dB. Ignore anything around four k, that's me.",
+   "segments": [
+    {
+     "start_sec": 0.1,
+     "end_sec": 1.167,
+     "text": "Field log."
+    },
+    {
+     "start_sec": 1.467,
+     "end_sec": 3.899,
+     "text": "First December, 10:14 PM."
+    },
+    {
+     "start_sec": 4.349,
+     "end_sec": 7.079,
+     "text": "Vane Institute, east wing, Corridor B."
+    },
+    {
+     "start_sec": 7.579,
+     "end_sec": 9.649,
+     "text": "Ambient's about thirty-eight dB."
+    },
+    {
+     "start_sec": 10.199,
+     "end_sec": 13.185,
+     "text": "Ignore anything around four k, that's me."
+    }
+   ],
+   "context": "memo at the service door",
+   "whisper": false,
+   "lufs_target": -18.0,
+   "bytes": {
+    "m4a": 120156,
+    "ogg": 57619
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 32
+   }
+  },
+  "S1-01_ng": {
+   "path": "vo/tessa/S1-01_ng",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "vo",
+   "bus": "vo",
+   "duration_sec": 3.4503,
+   "channels": 1,
+   "loop": false,
+   "spatial": false,
+   "speaker": "tessa",
+   "loop_num": 1,
+   "chapter": "second_playthrough",
+   "text": "...I said 'that's me' and didn't hear myself.",
+   "segments": [
+    {
+     "start_sec": 0.1,
+     "end_sec": 2.532,
+     "text": "...I said 'that's me' and didn't hear myself."
+    }
+   ],
+   "context": "NG+ after S1-01",
+   "whisper": false,
+   "lufs_target": -21.0,
+   "second_playthrough": true,
+   "bytes": {
+    "m4a": 29414,
+    "ogg": 13093
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 32
+   }
+  },
+  "S1-01b": {
+   "path": "vo/tessa/S1-01b",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "vo",
+   "bus": "vo",
+   "duration_sec": 7.632,
+   "channels": 1,
+   "loop": false,
+   "spatial": false,
+   "speaker": "tessa",
+   "loop_num": 1,
+   "chapter": "loop_1",
+   "text": "'Subjects on wing: eleven.' Chalk. That's thirty-eight years of dust on it.",
+   "segments": [
+    {
+     "start_sec": 0.1,
+     "end_sec": 2.212,
+     "text": "'Subjects on wing: eleven.'"
+    },
+    {
+     "start_sec": 2.612,
+     "end_sec": 3.38,
+     "text": "Chalk."
+    },
+    {
+     "start_sec": 4.23,
+     "end_sec": 6.342,
+     "text": "That's thirty-eight years of dust on it."
+    }
+   ],
+   "context": "reading the head-count board",
+   "whisper": false,
+   "lufs_target": -18.0,
+   "bytes": {
+    "m4a": 64054,
+    "ogg": 29035
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 32
+   }
+  },
+  "S1-02": {
+   "path": "vo/tessa/S1-02",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "vo",
+   "bus": "vo",
+   "duration_sec": 2.8093,
+   "channels": 1,
+   "loop": false,
+   "spatial": false,
+   "speaker": "tessa",
+   "loop_num": 1,
+   "chapter": "loop_1",
+   "text": "...Door's heavier than it looks.",
+   "segments": [
+    {
+     "start_sec": 0.1,
+     "end_sec": 1.764,
+     "text": "...Door's heavier than it looks."
+    }
+   ],
+   "context": "service door latches behind her",
+   "whisper": false,
+   "lufs_target": -18.0,
+   "bytes": {
+    "m4a": 24106,
+    "ogg": 10211
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 32
+   }
+  },
+  "S1-03": {
+   "path": "vo/tessa/S1-03",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "vo",
+   "bus": "vo",
+   "duration_sec": 10.3836,
+   "channels": 1,
+   "loop": false,
+   "spatial": false,
+   "speaker": "tessa",
+   "loop_num": 1,
+   "chapter": "loop_1",
+   "text": "Slap-back off the far wall. Two seconds is too long for this corridor, though. Thirty-four metres there and back is a fifth of that.",
+   "segments": [
+    {
+     "start_sec": 0.1,
+     "end_sec": 1.935,
+     "text": "Slap-back off the far wall."
+    },
+    {
+     "start_sec": 2.785,
+     "end_sec": 5.665,
+     "text": "Two seconds is too long for this corridor, though."
+    },
+    {
+     "start_sec": 6.085,
+     "end_sec": 9.391,
+     "text": "Thirty-four metres there and back is a fifth of that."
+    }
+   ],
+   "context": "noticing the splice echo",
+   "whisper": false,
+   "lufs_target": -18.0,
+   "bytes": {
+    "m4a": 88289,
+    "ogg": 41078
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 32
+   }
+  },
+  "S1-04": {
+   "path": "vo/tessa/S1-04",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "vo",
+   "bus": "vo",
+   "duration_sec": 7.137,
+   "channels": 1,
+   "loop": false,
+   "spatial": false,
+   "speaker": "tessa",
+   "loop_num": 1,
+   "chapter": "loop_1",
+   "text": "Sleep-study gowns. They issued these for the overnight sessions. They scratched.",
+   "segments": [
+    {
+     "start_sec": 0.1,
+     "end_sec": 1.423,
+     "text": "Sleep-study gowns."
+    },
+    {
+     "start_sec": 1.773,
+     "end_sec": 4.29,
+     "text": "They issued these for the overnight sessions."
+    },
+    {
+     "start_sec": 5.14,
+     "end_sec": 6.143,
+     "text": "They scratched."
+    }
+   ],
+   "context": "folded gown in the Linen Alcove",
+   "whisper": false,
+   "lufs_target": -18.0,
+   "bytes": {
+    "m4a": 60719,
+    "ogg": 27423
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 32
+   }
+  },
+  "S1-04b": {
+   "path": "vo/tessa/S1-04b",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "vo",
+   "bus": "vo",
+   "duration_sec": 4.4913,
+   "channels": 1,
+   "loop": false,
+   "spatial": false,
+   "speaker": "tessa",
+   "loop_num": 1,
+   "chapter": "loop_1",
+   "text": "Subject 04. Nineteenth of November.",
+   "segments": [
+    {
+     "start_sec": 0.1,
+     "end_sec": 1.38,
+     "text": "Subject 04."
+    },
+    {
+     "start_sec": 1.83,
+     "end_sec": 3.259,
+     "text": "Nineteenth of November."
+    }
+   ],
+   "context": "reading the gown tag",
+   "whisper": false,
+   "lufs_target": -18.0,
+   "bytes": {
+    "m4a": 37699,
+    "ogg": 16852
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 32
+   }
+  },
+  "S1-05": {
+   "path": "vo/tessa/S1-05",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "vo",
+   "bus": "vo",
+   "duration_sec": 5.9002,
+   "channels": 1,
+   "loop": false,
+   "spatial": false,
+   "speaker": "tessa",
+   "loop_num": 1,
+   "chapter": "loop_1",
+   "text": "That's ash. This wing didn't burn. The tape room did.",
+   "segments": [
+    {
+     "start_sec": 0.1,
+     "end_sec": 0.975,
+     "text": "That's ash."
+    },
+    {
+     "start_sec": 1.825,
+     "end_sec": 3.147,
+     "text": "This wing didn't burn."
+    },
+    {
+     "start_sec": 3.547,
+     "end_sec": 4.785,
+     "text": "The tape room did."
+    }
+   ],
+   "context": "ash smear on the alcove doorframe",
+   "whisper": false,
+   "lufs_target": -18.0,
+   "bytes": {
+    "m4a": 49647,
+    "ogg": 22284
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 32
+   }
+  },
+  "S1-05_ng": {
+   "path": "vo/tessa/S1-05_ng",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "vo",
+   "bus": "vo",
+   "duration_sec": 3.7161,
+   "channels": 1,
+   "loop": false,
+   "spatial": false,
+   "speaker": "tessa",
+   "loop_num": 1,
+   "chapter": "second_playthrough",
+   "text": "It was a hand. Mine.",
+   "segments": [
+    {
+     "start_sec": 0.1,
+     "end_sec": 1.273,
+     "text": "It was a hand."
+    },
+    {
+     "start_sec": 1.823,
+     "end_sec": 2.591,
+     "text": "Mine."
+    }
+   ],
+   "context": "NG+ after S1-05",
+   "whisper": false,
+   "lufs_target": -21.0,
+   "second_playthrough": true,
+   "bytes": {
+    "m4a": 31373,
+    "ogg": 13042
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 32
+   }
+  },
+  "S1-07": {
+   "path": "vo/tessa/S1-07",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "vo",
+   "bus": "vo",
+   "duration_sec": 5.8575,
+   "channels": 1,
+   "loop": false,
+   "spatial": false,
+   "speaker": "tessa",
+   "loop_num": 1,
+   "chapter": "loop_1",
+   "text": "Whatever that was, it was my height. Tall people don't hide well.",
+   "segments": [
+    {
+     "start_sec": 0.1,
+     "end_sec": 2.191,
+     "text": "Whatever that was, it was my height."
+    },
+    {
+     "start_sec": 3.041,
+     "end_sec": 4.641,
+     "text": "Tall people don't hide well."
+    }
+   ],
+   "context": "booth reflection during calibration",
+   "whisper": false,
+   "lufs_target": -18.0,
+   "bytes": {
+    "m4a": 49717,
+    "ogg": 22160
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 32
+   }
+  },
+  "S1-07_ng": {
+   "path": "vo/tessa/S1-07_ng",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "vo",
+   "bus": "vo",
+   "duration_sec": 3.3742,
+   "channels": 1,
+   "loop": false,
+   "spatial": false,
+   "speaker": "tessa",
+   "loop_num": 1,
+   "chapter": "second_playthrough",
+   "text": "It was my height because it was me.",
+   "segments": [
+    {
+     "start_sec": 0.1,
+     "end_sec": 2.34,
+     "text": "It was my height because it was me."
+    }
+   ],
+   "context": "NG+ after S1-07",
+   "whisper": false,
+   "lufs_target": -21.0,
+   "second_playthrough": true,
+   "bytes": {
+    "m4a": 28468,
+    "ogg": 12492
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 32
+   }
+  },
+  "S1-07b": {
+   "path": "vo/tessa/S1-07b",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "vo",
+   "bus": "vo",
+   "duration_sec": 5.0591,
+   "channels": 1,
+   "loop": false,
+   "spatial": false,
+   "speaker": "tessa",
+   "loop_num": 1,
+   "chapter": "loop_1",
+   "text": "Left, four k, minus forty-five. Same as always.",
+   "segments": [
+    {
+     "start_sec": 0.1,
+     "end_sec": 2.553,
+     "text": "Left, four k, minus forty-five."
+    },
+    {
+     "start_sec": 2.933,
+     "end_sec": 4.107,
+     "text": "Same as always."
+    }
+   ],
+   "context": "reading her calibration card (pen click follows)",
+   "whisper": false,
+   "lufs_target": -18.0,
+   "bytes": {
+    "m4a": 43058,
+    "ogg": 19800
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 32
+   }
+  },
+  "S1-08": {
+   "path": "vo/tessa/S1-08",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "vo",
+   "bus": "vo",
+   "duration_sec": 7.903,
+   "channels": 1,
+   "loop": false,
+   "spatial": false,
+   "speaker": "tessa",
+   "loop_num": 1,
+   "chapter": "loop_1",
+   "text": "That's a hand. Flat palm, small. A child's palm, if I had to guess, and I'd rather not.",
+   "segments": [
+    {
+     "start_sec": 0.1,
+     "end_sec": 1.103,
+     "text": "That's a hand."
+    },
+    {
+     "start_sec": 1.553,
+     "end_sec": 2.897,
+     "text": "Flat palm, small."
+    },
+    {
+     "start_sec": 3.447,
+     "end_sec": 6.796,
+     "text": "A child's palm, if I had to guess, and I'd rather not."
+    }
+   ],
+   "context": "T-01 playback",
+   "whisper": false,
+   "lufs_target": -18.0,
+   "bytes": {
+    "m4a": 66757,
+    "ogg": 30972
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 32
+   }
+  },
+  "S1-09": {
+   "path": "vo/tessa/S1-09",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "vo",
+   "bus": "vo",
+   "duration_sec": 8.1432,
+   "channels": 1,
+   "loop": false,
+   "spatial": false,
+   "speaker": "tessa",
+   "loop_num": 1,
+   "chapter": "loop_1",
+   "text": "Pattern's too regular for thermal ticking. Three, three, then panic. I don't write 'panic' in reports.",
+   "segments": [
+    {
+     "start_sec": 0.1,
+     "end_sec": 2.511,
+     "text": "Pattern's too regular for thermal ticking."
+    },
+    {
+     "start_sec": 2.931,
+     "end_sec": 4.531,
+     "text": "Three, three, then panic."
+    },
+    {
+     "start_sec": 5.381,
+     "end_sec": 7.109,
+     "text": "I don't write 'panic' in reports."
+    }
+   ],
+   "context": "T-01 playback",
+   "whisper": false,
+   "lufs_target": -18.0,
+   "bytes": {
+    "m4a": 68704,
+    "ogg": 31741
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 32
+   }
+  },
+  "S1-10": {
+   "path": "vo/tessa/S1-10",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "vo",
+   "bus": "vo",
+   "duration_sec": 11.9165,
+   "channels": 1,
+   "loop": false,
+   "spatial": false,
+   "speaker": "tessa",
+   "loop_num": 1,
+   "chapter": "loop_1",
+   "text": "Interesting. The room's dropping out right around four k. Must be my card subtraction, double-applied. Note to self: check the card.",
+   "segments": [
+    {
+     "start_sec": 0.1,
+     "end_sec": 1.06,
+     "text": "Interesting."
+    },
+    {
+     "start_sec": 1.51,
+     "end_sec": 4.606,
+     "text": "The room's dropping out right around four k."
+    },
+    {
+     "start_sec": 5.026,
+     "end_sec": 8.012,
+     "text": "Must be my card subtraction, double-applied."
+    },
+    {
+     "start_sec": 8.512,
+     "end_sec": 10.705,
+     "text": "Note to self: check the card."
+    }
+   ],
+   "context": "first notched sample (smp_L1_cal)",
+   "whisper": false,
+   "lufs_target": -18.0,
+   "bytes": {
+    "m4a": 100182,
+    "ogg": 47473
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 32
+   }
+  },
+  "S1-11": {
+   "path": "vo/tessa/S1-11",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "vo",
+   "bus": "vo",
+   "duration_sec": 9.5209,
+   "channels": 1,
+   "loop": false,
+   "spatial": false,
+   "speaker": "tessa",
+   "loop_num": 1,
+   "chapter": "loop_1",
+   "text": "That's not this door. That's a slide-bolt. From the outside. You only hear the second stage from the outside.",
+   "segments": [
+    {
+     "start_sec": 0.1,
+     "end_sec": 1.359,
+     "text": "That's not this door."
+    },
+    {
+     "start_sec": 2.359,
+     "end_sec": 3.703,
+     "text": "That's a slide-bolt."
+    },
+    {
+     "start_sec": 4.103,
+     "end_sec": 5.297,
+     "text": "From the outside."
+    },
+    {
+     "start_sec": 5.747,
+     "end_sec": 8.414,
+     "text": "You only hear the second stage from the outside."
+    }
+   ],
+   "context": "Room 9 bolt echo after the NS door",
+   "whisper": false,
+   "lufs_target": -18.0,
+   "bytes": {
+    "m4a": 80264,
+    "ogg": 36832
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 32
+   }
+  },
+  "S1-11_ng": {
+   "path": "vo/tessa/S1-11_ng",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "vo",
+   "bus": "vo",
+   "duration_sec": 3.7146,
+   "channels": 1,
+   "loop": false,
+   "spatial": false,
+   "speaker": "tessa",
+   "loop_num": 1,
+   "chapter": "second_playthrough",
+   "text": "Room 9. From my side.",
+   "segments": [
+    {
+     "start_sec": 0.1,
+     "end_sec": 1.124,
+     "text": "Room 9."
+    },
+    {
+     "start_sec": 1.574,
+     "end_sec": 2.747,
+     "text": "From my side."
+    }
+   ],
+   "context": "NG+ after S1-11",
+   "whisper": false,
+   "lufs_target": -21.0,
+   "second_playthrough": true,
+   "bytes": {
+    "m4a": 30968,
+    "ogg": 13533
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 32
+   }
+  },
+  "S1-12": {
+   "path": "vo/tessa/S1-12",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "vo",
+   "bus": "vo",
+   "duration_sec": 11.2394,
+   "channels": 1,
+   "loop": false,
+   "spatial": false,
+   "speaker": "tessa",
+   "loop_num": 1,
+   "chapter": "loop_1",
+   "text": "Someone's been through here barefoot. Soot on the sole. And that's... that's a seven. That's my size. I'm wearing boots.",
+   "segments": [
+    {
+     "start_sec": 0.1,
+     "end_sec": 2.063,
+     "text": "Someone's been through here barefoot."
+    },
+    {
+     "start_sec": 2.913,
+     "end_sec": 4.15,
+     "text": "Soot on the sole."
+    },
+    {
+     "start_sec": 4.57,
+     "end_sec": 6.591,
+     "text": "And that's... that's a seven."
+    },
+    {
+     "start_sec": 6.941,
+     "end_sec": 8.114,
+     "text": "That's my size."
+    },
+    {
+     "start_sec": 8.964,
+     "end_sec": 10.244,
+     "text": "I'm wearing boots."
+    }
+   ],
+   "context": "bare wet-dust prints",
+   "whisper": false,
+   "lufs_target": -18.0,
+   "bytes": {
+    "m4a": 93914,
+    "ogg": 43116
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 32
+   }
+  },
+  "S1-12_ng": {
+   "path": "vo/tessa/S1-12_ng",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "vo",
+   "bus": "vo",
+   "duration_sec": 4.8532,
+   "channels": 1,
+   "loop": false,
+   "spatial": false,
+   "speaker": "tessa",
+   "loop_num": 1,
+   "chapter": "second_playthrough",
+   "text": "I was never wearing boots in here. Not that night.",
+   "segments": [
+    {
+     "start_sec": 0.1,
+     "end_sec": 2.233,
+     "text": "I was never wearing boots in here."
+    },
+    {
+     "start_sec": 2.733,
+     "end_sec": 3.907,
+     "text": "Not that night."
+    }
+   ],
+   "context": "NG+ after S1-12",
+   "whisper": false,
+   "lufs_target": -21.0,
+   "second_playthrough": true,
+   "bytes": {
+    "m4a": 41428,
+    "ogg": 18225
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 32
+   }
+  },
+  "S1-13": {
+   "path": "vo/tessa/S1-13",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "vo",
+   "bus": "vo",
+   "duration_sec": 6.9158,
+   "channels": 1,
+   "loop": false,
+   "spatial": false,
+   "speaker": "tessa",
+   "loop_num": 1,
+   "chapter": "loop_1",
+   "text": "'Observation Nine. Authorised staff only.' That's the one.",
+   "segments": [
+    {
+     "start_sec": 0.1,
+     "end_sec": 3.023,
+     "text": "'Observation Nine. Authorised staff only.'"
+    },
+    {
+     "start_sec": 4.723,
+     "end_sec": 5.661,
+     "text": "That's the one."
+    }
+   ],
+   "context": "Room 9 grille plate",
+   "whisper": false,
+   "lufs_target": -18.0,
+   "bytes": {
+    "m4a": 56259,
+    "ogg": 24796
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 32
+   }
+  },
+  "S1-13b": {
+   "path": "vo/tessa/S1-13b",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "vo",
+   "bus": "vo",
+   "duration_sec": 2.3613,
+   "channels": 1,
+   "loop": false,
+   "spatial": false,
+   "speaker": "tessa",
+   "loop_num": 1,
+   "chapter": "loop_1",
+   "text": "Not today.",
+   "segments": [
+    {
+     "start_sec": 0.1,
+     "end_sec": 1.103,
+     "text": "Not today."
+    }
+   ],
+   "context": "Room 9 padlock",
+   "whisper": false,
+   "lufs_target": -18.0,
+   "bytes": {
+    "m4a": 19864,
+    "ogg": 8135
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 32
+   }
+  },
+  "S1-14": {
+   "path": "vo/tessa/S1-14",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "vo",
+   "bus": "vo",
+   "duration_sec": 2.2522,
+   "channels": 1,
+   "loop": false,
+   "spatial": false,
+   "speaker": "tessa",
+   "loop_num": 1,
+   "chapter": "loop_1",
+   "text": "I closed that.",
+   "segments": [
+    {
+     "start_sec": 0.1,
+     "end_sec": 1.188,
+     "text": "I closed that."
+    }
+   ],
+   "context": "service door ajar (splice echo S1-14_echo follows 2.000 s later)",
+   "whisper": false,
+   "lufs_target": -18.0,
+   "bytes": {
+    "m4a": 19500,
+    "ogg": 8022
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 32
+   }
+  },
+  "S1-14_echo": {
+   "path": "vo/tessa/S1-14_echo",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "vo",
+   "bus": "vo",
+   "duration_sec": 1.9023,
+   "channels": 1,
+   "loop": false,
+   "spatial": true,
+   "speaker": "tessa",
+   "loop_num": 1,
+   "chapter": "loop_1",
+   "text": "...closed that.",
+   "context": "[SPLICE] copy of S1-14, 2.000 s late",
+   "splice_echo_source": true,
+   "echo_of": "S1-14",
+   "note": "Feed through the splice chain (delay 2.000 s from the end of the source line's matching words, colour, HRTF at the figure spot). Never play dry.",
+   "bytes": {
+    "m4a": 16188,
+    "ogg": 6695
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 32
+   }
+  },
+  "S1-14_ng": {
+   "path": "vo/tessa/S1-14_ng",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "vo",
+   "bus": "vo",
+   "duration_sec": 4.5412,
+   "channels": 1,
+   "loop": false,
+   "spatial": false,
+   "speaker": "tessa",
+   "loop_num": 1,
+   "chapter": "second_playthrough",
+   "text": "I closed that. I'm the one who closes things.",
+   "segments": [
+    {
+     "start_sec": 0.1,
+     "end_sec": 1.273,
+     "text": "I closed that."
+    },
+    {
+     "start_sec": 1.773,
+     "end_sec": 3.651,
+     "text": "I'm the one who closes things."
+    }
+   ],
+   "context": "NG+ after S1-14",
+   "whisper": false,
+   "lufs_target": -21.0,
+   "second_playthrough": true,
+   "bytes": {
+    "m4a": 39068,
+    "ogg": 17106
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 32
+   }
+  },
+  "S1-15": {
+   "path": "vo/tessa/S1-15",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "vo",
+   "bus": "vo",
+   "duration_sec": 6.4504,
+   "channels": 1,
+   "loop": false,
+   "spatial": false,
+   "speaker": "tessa",
+   "loop_num": 1,
+   "chapter": "loop_1",
+   "text": "That's a pager. This building has been empty for thirty-eight years.",
+   "segments": [
+    {
+     "start_sec": 0.1,
+     "end_sec": 1.423,
+     "text": "That's a pager."
+    },
+    {
+     "start_sec": 2.143,
+     "end_sec": 5.193,
+     "text": "This building has been empty for thirty-eight years."
+    }
+   ],
+   "context": "Attendant pager tell, before line of sight",
+   "whisper": false,
+   "lufs_target": -18.0,
+   "take_source": "approved voice_auditions/tessa_voice_01_v2 takes L5a,L5b",
+   "bytes": {
+    "m4a": 53830,
+    "ogg": 24879
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 32
+   }
+  },
+  "S1-16": {
+   "path": "vo/tessa/S1-16",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "vo",
+   "bus": "vo",
+   "duration_sec": 5.9511,
+   "channels": 1,
+   "loop": false,
+   "spatial": false,
+   "speaker": "tessa",
+   "loop_num": 1,
+   "chapter": "loop_1",
+   "text": "A nurse. Night staff. ...Don't.",
+   "segments": [
+    {
+     "start_sec": 0.1,
+     "end_sec": 0.911,
+     "text": "A nurse."
+    },
+    {
+     "start_sec": 1.361,
+     "end_sec": 2.363,
+     "text": "Night staff."
+    },
+    {
+     "start_sec": 4.063,
+     "end_sec": 4.789,
+     "text": "...Don't."
+    }
+   ],
+   "context": "beam finds Attendant #1",
+   "whisper": false,
+   "lufs_target": -18.0,
+   "bytes": {
+    "m4a": 49487,
+    "ogg": 20236
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 32
+   }
+  },
+  "S1-16_ng": {
+   "path": "vo/tessa/S1-16_ng",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "vo",
+   "bus": "vo",
+   "duration_sec": 7.2897,
+   "channels": 1,
+   "loop": false,
+   "spatial": false,
+   "speaker": "tessa",
+   "loop_num": 1,
+   "chapter": "second_playthrough",
+   "text": "Night staff walked me out. They didn't walk him out. That's why they're still walking.",
+   "segments": [
+    {
+     "start_sec": 0.1,
+     "end_sec": 1.849,
+     "text": "Night staff walked me out."
+    },
+    {
+     "start_sec": 2.299,
+     "end_sec": 3.771,
+     "text": "They didn't walk him out."
+    },
+    {
+     "start_sec": 4.321,
+     "end_sec": 6.263,
+     "text": "That's why they're still walking."
+    }
+   ],
+   "context": "NG+ after S1-16",
+   "whisper": false,
+   "lufs_target": -21.0,
+   "second_playthrough": true,
+   "bytes": {
+    "m4a": 61897,
+    "ogg": 27930
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 32
+   }
+  },
+  "S1-17": {
+   "path": "vo/tessa/S1-17",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "vo",
+   "bus": "vo",
+   "duration_sec": 4.5382,
+   "channels": 1,
+   "loop": false,
+   "spatial": false,
+   "speaker": "tessa",
+   "loop_num": 1,
+   "chapter": "loop_1",
+   "text": "Exit's live. Let's see what's out there.",
+   "segments": [
+    {
+     "start_sec": 0.1,
+     "end_sec": 1.124,
+     "text": "Exit's live."
+    },
+    {
+     "start_sec": 1.974,
+     "end_sec": 3.382,
+     "text": "Let's see what's out there."
+    }
+   ],
+   "context": "far exit door releases",
+   "whisper": false,
+   "lufs_target": -18.0,
+   "bytes": {
+    "m4a": 38109,
+    "ogg": 16680
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 32
+   }
+  },
+  "T-01_end_note": {
+   "path": "tapes/T-01_end_note",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "tape",
+   "bus": "tapes",
+   "duration_sec": 11.2853,
+   "channels": 1,
+   "loop": false,
+   "spatial": false,
+   "speaker": [
+    "ray"
+   ],
+   "loop_num": 1,
+   "chapter": "loop_1",
+   "tape": "T-01",
+   "medium": "digital",
+   "where": "NS desk",
+   "title": "Surveyor's recorder - end of file, next morning",
+   "text": "...Okay. So that's not pipes. That wing's been sealed since the eighties. I'm sending this to the county and I'm not going back in.",
+   "segments": [
+    {
+     "start_sec": 0.25,
+     "end_sec": 1.21,
+     "text": "...Okay.",
+     "speaker": "ray"
+    },
+    {
+     "start_sec": 1.81,
+     "end_sec": 3.325,
+     "text": "So that's not pipes.",
+     "speaker": "ray"
+    },
+    {
+     "start_sec": 3.825,
+     "end_sec": 6.107,
+     "text": "That wing's been sealed since the eighties.",
+     "speaker": "ray"
+    },
+    {
+     "start_sec": 6.757,
+     "end_sec": 10.085,
+     "text": "I'm sending this to the county and I'm not going back in.",
+     "speaker": "ray"
+    }
+   ],
+   "subtract_4k_variant": "T-01_end_note_sub4k",
+   "aliases": [],
+   "file_timecode_sec": 29626.0,
+   "file_length_sec": 29640,
+   "bytes": {
+    "m4a": 68970,
+    "ogg": 41680
+   },
+   "kbps": {
+    "m4a": 48,
+    "ogg": 32
+   }
+  },
+  "T-01_end_note_sub4k": {
+   "path": "tapes/T-01_end_note_sub4k",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "tape",
+   "bus": "tapes",
+   "duration_sec": 11.2853,
+   "channels": 1,
+   "loop": false,
+   "spatial": false,
+   "loop_num": 1,
+   "chapter": "loop_1",
+   "tape": "T-01",
+   "variant_of": "T-01_end_note",
+   "text": "...Okay. So that's not pipes. That wing's been sealed since the eighties. I'm sending this to the county and I'm not going back in.",
+   "segments": [
+    {
+     "start_sec": 0.25,
+     "end_sec": 1.21,
+     "text": "...Okay.",
+     "speaker": "ray"
+    },
+    {
+     "start_sec": 1.81,
+     "end_sec": 3.325,
+     "text": "So that's not pipes.",
+     "speaker": "ray"
+    },
+    {
+     "start_sec": 3.825,
+     "end_sec": 6.107,
+     "text": "That wing's been sealed since the eighties.",
+     "speaker": "ray"
+    },
+    {
+     "start_sec": 6.757,
+     "end_sec": 10.085,
+     "text": "I'm sending this to the county and I'm not going back in.",
+     "speaker": "ray"
+    }
+   ],
+   "note": "Tessa's card subtraction ON (3.8-4.3 kHz band-stop, 6th order). Recorder sub4k toggle swaps to this cue.",
+   "bytes": {
+    "m4a": 68575,
+    "ogg": 41664
+   },
+   "kbps": {
+    "m4a": 48,
+    "ogg": 32
+   }
+  },
+  "T-01_event": {
+   "path": "tapes/T-01_event",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "tape",
+   "bus": "tapes",
+   "duration_sec": 14.0,
+   "channels": 1,
+   "loop": false,
+   "spatial": false,
+   "speaker": [
+    "sfx"
+   ],
+   "loop_num": 1,
+   "chapter": "loop_1",
+   "tape": "T-01",
+   "medium": "digital",
+   "where": "NS desk",
+   "title": "03:12:40 into the file, 14 seconds: knocking through the wall",
+   "text": "",
+   "segments": [
+    {
+     "start_sec": 0.55,
+     "end_sec": 2.9,
+     "text": "[knock knock knock] \u00b7 [knock knock knock]",
+     "speaker": "sfx"
+    },
+    {
+     "start_sec": 3.55,
+     "end_sec": 9.4,
+     "text": "[fast, uneven knocking, flat palm on glass]",
+     "speaker": "sfx"
+    },
+    {
+     "start_sec": 9.75,
+     "end_sec": 11.2,
+     "text": "[two weak knocks]",
+     "speaker": "sfx"
+    },
+    {
+     "start_sec": 11.6,
+     "end_sec": 12.7,
+     "text": "[tape-stretch warble]",
+     "speaker": "sfx"
+    },
+    {
+     "start_sec": 12.9,
+     "end_sec": 14.0,
+     "text": "[silence]",
+     "speaker": "sfx"
+    }
+   ],
+   "subtract_4k_variant": "T-01_event_sub4k",
+   "aliases": [
+    "tape_T01"
+   ],
+   "file_timecode_sec": 11560,
+   "file_length_sec": 29640,
+   "bytes": {
+    "m4a": 76983,
+    "ogg": 52948
+   },
+   "kbps": {
+    "m4a": 48,
+    "ogg": 32
+   }
+  },
+  "T-01_event_sub4k": {
+   "path": "tapes/T-01_event_sub4k",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "tape",
+   "bus": "tapes",
+   "duration_sec": 14.0,
+   "channels": 1,
+   "loop": false,
+   "spatial": false,
+   "loop_num": 1,
+   "chapter": "loop_1",
+   "tape": "T-01",
+   "variant_of": "T-01_event",
+   "text": "",
+   "segments": [
+    {
+     "start_sec": 0.55,
+     "end_sec": 2.9,
+     "text": "[knock knock knock] \u00b7 [knock knock knock]",
+     "speaker": "sfx"
+    },
+    {
+     "start_sec": 3.55,
+     "end_sec": 9.4,
+     "text": "[fast, uneven knocking, flat palm on glass]",
+     "speaker": "sfx"
+    },
+    {
+     "start_sec": 9.75,
+     "end_sec": 11.2,
+     "text": "[two weak knocks]",
+     "speaker": "sfx"
+    },
+    {
+     "start_sec": 11.6,
+     "end_sec": 12.7,
+     "text": "[tape-stretch warble]",
+     "speaker": "sfx"
+    },
+    {
+     "start_sec": 12.9,
+     "end_sec": 14.0,
+     "text": "[silence]",
+     "speaker": "sfx"
+    }
+   ],
+   "note": "Tessa's card subtraction ON (3.8-4.3 kHz band-stop, 6th order). Recorder sub4k toggle swaps to this cue.",
+   "bytes": {
+    "m4a": 77042,
+    "ogg": 53018
+   },
+   "kbps": {
+    "m4a": 48,
+    "ogg": 32
+   }
+  },
+  "T-01_voice_note": {
+   "path": "tapes/T-01_voice_note",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "tape",
+   "bus": "tapes",
+   "duration_sec": 9.816,
+   "channels": 1,
+   "loop": false,
+   "spatial": false,
+   "speaker": [
+    "ray"
+   ],
+   "loop_num": 1,
+   "chapter": "loop_1",
+   "tape": "T-01",
+   "medium": "digital",
+   "where": "NS desk",
+   "title": "Surveyor's recorder EAST WING OVERNIGHT 11/30 - start of file",
+   "text": "Ray Okafor, Corrin County, thirtieth of November. Leaving this running in the east wing for structural noise. Back at six.",
+   "segments": [
+    {
+     "start_sec": 0.25,
+     "end_sec": 3.365,
+     "text": "Ray Okafor, Corrin County, thirtieth of November.",
+     "speaker": "ray"
+    },
+    {
+     "start_sec": 3.765,
+     "end_sec": 7.114,
+     "text": "Leaving this running in the east wing for structural noise.",
+     "speaker": "ray"
+    },
+    {
+     "start_sec": 7.464,
+     "end_sec": 8.616,
+     "text": "Back at six.",
+     "speaker": "ray"
+    }
+   ],
+   "subtract_4k_variant": "T-01_voice_note_sub4k",
+   "aliases": [],
+   "file_timecode_sec": 0.0,
+   "file_length_sec": 29640,
+   "bytes": {
+    "m4a": 58090,
+    "ogg": 37539
+   },
+   "kbps": {
+    "m4a": 48,
+    "ogg": 32
+   }
+  },
+  "T-01_voice_note_sub4k": {
+   "path": "tapes/T-01_voice_note_sub4k",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "tape",
+   "bus": "tapes",
+   "duration_sec": 9.816,
+   "channels": 1,
+   "loop": false,
+   "spatial": false,
+   "loop_num": 1,
+   "chapter": "loop_1",
+   "tape": "T-01",
+   "variant_of": "T-01_voice_note",
+   "text": "Ray Okafor, Corrin County, thirtieth of November. Leaving this running in the east wing for structural noise. Back at six.",
+   "segments": [
+    {
+     "start_sec": 0.25,
+     "end_sec": 3.365,
+     "text": "Ray Okafor, Corrin County, thirtieth of November.",
+     "speaker": "ray"
+    },
+    {
+     "start_sec": 3.765,
+     "end_sec": 7.114,
+     "text": "Leaving this running in the east wing for structural noise.",
+     "speaker": "ray"
+    },
+    {
+     "start_sec": 7.464,
+     "end_sec": 8.616,
+     "text": "Back at six.",
+     "speaker": "ray"
+    }
+   ],
+   "note": "Tessa's card subtraction ON (3.8-4.3 kHz band-stop, 6th order). Recorder sub4k toggle swaps to this cue.",
+   "bytes": {
+    "m4a": 58134,
+    "ogg": 37493
+   },
+   "kbps": {
+    "m4a": 48,
+    "ogg": 32
+   }
+  },
+  "T-02": {
+   "path": "tapes/T-02",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "tape",
+   "bus": "tapes",
+   "duration_sec": 31.2854,
+   "channels": 1,
+   "loop": false,
+   "spatial": false,
+   "speaker": [
+    "vane"
+   ],
+   "loop_num": 2,
+   "chapter": "loop_2",
+   "tape": "T-02",
+   "medium": "reel",
+   "where": "AB deck",
+   "title": "Binaural demonstration, 1986 (reel DEMO-HB, 7 1/2 IPS, NAB, 1 kHz leader)",
+   "text": "This is the recording head we'll be using with the children. One capsule at each ear canal. It was built to record from inside the subject's skull. You put on headphones afterwards, and you're not in the room. You're inside the child, hearing what they heard. The children think it's creepy. I tell them, it doesn't need to see and it never needs to speak. It just listens. Like a very good doctor.",
+   "segments": [
+    {
+     "start_sec": 0.25,
+     "end_sec": 3.25,
+     "text": "(1 kHz leader tone)",
+     "speaker": "sfx"
+    },
+    {
+     "start_sec": 4.15,
+     "end_sec": 7.179,
+     "text": "This is the recording head we'll be using with the children.",
+     "speaker": "vane"
+    },
+    {
+     "start_sec": 7.579,
+     "end_sec": 9.627,
+     "text": "One capsule at each ear canal.",
+     "speaker": "vane"
+    },
+    {
+     "start_sec": 10.077,
+     "end_sec": 12.957,
+     "text": "It was built to record from inside the subject's skull.",
+     "speaker": "vane"
+    },
+    {
+     "start_sec": 13.457,
+     "end_sec": 16.444,
+     "text": "You put on headphones afterwards, and you're not in the room.",
+     "speaker": "vane"
+    },
+    {
+     "start_sec": 16.824,
+     "end_sec": 19.363,
+     "text": "You're inside the child, hearing what they heard.",
+     "speaker": "vane"
+    },
+    {
+     "start_sec": 20.843,
+     "end_sec": 22.464,
+     "text": "The children think it's creepy.",
+     "speaker": "vane"
+    },
+    {
+     "start_sec": 22.864,
+     "end_sec": 26.299,
+     "text": "I tell them, it doesn't need to see and it never needs to speak.",
+     "speaker": "vane"
+    },
+    {
+     "start_sec": 26.749,
+     "end_sec": 28.05,
+     "text": "It just listens.",
+     "speaker": "vane"
+    },
+    {
+     "start_sec": 28.4,
+     "end_sec": 30.085,
+     "text": "Like a very good doctor.",
+     "speaker": "vane"
+    }
+   ],
+   "subtract_4k_variant": "T-02_sub4k",
+   "aliases": [
+    "DEMO-HB"
+   ],
+   "varispeed": {
+    "recorded_ips": 7.5,
+    "leader_hz": 1000.0,
+    "leader_sec": [
+     0.25,
+     3.25
+    ],
+    "reel_age_drift": [
+     -0.03,
+     -0.01
+    ],
+    "default_drift": -0.02,
+    "playbackRate": "(deck_ips / 7.5) * (1 + vari) * (1 + drift)",
+    "lock": "|1000 * playbackRate - 1000| <= 10 Hz (\u00b11.0 %) for 0.8 s",
+    "as_found": "15 ips, vari 0 -> rate \u2248 1.96 (2 kHz leader, unintelligible, subtitles hidden until locked)"
+   },
+   "bytes": {
+    "m4a": 187431,
+    "ogg": 127248
+   },
+   "kbps": {
+    "m4a": 48,
+    "ogg": 32
+   }
+  },
+  "T-02_sub4k": {
+   "path": "tapes/T-02_sub4k",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "tape",
+   "bus": "tapes",
+   "duration_sec": 31.2854,
+   "channels": 1,
+   "loop": false,
+   "spatial": false,
+   "loop_num": 2,
+   "chapter": "loop_2",
+   "tape": "T-02",
+   "variant_of": "T-02",
+   "text": "This is the recording head we'll be using with the children. One capsule at each ear canal. It was built to record from inside the subject's skull. You put on headphones afterwards, and you're not in the room. You're inside the child, hearing what they heard. The children think it's creepy. I tell them, it doesn't need to see and it never needs to speak. It just listens. Like a very good doctor.",
+   "segments": [
+    {
+     "start_sec": 0.25,
+     "end_sec": 3.25,
+     "text": "(1 kHz leader tone)",
+     "speaker": "sfx"
+    },
+    {
+     "start_sec": 4.15,
+     "end_sec": 7.179,
+     "text": "This is the recording head we'll be using with the children.",
+     "speaker": "vane"
+    },
+    {
+     "start_sec": 7.579,
+     "end_sec": 9.627,
+     "text": "One capsule at each ear canal.",
+     "speaker": "vane"
+    },
+    {
+     "start_sec": 10.077,
+     "end_sec": 12.957,
+     "text": "It was built to record from inside the subject's skull.",
+     "speaker": "vane"
+    },
+    {
+     "start_sec": 13.457,
+     "end_sec": 16.444,
+     "text": "You put on headphones afterwards, and you're not in the room.",
+     "speaker": "vane"
+    },
+    {
+     "start_sec": 16.824,
+     "end_sec": 19.363,
+     "text": "You're inside the child, hearing what they heard.",
+     "speaker": "vane"
+    },
+    {
+     "start_sec": 20.843,
+     "end_sec": 22.464,
+     "text": "The children think it's creepy.",
+     "speaker": "vane"
+    },
+    {
+     "start_sec": 22.864,
+     "end_sec": 26.299,
+     "text": "I tell them, it doesn't need to see and it never needs to speak.",
+     "speaker": "vane"
+    },
+    {
+     "start_sec": 26.749,
+     "end_sec": 28.05,
+     "text": "It just listens.",
+     "speaker": "vane"
+    },
+    {
+     "start_sec": 28.4,
+     "end_sec": 30.085,
+     "text": "Like a very good doctor.",
+     "speaker": "vane"
+    }
+   ],
+   "note": "Tessa's card subtraction ON (3.8-4.3 kHz band-stop, 6th order). Recorder sub4k toggle swaps to this cue.",
+   "bytes": {
+    "m4a": 187770,
+    "ogg": 127138
+   },
+   "kbps": {
+    "m4a": 48,
+    "ogg": 32
+   }
+  },
+  "T-03": {
+   "path": "tapes/T-03",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "tape",
+   "bus": "tapes",
+   "duration_sec": 28.1987,
+   "channels": 1,
+   "loop": false,
+   "spatial": false,
+   "speaker": [
+    "vane",
+    "young_tessa"
+   ],
+   "loop_num": 2,
+   "chapter": "loop_2",
+   "tape": "T-03",
+   "medium": "reel_session",
+   "where": "NS reel rack",
+   "title": "Session TH-11, 14 Nov 1988 (3 3/4 IPS)",
+   "text": "Tessa, can you tell me what you hear? ...Nothing. Nothing at all? I don't like listening on purpose. Julian likes it. Julian likes everything you like. Lights down, then. Quiet Hours. Hands in your lap, not over your ears. ...I'm trying.",
+   "segments": [
+    {
+     "start_sec": 0.25,
+     "end_sec": 2.234,
+     "text": "Tessa, can you tell me what you hear?",
+     "speaker": "vane"
+    },
+    {
+     "start_sec": 3.334,
+     "end_sec": 4.401,
+     "text": "...Nothing.",
+     "speaker": "young_tessa"
+    },
+    {
+     "start_sec": 5.201,
+     "end_sec": 6.502,
+     "text": "Nothing at all?",
+     "speaker": "vane"
+    },
+    {
+     "start_sec": 7.402,
+     "end_sec": 9.749,
+     "text": "I don't like listening on purpose.",
+     "speaker": "young_tessa"
+    },
+    {
+     "start_sec": 10.549,
+     "end_sec": 11.935,
+     "text": "Julian likes it.",
+     "speaker": "vane"
+    },
+    {
+     "start_sec": 12.885,
+     "end_sec": 15.104,
+     "text": "Julian likes everything you like.",
+     "speaker": "young_tessa"
+    },
+    {
+     "start_sec": 19.104,
+     "end_sec": 20.427,
+     "text": "Lights down, then.",
+     "speaker": "vane"
+    },
+    {
+     "start_sec": 20.827,
+     "end_sec": 22.064,
+     "text": "Quiet Hours.",
+     "speaker": "vane"
+    },
+    {
+     "start_sec": 22.464,
+     "end_sec": 24.661,
+     "text": "Hands in your lap, not over your ears.",
+     "speaker": "vane"
+    },
+    {
+     "start_sec": 25.761,
+     "end_sec": 26.999,
+     "text": "...I'm trying.",
+     "speaker": "young_tessa"
+    }
+   ],
+   "subtract_4k_variant": "T-03_sub4k",
+   "aliases": [
+    "TH-11"
+   ],
+   "varispeed": {
+    "recorded_ips": 3.75,
+    "playbackRate": "deck_ips / 3.75 (no age drift)",
+    "as_found": "7.5 ips -> rate 2.0 (chipmunk) until set to 3 3/4"
+   },
+   "bytes": {
+    "m4a": 152490,
+    "ogg": 95326
+   },
+   "kbps": {
+    "m4a": 48,
+    "ogg": 32
+   }
+  },
+  "T-03_sub4k": {
+   "path": "tapes/T-03_sub4k",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "tape",
+   "bus": "tapes",
+   "duration_sec": 28.1987,
+   "channels": 1,
+   "loop": false,
+   "spatial": false,
+   "loop_num": 2,
+   "chapter": "loop_2",
+   "tape": "T-03",
+   "variant_of": "T-03",
+   "text": "Tessa, can you tell me what you hear? ...Nothing. Nothing at all? I don't like listening on purpose. Julian likes it. Julian likes everything you like. Lights down, then. Quiet Hours. Hands in your lap, not over your ears. ...I'm trying.",
+   "segments": [
+    {
+     "start_sec": 0.25,
+     "end_sec": 2.234,
+     "text": "Tessa, can you tell me what you hear?",
+     "speaker": "vane"
+    },
+    {
+     "start_sec": 3.334,
+     "end_sec": 4.401,
+     "text": "...Nothing.",
+     "speaker": "young_tessa"
+    },
+    {
+     "start_sec": 5.201,
+     "end_sec": 6.502,
+     "text": "Nothing at all?",
+     "speaker": "vane"
+    },
+    {
+     "start_sec": 7.402,
+     "end_sec": 9.749,
+     "text": "I don't like listening on purpose.",
+     "speaker": "young_tessa"
+    },
+    {
+     "start_sec": 10.549,
+     "end_sec": 11.935,
+     "text": "Julian likes it.",
+     "speaker": "vane"
+    },
+    {
+     "start_sec": 12.885,
+     "end_sec": 15.104,
+     "text": "Julian likes everything you like.",
+     "speaker": "young_tessa"
+    },
+    {
+     "start_sec": 19.104,
+     "end_sec": 20.427,
+     "text": "Lights down, then.",
+     "speaker": "vane"
+    },
+    {
+     "start_sec": 20.827,
+     "end_sec": 22.064,
+     "text": "Quiet Hours.",
+     "speaker": "vane"
+    },
+    {
+     "start_sec": 22.464,
+     "end_sec": 24.661,
+     "text": "Hands in your lap, not over your ears.",
+     "speaker": "vane"
+    },
+    {
+     "start_sec": 25.761,
+     "end_sec": 26.999,
+     "text": "...I'm trying.",
+     "speaker": "young_tessa"
+    }
+   ],
+   "note": "Tessa's card subtraction ON (3.8-4.3 kHz band-stop, 6th order). Recorder sub4k toggle swaps to this cue.",
+   "bytes": {
+    "m4a": 150776,
+    "ogg": 95254
+   },
+   "kbps": {
+    "m4a": 48,
+    "ogg": 32
+   }
+  },
+  "T-04": {
+   "path": "tapes/T-04",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "tape",
+   "bus": "tapes",
+   "duration_sec": 21.054,
+   "channels": 1,
+   "loop": false,
+   "spatial": false,
+   "speaker": [
+    "julian",
+    "vane"
+   ],
+   "loop_num": 3,
+   "chapter": "loop_3",
+   "tape": "T-04",
+   "medium": "reel_session",
+   "where": "NS reel rack",
+   "title": "Session JL-11, 18 Nov 1988 (3 3/4 IPS; mounted TAILS OUT -> use T-04_tails_out until swapped)",
+   "text": "Is Tess watching? She's doing the face. Tess, I can see you through the glass, you look like a goldfish. Julian. She's mad 'cause I got Room 9 and she didn't. It's the best room. You can hear your own heart in here. Knock knock, goldfish.",
+   "segments": [
+    {
+     "start_sec": 0.25,
+     "end_sec": 1.423,
+     "text": "Is Tess watching?",
+     "speaker": "julian"
+    },
+    {
+     "start_sec": 1.723,
+     "end_sec": 3.003,
+     "text": "She's doing the face.",
+     "speaker": "julian"
+    },
+    {
+     "start_sec": 4.133,
+     "end_sec": 7.248,
+     "text": "Tess, I can see you through the glass, you look like a goldfish.",
+     "speaker": "julian"
+    },
+    {
+     "start_sec": 7.948,
+     "end_sec": 8.887,
+     "text": "Julian.",
+     "speaker": "vane"
+    },
+    {
+     "start_sec": 9.587,
+     "end_sec": 12.36,
+     "text": "She's mad 'cause I got Room 9 and she didn't.",
+     "speaker": "julian"
+    },
+    {
+     "start_sec": 12.71,
+     "end_sec": 13.883,
+     "text": "It's the best room.",
+     "speaker": "julian"
+    },
+    {
+     "start_sec": 14.233,
+     "end_sec": 16.068,
+     "text": "You can hear your own heart in here.",
+     "speaker": "julian"
+    },
+    {
+     "start_sec": 16.618,
+     "end_sec": 17.918,
+     "text": "(knocks twice on the glass, playful, three and three)",
+     "speaker": "sfx"
+    },
+    {
+     "start_sec": 18.318,
+     "end_sec": 19.854,
+     "text": "Knock knock, goldfish.",
+     "speaker": "julian"
+    }
+   ],
+   "subtract_4k_variant": "T-04_sub4k",
+   "aliases": [
+    "JL-11"
+   ],
+   "varispeed": {
+    "recorded_ips": 3.75,
+    "playbackRate": "deck_ips / 3.75 (no age drift)",
+    "as_found": "7.5 ips -> rate 2.0 (chipmunk) until set to 3 3/4"
+   },
+   "bytes": {
+    "m4a": 131158,
+    "ogg": 78463
+   },
+   "kbps": {
+    "m4a": 48,
+    "ogg": 32
+   }
+  },
+  "T-04_sub4k": {
+   "path": "tapes/T-04_sub4k",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "tape",
+   "bus": "tapes",
+   "duration_sec": 21.054,
+   "channels": 1,
+   "loop": false,
+   "spatial": false,
+   "loop_num": 3,
+   "chapter": "loop_3",
+   "tape": "T-04",
+   "variant_of": "T-04",
+   "text": "Is Tess watching? She's doing the face. Tess, I can see you through the glass, you look like a goldfish. Julian. She's mad 'cause I got Room 9 and she didn't. It's the best room. You can hear your own heart in here. Knock knock, goldfish.",
+   "segments": [
+    {
+     "start_sec": 0.25,
+     "end_sec": 1.423,
+     "text": "Is Tess watching?",
+     "speaker": "julian"
+    },
+    {
+     "start_sec": 1.723,
+     "end_sec": 3.003,
+     "text": "She's doing the face.",
+     "speaker": "julian"
+    },
+    {
+     "start_sec": 4.133,
+     "end_sec": 7.248,
+     "text": "Tess, I can see you through the glass, you look like a goldfish.",
+     "speaker": "julian"
+    },
+    {
+     "start_sec": 7.948,
+     "end_sec": 8.887,
+     "text": "Julian.",
+     "speaker": "vane"
+    },
+    {
+     "start_sec": 9.587,
+     "end_sec": 12.36,
+     "text": "She's mad 'cause I got Room 9 and she didn't.",
+     "speaker": "julian"
+    },
+    {
+     "start_sec": 12.71,
+     "end_sec": 13.883,
+     "text": "It's the best room.",
+     "speaker": "julian"
+    },
+    {
+     "start_sec": 14.233,
+     "end_sec": 16.068,
+     "text": "You can hear your own heart in here.",
+     "speaker": "julian"
+    },
+    {
+     "start_sec": 16.618,
+     "end_sec": 17.918,
+     "text": "(knocks twice on the glass, playful, three and three)",
+     "speaker": "sfx"
+    },
+    {
+     "start_sec": 18.318,
+     "end_sec": 19.854,
+     "text": "Knock knock, goldfish.",
+     "speaker": "julian"
+    }
+   ],
+   "note": "Tessa's card subtraction ON (3.8-4.3 kHz band-stop, 6th order). Recorder sub4k toggle swaps to this cue.",
+   "bytes": {
+    "m4a": 130608,
+    "ogg": 78537
+   },
+   "kbps": {
+    "m4a": 48,
+    "ogg": 32
+   }
+  },
+  "T-04_tails_out": {
+   "path": "tapes/T-04_tails_out",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "tape",
+   "bus": "tapes",
+   "duration_sec": 21.054,
+   "channels": 1,
+   "loop": false,
+   "spatial": false,
+   "loop_num": 3,
+   "chapter": "loop_3",
+   "tape": "T-04",
+   "aliases": [
+    "JL-11_tails_out"
+   ],
+   "variant_of": "T-04",
+   "text": "",
+   "segments": [],
+   "subtitles": "blank (reversed)",
+   "note": "Exact sample reversal of T-04 (reel mounted tails out): every knock decays before its attack. Swap gesture -> T-04.",
+   "bytes": {
+    "m4a": 128323,
+    "ogg": 79016
+   },
+   "kbps": {
+    "m4a": 48,
+    "ogg": 32
+   }
+  },
+  "T-04_tails_out_sub4k": {
+   "path": "tapes/T-04_tails_out_sub4k",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "tape",
+   "bus": "tapes",
+   "duration_sec": 21.054,
+   "channels": 1,
+   "loop": false,
+   "spatial": false,
+   "loop_num": 3,
+   "chapter": "loop_3",
+   "tape": "T-04",
+   "variant_of": "T-04_tails_out",
+   "text": "",
+   "segments": [],
+   "bytes": {
+    "m4a": 128387,
+    "ogg": 79069
+   },
+   "kbps": {
+    "m4a": 48,
+    "ogg": 32
+   }
+  },
+  "T-05": {
+   "path": "tapes/T-05",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "tape",
+   "bus": "tapes",
+   "duration_sec": 49.2148,
+   "channels": 1,
+   "loop": false,
+   "spatial": false,
+   "speaker": [
+    "marsh"
+   ],
+   "loop_num": 3,
+   "chapter": "loop_3",
+   "tape": "T-05",
+   "medium": "micro",
+   "where": "LA shelf (AB table in Loop 4)",
+   "title": "Standing orders, Charge Nurse D. Marsh, 12 Nov 1988 (micro-cassette)",
+   "text": "Night standing orders, east wing, week of the twelfth. One. Quiet Hours begin at twenty-two hundred. No raised voices, no unscheduled playback in the corridor. Two. The fire panel stays on night-mute unless Dr. Vane authorises. Alarm bells disturb the subjects. Three. Walk, do not run. Four. The Lind girl, Subject 04, will cover her ears and will not answer to her name once the lights are down. Do not leave her in the corridor unattended. Five. Head count at the stairs. Count twice. The boy is Subject 05, the girl is 04, they are not interchangeable, whatever Dr. V says. I'd like it noted that I disagree about the panel.",
+   "segments": [
+    {
+     "start_sec": 0.25,
+     "end_sec": 3.258,
+     "text": "Night standing orders, east wing, week of the twelfth.",
+     "speaker": "marsh"
+    },
+    {
+     "start_sec": 3.758,
+     "end_sec": 4.334,
+     "text": "One.",
+     "speaker": "marsh"
+    },
+    {
+     "start_sec": 4.584,
+     "end_sec": 7.016,
+     "text": "Quiet Hours begin at twenty-two hundred.",
+     "speaker": "marsh"
+    },
+    {
+     "start_sec": 7.316,
+     "end_sec": 11.049,
+     "text": "No raised voices, no unscheduled playback in the corridor.",
+     "speaker": "marsh"
+    },
+    {
+     "start_sec": 11.499,
+     "end_sec": 12.139,
+     "text": "Two.",
+     "speaker": "marsh"
+    },
+    {
+     "start_sec": 12.389,
+     "end_sec": 16.72,
+     "text": "The fire panel stays on night-mute unless Dr. Vane authorises.",
+     "speaker": "marsh"
+    },
+    {
+     "start_sec": 17.02,
+     "end_sec": 19.111,
+     "text": "Alarm bells disturb the subjects.",
+     "speaker": "marsh"
+    },
+    {
+     "start_sec": 19.561,
+     "end_sec": 20.222,
+     "text": "Three.",
+     "speaker": "marsh"
+    },
+    {
+     "start_sec": 20.472,
+     "end_sec": 21.688,
+     "text": "Walk, do not run.",
+     "speaker": "marsh"
+    },
+    {
+     "start_sec": 22.138,
+     "end_sec": 22.778,
+     "text": "Four.",
+     "speaker": "marsh"
+    },
+    {
+     "start_sec": 23.028,
+     "end_sec": 29.727,
+     "text": "The Lind girl, Subject 04, will cover her ears and will not answer to her name once the lights are down.",
+     "speaker": "marsh"
+    },
+    {
+     "start_sec": 30.027,
+     "end_sec": 32.587,
+     "text": "Do not leave her in the corridor unattended.",
+     "speaker": "marsh"
+    },
+    {
+     "start_sec": 33.587,
+     "end_sec": 34.269,
+     "text": "Five.",
+     "speaker": "marsh"
+    },
+    {
+     "start_sec": 34.519,
+     "end_sec": 35.949,
+     "text": "Head count at the stairs.",
+     "speaker": "marsh"
+    },
+    {
+     "start_sec": 36.249,
+     "end_sec": 37.23,
+     "text": "Count twice.",
+     "speaker": "marsh"
+    },
+    {
+     "start_sec": 37.63,
+     "end_sec": 44.35,
+     "text": "The boy is Subject 05, the girl is 04, they are not interchangeable, whatever Dr. V says.",
+     "speaker": "marsh"
+    },
+    {
+     "start_sec": 44.65,
+     "end_sec": 44.75,
+     "text": "(tape click)",
+     "speaker": "sfx"
+    },
+    {
+     "start_sec": 45.22,
+     "end_sec": 48.015,
+     "text": "I'd like it noted that I disagree about the panel.",
+     "speaker": "marsh"
+    }
+   ],
+   "subtract_4k_variant": "T-05_sub4k",
+   "aliases": [],
+   "bytes": {
+    "m4a": 302783,
+    "ogg": 192463
+   },
+   "kbps": {
+    "m4a": 48,
+    "ogg": 32
+   }
+  },
+  "T-05_sub4k": {
+   "path": "tapes/T-05_sub4k",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "tape",
+   "bus": "tapes",
+   "duration_sec": 49.2148,
+   "channels": 1,
+   "loop": false,
+   "spatial": false,
+   "loop_num": 3,
+   "chapter": "loop_3",
+   "tape": "T-05",
+   "variant_of": "T-05",
+   "text": "Night standing orders, east wing, week of the twelfth. One. Quiet Hours begin at twenty-two hundred. No raised voices, no unscheduled playback in the corridor. Two. The fire panel stays on night-mute unless Dr. Vane authorises. Alarm bells disturb the subjects. Three. Walk, do not run. Four. The Lind girl, Subject 04, will cover her ears and will not answer to her name once the lights are down. Do not leave her in the corridor unattended. Five. Head count at the stairs. Count twice. The boy is Subject 05, the girl is 04, they are not interchangeable, whatever Dr. V says. I'd like it noted that I disagree about the panel.",
+   "segments": [
+    {
+     "start_sec": 0.25,
+     "end_sec": 3.258,
+     "text": "Night standing orders, east wing, week of the twelfth.",
+     "speaker": "marsh"
+    },
+    {
+     "start_sec": 3.758,
+     "end_sec": 4.334,
+     "text": "One.",
+     "speaker": "marsh"
+    },
+    {
+     "start_sec": 4.584,
+     "end_sec": 7.016,
+     "text": "Quiet Hours begin at twenty-two hundred.",
+     "speaker": "marsh"
+    },
+    {
+     "start_sec": 7.316,
+     "end_sec": 11.049,
+     "text": "No raised voices, no unscheduled playback in the corridor.",
+     "speaker": "marsh"
+    },
+    {
+     "start_sec": 11.499,
+     "end_sec": 12.139,
+     "text": "Two.",
+     "speaker": "marsh"
+    },
+    {
+     "start_sec": 12.389,
+     "end_sec": 16.72,
+     "text": "The fire panel stays on night-mute unless Dr. Vane authorises.",
+     "speaker": "marsh"
+    },
+    {
+     "start_sec": 17.02,
+     "end_sec": 19.111,
+     "text": "Alarm bells disturb the subjects.",
+     "speaker": "marsh"
+    },
+    {
+     "start_sec": 19.561,
+     "end_sec": 20.222,
+     "text": "Three.",
+     "speaker": "marsh"
+    },
+    {
+     "start_sec": 20.472,
+     "end_sec": 21.688,
+     "text": "Walk, do not run.",
+     "speaker": "marsh"
+    },
+    {
+     "start_sec": 22.138,
+     "end_sec": 22.778,
+     "text": "Four.",
+     "speaker": "marsh"
+    },
+    {
+     "start_sec": 23.028,
+     "end_sec": 29.727,
+     "text": "The Lind girl, Subject 04, will cover her ears and will not answer to her name once the lights are down.",
+     "speaker": "marsh"
+    },
+    {
+     "start_sec": 30.027,
+     "end_sec": 32.587,
+     "text": "Do not leave her in the corridor unattended.",
+     "speaker": "marsh"
+    },
+    {
+     "start_sec": 33.587,
+     "end_sec": 34.269,
+     "text": "Five.",
+     "speaker": "marsh"
+    },
+    {
+     "start_sec": 34.519,
+     "end_sec": 35.949,
+     "text": "Head count at the stairs.",
+     "speaker": "marsh"
+    },
+    {
+     "start_sec": 36.249,
+     "end_sec": 37.23,
+     "text": "Count twice.",
+     "speaker": "marsh"
+    },
+    {
+     "start_sec": 37.63,
+     "end_sec": 44.35,
+     "text": "The boy is Subject 05, the girl is 04, they are not interchangeable, whatever Dr. V says.",
+     "speaker": "marsh"
+    },
+    {
+     "start_sec": 44.65,
+     "end_sec": 44.75,
+     "text": "(tape click)",
+     "speaker": "sfx"
+    },
+    {
+     "start_sec": 45.22,
+     "end_sec": 48.015,
+     "text": "I'd like it noted that I disagree about the panel.",
+     "speaker": "marsh"
+    }
+   ],
+   "note": "Tessa's card subtraction ON (3.8-4.3 kHz band-stop, 6th order). Recorder sub4k toggle swaps to this cue.",
+   "bytes": {
+    "m4a": 302078,
+    "ogg": 192596
+   },
+   "kbps": {
+    "m4a": 48,
+    "ogg": 32
+   }
+  },
+  "T-06": {
+   "path": "tapes/T-06",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "tape",
+   "bus": "tapes",
+   "duration_sec": 46.9301,
+   "channels": 1,
+   "loop": false,
+   "spatial": false,
+   "speaker": [
+    "vane"
+   ],
+   "loop_num": 5,
+   "chapter": "loop_5",
+   "tape": "T-06",
+   "medium": "micro",
+   "where": "NS cabinet (STATION key)",
+   "title": "Dr. Vane dictation, 20 Nov 1988 (micro-cassette)",
+   "text": "Incident addendum. Not for the board. The door to Room 9 was not jammed. The exterior bolt was across. I found Tessa against the corridor wall beneath the window, in her sleep-study gown, hair over her face, hands over her ears. The hem was already dark with soot. She would not speak. She has not spoken since. The night nurses had the panel on mute and walked her to the east stair without opening the door and without a proper head count. The bolt is a child's height from the floor and a child's strength to move. I will not write down which child. One of them is already gone. I will not lose the other to this. ...God help me, I'm going to say it jammed.",
+   "segments": [
+    {
+     "start_sec": 0.25,
+     "end_sec": 1.679,
+     "text": "Incident addendum.",
+     "speaker": "vane"
+    },
+    {
+     "start_sec": 2.029,
+     "end_sec": 3.373,
+     "text": "Not for the board.",
+     "speaker": "vane"
+    },
+    {
+     "start_sec": 3.923,
+     "end_sec": 6.057,
+     "text": "The door to Room 9 was not jammed.",
+     "speaker": "vane"
+    },
+    {
+     "start_sec": 6.457,
+     "end_sec": 8.441,
+     "text": "The exterior bolt was across.",
+     "speaker": "vane"
+    },
+    {
+     "start_sec": 8.991,
+     "end_sec": 16.372,
+     "text": "I found Tessa against the corridor wall beneath the window, in her sleep-study gown, hair over her face, hands over her ears.",
+     "speaker": "vane"
+    },
+    {
+     "start_sec": 16.822,
+     "end_sec": 18.955,
+     "text": "The hem was already dark with soot.",
+     "speaker": "vane"
+    },
+    {
+     "start_sec": 19.405,
+     "end_sec": 20.792,
+     "text": "She would not speak.",
+     "speaker": "vane"
+    },
+    {
+     "start_sec": 21.092,
+     "end_sec": 22.671,
+     "text": "She has not spoken since.",
+     "speaker": "vane"
+    },
+    {
+     "start_sec": 23.221,
+     "end_sec": 29.727,
+     "text": "The night nurses had the panel on mute and walked her to the east stair without opening the door and without a proper head count.",
+     "speaker": "vane"
+    },
+    {
+     "start_sec": 30.277,
+     "end_sec": 34.181,
+     "text": "The bolt is a child's height from the floor and a child's strength to move.",
+     "speaker": "vane"
+    },
+    {
+     "start_sec": 34.631,
+     "end_sec": 36.701,
+     "text": "I will not write down which child.",
+     "speaker": "vane"
+    },
+    {
+     "start_sec": 37.201,
+     "end_sec": 38.971,
+     "text": "One of them is already gone.",
+     "speaker": "vane"
+    },
+    {
+     "start_sec": 39.371,
+     "end_sec": 41.334,
+     "text": "I will not lose the other to this.",
+     "speaker": "vane"
+    },
+    {
+     "start_sec": 43.234,
+     "end_sec": 45.73,
+     "text": "...God help me, I'm going to say it jammed.",
+     "speaker": "vane"
+    }
+   ],
+   "subtract_4k_variant": "T-06_sub4k",
+   "aliases": [],
+   "bytes": {
+    "m4a": 284974,
+    "ogg": 183042
+   },
+   "kbps": {
+    "m4a": 48,
+    "ogg": 32
+   }
+  },
+  "T-06_sub4k": {
+   "path": "tapes/T-06_sub4k",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "tape",
+   "bus": "tapes",
+   "duration_sec": 46.9301,
+   "channels": 1,
+   "loop": false,
+   "spatial": false,
+   "loop_num": 5,
+   "chapter": "loop_5",
+   "tape": "T-06",
+   "variant_of": "T-06",
+   "text": "Incident addendum. Not for the board. The door to Room 9 was not jammed. The exterior bolt was across. I found Tessa against the corridor wall beneath the window, in her sleep-study gown, hair over her face, hands over her ears. The hem was already dark with soot. She would not speak. She has not spoken since. The night nurses had the panel on mute and walked her to the east stair without opening the door and without a proper head count. The bolt is a child's height from the floor and a child's strength to move. I will not write down which child. One of them is already gone. I will not lose the other to this. ...God help me, I'm going to say it jammed.",
+   "segments": [
+    {
+     "start_sec": 0.25,
+     "end_sec": 1.679,
+     "text": "Incident addendum.",
+     "speaker": "vane"
+    },
+    {
+     "start_sec": 2.029,
+     "end_sec": 3.373,
+     "text": "Not for the board.",
+     "speaker": "vane"
+    },
+    {
+     "start_sec": 3.923,
+     "end_sec": 6.057,
+     "text": "The door to Room 9 was not jammed.",
+     "speaker": "vane"
+    },
+    {
+     "start_sec": 6.457,
+     "end_sec": 8.441,
+     "text": "The exterior bolt was across.",
+     "speaker": "vane"
+    },
+    {
+     "start_sec": 8.991,
+     "end_sec": 16.372,
+     "text": "I found Tessa against the corridor wall beneath the window, in her sleep-study gown, hair over her face, hands over her ears.",
+     "speaker": "vane"
+    },
+    {
+     "start_sec": 16.822,
+     "end_sec": 18.955,
+     "text": "The hem was already dark with soot.",
+     "speaker": "vane"
+    },
+    {
+     "start_sec": 19.405,
+     "end_sec": 20.792,
+     "text": "She would not speak.",
+     "speaker": "vane"
+    },
+    {
+     "start_sec": 21.092,
+     "end_sec": 22.671,
+     "text": "She has not spoken since.",
+     "speaker": "vane"
+    },
+    {
+     "start_sec": 23.221,
+     "end_sec": 29.727,
+     "text": "The night nurses had the panel on mute and walked her to the east stair without opening the door and without a proper head count.",
+     "speaker": "vane"
+    },
+    {
+     "start_sec": 30.277,
+     "end_sec": 34.181,
+     "text": "The bolt is a child's height from the floor and a child's strength to move.",
+     "speaker": "vane"
+    },
+    {
+     "start_sec": 34.631,
+     "end_sec": 36.701,
+     "text": "I will not write down which child.",
+     "speaker": "vane"
+    },
+    {
+     "start_sec": 37.201,
+     "end_sec": 38.971,
+     "text": "One of them is already gone.",
+     "speaker": "vane"
+    },
+    {
+     "start_sec": 39.371,
+     "end_sec": 41.334,
+     "text": "I will not lose the other to this.",
+     "speaker": "vane"
+    },
+    {
+     "start_sec": 43.234,
+     "end_sec": 45.73,
+     "text": "...God help me, I'm going to say it jammed.",
+     "speaker": "vane"
+    }
+   ],
+   "note": "Tessa's card subtraction ON (3.8-4.3 kHz band-stop, 6th order). Recorder sub4k toggle swaps to this cue.",
+   "bytes": {
+    "m4a": 284809,
+    "ogg": 182705
+   },
+   "kbps": {
+    "m4a": 48,
+    "ogg": 32
+   }
+  },
+  "T-07": {
+   "path": "tapes/T-07",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "tape",
+   "bus": "tapes",
+   "duration_sec": 32.3901,
+   "channels": 1,
+   "loop": false,
+   "spatial": false,
+   "speaker": [
+    "brennan"
+   ],
+   "loop_num": 6,
+   "chapter": "loop_6",
+   "tape": "T-07",
+   "medium": "micro",
+   "where": "AB audiometer drawer (AUDIO key)",
+   "title": "St. Brennan's dictated letter, 14 Mar 1989 (copy to Dr. Vane)",
+   "text": "Patient T. Lind, 11. Left ear: notch at 4 kHz, minus 45 dB HL. Consistent with acute noise exposure, likely the fire alarm at close range. Patient reports constant ringing. Matched at 4.1 kHz. Patient is otherwise non-verbal on the subject of the event. Patient was observed covering her ears in a silent room. Copy to Dr. Vane, as requested.",
+   "segments": [
+    {
+     "start_sec": 0.25,
+     "end_sec": 2.682,
+     "text": "Patient T. Lind, 11.",
+     "speaker": "brennan"
+    },
+    {
+     "start_sec": 3.132,
+     "end_sec": 8.06,
+     "text": "Left ear: notch at 4 kHz, minus 45 dB HL.",
+     "speaker": "brennan"
+    },
+    {
+     "start_sec": 8.51,
+     "end_sec": 13.865,
+     "text": "Consistent with acute noise exposure, likely the fire alarm at close range.",
+     "speaker": "brennan"
+    },
+    {
+     "start_sec": 14.315,
+     "end_sec": 16.597,
+     "text": "Patient reports constant ringing.",
+     "speaker": "brennan"
+    },
+    {
+     "start_sec": 16.947,
+     "end_sec": 19.123,
+     "text": "Matched at 4.1 kHz.",
+     "speaker": "brennan"
+    },
+    {
+     "start_sec": 19.573,
+     "end_sec": 23.755,
+     "text": "Patient is otherwise non-verbal on the subject of the event.",
+     "speaker": "brennan"
+    },
+    {
+     "start_sec": 24.155,
+     "end_sec": 27.995,
+     "text": "Patient was observed covering her ears in a silent room.",
+     "speaker": "brennan"
+    },
+    {
+     "start_sec": 28.545,
+     "end_sec": 31.19,
+     "text": "Copy to Dr. Vane, as requested.",
+     "speaker": "brennan"
+    }
+   ],
+   "subtract_4k_variant": "T-07_sub4k",
+   "aliases": [],
+   "bytes": {
+    "m4a": 198755,
+    "ogg": 129359
+   },
+   "kbps": {
+    "m4a": 48,
+    "ogg": 32
+   }
+  },
+  "T-07_sub4k": {
+   "path": "tapes/T-07_sub4k",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "tape",
+   "bus": "tapes",
+   "duration_sec": 32.3901,
+   "channels": 1,
+   "loop": false,
+   "spatial": false,
+   "loop_num": 6,
+   "chapter": "loop_6",
+   "tape": "T-07",
+   "variant_of": "T-07",
+   "text": "Patient T. Lind, 11. Left ear: notch at 4 kHz, minus 45 dB HL. Consistent with acute noise exposure, likely the fire alarm at close range. Patient reports constant ringing. Matched at 4.1 kHz. Patient is otherwise non-verbal on the subject of the event. Patient was observed covering her ears in a silent room. Copy to Dr. Vane, as requested.",
+   "segments": [
+    {
+     "start_sec": 0.25,
+     "end_sec": 2.682,
+     "text": "Patient T. Lind, 11.",
+     "speaker": "brennan"
+    },
+    {
+     "start_sec": 3.132,
+     "end_sec": 8.06,
+     "text": "Left ear: notch at 4 kHz, minus 45 dB HL.",
+     "speaker": "brennan"
+    },
+    {
+     "start_sec": 8.51,
+     "end_sec": 13.865,
+     "text": "Consistent with acute noise exposure, likely the fire alarm at close range.",
+     "speaker": "brennan"
+    },
+    {
+     "start_sec": 14.315,
+     "end_sec": 16.597,
+     "text": "Patient reports constant ringing.",
+     "speaker": "brennan"
+    },
+    {
+     "start_sec": 16.947,
+     "end_sec": 19.123,
+     "text": "Matched at 4.1 kHz.",
+     "speaker": "brennan"
+    },
+    {
+     "start_sec": 19.573,
+     "end_sec": 23.755,
+     "text": "Patient is otherwise non-verbal on the subject of the event.",
+     "speaker": "brennan"
+    },
+    {
+     "start_sec": 24.155,
+     "end_sec": 27.995,
+     "text": "Patient was observed covering her ears in a silent room.",
+     "speaker": "brennan"
+    },
+    {
+     "start_sec": 28.545,
+     "end_sec": 31.19,
+     "text": "Copy to Dr. Vane, as requested.",
+     "speaker": "brennan"
+    }
+   ],
+   "note": "Tessa's card subtraction ON (3.8-4.3 kHz band-stop, 6th order). Recorder sub4k toggle swaps to this cue.",
+   "bytes": {
+    "m4a": 199212,
+    "ogg": 129278
+   },
+   "kbps": {
+    "m4a": 48,
+    "ogg": 32
+   }
+  },
+  "T-08_full": {
+   "path": "tapes/T-08_full",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "tape",
+   "bus": "tapes",
+   "duration_sec": 14.2,
+   "channels": 1,
+   "loop": true,
+   "spatial": false,
+   "loop_start_sec": 0.1,
+   "loop_end_sec": 14.1,
+   "loop_samples_44k1": 617400,
+   "seam_kind": "hard_cut",
+   "loop_num": 7,
+   "chapter": "loop_7",
+   "tape": "T-08",
+   "medium": "melted_spool",
+   "where": "R9 booth deck",
+   "speaker": [
+    "julian",
+    "young_tessa_breath"
+   ],
+   "text": "Tess? ...Tess, I know you're there. I can hear you breathing. I can hear you. Just open it. I won't tell. Tess\u2014",
+   "segments": [
+    {
+     "start_sec": 0.0,
+     "end_sec": 2.4,
+     "text": "(fire alarm through the wall, muffled) [knock knock knock] \u00b7 [knock knock knock]",
+     "speaker": "sfx"
+    },
+    {
+     "start_sec": 3.0,
+     "end_sec": 4.643,
+     "text": "Tess? ...Tess, I know you're there.",
+     "speaker": "julian"
+    },
+    {
+     "start_sec": 6.2,
+     "end_sec": 7.95,
+     "text": "[fast, uneven knocking, a flat palm]",
+     "speaker": "sfx"
+    },
+    {
+     "start_sec": 8.0,
+     "end_sec": 10.176,
+     "text": "I can hear you breathing. I can hear you.",
+     "speaker": "julian"
+    },
+    {
+     "start_sec": 8.4,
+     "end_sec": 10.4,
+     "text": "(a child's breathing, outside the glass: audible only with the 4 kHz subtraction OFF)",
+     "speaker": "young_tessa_breath",
+     "band_hz": [
+      3870,
+      4230
+     ]
+    },
+    {
+     "start_sec": 10.5,
+     "end_sec": 12.356,
+     "text": "Just open it. I won't tell. Tess\u2014",
+     "speaker": "julian"
+    },
+    {
+     "start_sec": 12.8,
+     "end_sec": 13.5,
+     "text": "[knock] ... [knock], weaker",
+     "speaker": "sfx"
+    },
+    {
+     "start_sec": 13.6,
+     "end_sec": 14.0,
+     "text": "(tape stretches, pitch warble, cut)",
+     "speaker": "sfx"
+    }
+   ],
+   "aliases": [
+    "T08_full",
+    "T-08"
+   ],
+   "note": "Subtraction OFF: the 08.4 s breath (3.87-4.23 kHz only) is audible. Switch routes only at a loop boundary (systems L7 Act 4).",
+   "bytes": {
+    "m4a": 89929,
+    "ogg": 58205
+   },
+   "kbps": {
+    "m4a": 48,
+    "ogg": 32
+   },
+   "loop_length_sec": 14.0,
+   "loop_pad_sec": 0.1
+  },
+  "T-08_sub4k": {
+   "path": "tapes/T-08_sub4k",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "tape",
+   "bus": "tapes",
+   "duration_sec": 14.2,
+   "channels": 1,
+   "loop": true,
+   "spatial": false,
+   "loop_start_sec": 0.1,
+   "loop_end_sec": 14.1,
+   "loop_samples_44k1": 617400,
+   "seam_kind": "hard_cut",
+   "loop_num": 7,
+   "chapter": "loop_7",
+   "tape": "T-08",
+   "medium": "melted_spool",
+   "where": "R9 booth deck",
+   "speaker": [
+    "julian",
+    "young_tessa_breath"
+   ],
+   "text": "Tess? ...Tess, I know you're there. I can hear you breathing. I can hear you. Just open it. I won't tell. Tess\u2014",
+   "segments": [
+    {
+     "start_sec": 0.0,
+     "end_sec": 2.4,
+     "text": "(fire alarm through the wall, muffled) [knock knock knock] \u00b7 [knock knock knock]",
+     "speaker": "sfx"
+    },
+    {
+     "start_sec": 3.0,
+     "end_sec": 4.643,
+     "text": "Tess? ...Tess, I know you're there.",
+     "speaker": "julian"
+    },
+    {
+     "start_sec": 6.2,
+     "end_sec": 7.95,
+     "text": "[fast, uneven knocking, a flat palm]",
+     "speaker": "sfx"
+    },
+    {
+     "start_sec": 8.0,
+     "end_sec": 10.176,
+     "text": "I can hear you breathing. I can hear you.",
+     "speaker": "julian"
+    },
+    {
+     "start_sec": 8.4,
+     "end_sec": 10.4,
+     "text": "(a child's breathing, outside the glass: audible only with the 4 kHz subtraction OFF)",
+     "speaker": "young_tessa_breath",
+     "band_hz": [
+      3870,
+      4230
+     ]
+    },
+    {
+     "start_sec": 10.5,
+     "end_sec": 12.356,
+     "text": "Just open it. I won't tell. Tess\u2014",
+     "speaker": "julian"
+    },
+    {
+     "start_sec": 12.8,
+     "end_sec": 13.5,
+     "text": "[knock] ... [knock], weaker",
+     "speaker": "sfx"
+    },
+    {
+     "start_sec": 13.6,
+     "end_sec": 14.0,
+     "text": "(tape stretches, pitch warble, cut)",
+     "speaker": "sfx"
+    }
+   ],
+   "aliases": [
+    "T08_sub4k"
+   ],
+   "note": "Default (sub4k ON, Tessa's card): the breath is erased by the 3.8-4.3 kHz band-stop.",
+   "bytes": {
+    "m4a": 89866,
+    "ogg": 58392
+   },
+   "kbps": {
+    "m4a": 48,
+    "ogg": 32
+   },
+   "loop_length_sec": 14.0,
+   "loop_pad_sec": 0.1
+  },
+  "TH-01": {
+   "path": "vo/tessa/TH-01",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "vo",
+   "bus": "vo",
+   "duration_sec": 2.0569,
+   "channels": 1,
+   "loop": false,
+   "spatial": false,
+   "speaker": "tessa",
+   "loop_num": null,
+   "chapter": "any",
+   "text": "What's this?",
+   "segments": [
+    {
+     "start_sec": 0.1,
+     "end_sec": 1.081,
+     "text": "What's this?"
+    }
+   ],
+   "context": "exploratory bark: inspecting an object",
+   "whisper": false,
+   "lufs_target": -19.0,
+   "take_source": "approved voice_auditions/tessa_voice_01_v2 takes L2",
+   "bytes": {
+    "m4a": 17829,
+    "ogg": 7133
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 32
+   }
+  },
+  "TH-02": {
+   "path": "vo/tessa/TH-02",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "vo",
+   "bus": "vo",
+   "duration_sec": 2.0756,
+   "channels": 1,
+   "loop": false,
+   "spatial": false,
+   "speaker": "tessa",
+   "loop_num": null,
+   "chapter": "any",
+   "text": "What was that?",
+   "segments": [
+    {
+     "start_sec": 0.1,
+     "end_sec": 0.996,
+     "text": "What was that?"
+    }
+   ],
+   "context": "exploratory bark: an unexplained sound",
+   "whisper": false,
+   "lufs_target": -19.0,
+   "take_source": "approved voice_auditions/tessa_voice_01_v2 takes L4",
+   "bytes": {
+    "m4a": 17774,
+    "ogg": 7254
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 32
+   }
+  },
+  "TH-03": {
+   "path": "vo/tessa/TH-03",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "vo",
+   "bus": "vo",
+   "duration_sec": 3.4269,
+   "channels": 1,
+   "loop": false,
+   "spatial": false,
+   "speaker": "tessa",
+   "loop_num": null,
+   "chapter": "any",
+   "text": "Something feels... off.",
+   "segments": [
+    {
+     "start_sec": 0.1,
+     "end_sec": 2.191,
+     "text": "Something feels... off."
+    }
+   ],
+   "context": "exploratory bark: unease",
+   "whisper": false,
+   "lufs_target": -19.0,
+   "take_source": "approved voice_auditions/tessa_voice_01_v2 takes L3",
+   "bytes": {
+    "m4a": 28646,
+    "ogg": 12562
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 32
+   }
+  },
+  "TH-04": {
+   "path": "vo/tessa/TH-04",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "vo",
+   "bus": "vo",
+   "duration_sec": 4.9546,
+   "channels": 1,
+   "loop": false,
+   "spatial": false,
+   "speaker": "tessa",
+   "loop_num": null,
+   "chapter": "any",
+   "text": "Wait... this door was shut a minute ago.",
+   "segments": [
+    {
+     "start_sec": 0.1,
+     "end_sec": 1.039,
+     "text": "Wait..."
+    },
+    {
+     "start_sec": 1.589,
+     "end_sec": 3.722,
+     "text": "this door was shut a minute ago."
+    }
+   ],
+   "context": "exploratory bark: a door has moved",
+   "whisper": false,
+   "lufs_target": -19.0,
+   "take_source": "approved voice_auditions/tessa_voice_01_v2 takes L1a,L1b",
+   "bytes": {
+    "m4a": 41333,
+    "ogg": 18438
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 32
+   }
+  },
+  "WU-01": {
+   "path": "vo/tessa/WU-01",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "vo",
+   "bus": "vo",
+   "duration_sec": 3.3018,
+   "channels": 1,
+   "loop": false,
+   "spatial": false,
+   "speaker": "tessa",
+   "loop_num": null,
+   "chapter": "catch_reset",
+   "text": "Wait\u2014when did I lie down?",
+   "segments": [
+    {
+     "start_sec": 0.1,
+     "end_sec": 2.178,
+     "text": "Wait\u2014when did I lie down?"
+    }
+   ],
+   "context": "wake on chk_bed (catch 1)",
+   "whisper": false,
+   "lufs_target": -19.0,
+   "bytes": {
+    "m4a": 27913,
+    "ogg": 12160
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 32
+   }
+  },
+  "WU-02": {
+   "path": "vo/tessa/WU-02",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "vo",
+   "bus": "vo",
+   "duration_sec": 5.3366,
+   "channels": 1,
+   "loop": false,
+   "spatial": false,
+   "speaker": "tessa",
+   "loop_num": null,
+   "chapter": "catch_reset",
+   "text": "What a crazy dream. No. That's not useful.",
+   "segments": [
+    {
+     "start_sec": 0.1,
+     "end_sec": 1.401,
+     "text": "What a crazy dream."
+    },
+    {
+     "start_sec": 1.951,
+     "end_sec": 2.634,
+     "text": "No."
+    },
+    {
+     "start_sec": 2.934,
+     "end_sec": 4.235,
+     "text": "That's not useful."
+    }
+   ],
+   "context": "wake on chk_bed (catch 2)",
+   "whisper": false,
+   "lufs_target": -19.0,
+   "bytes": {
+    "m4a": 45031,
+    "ogg": 20161
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 32
+   }
+  },
+  "WU-03": {
+   "path": "vo/tessa/WU-03",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "vo",
+   "bus": "vo",
+   "duration_sec": 8.9315,
+   "channels": 1,
+   "loop": false,
+   "spatial": false,
+   "speaker": "tessa",
+   "loop_num": null,
+   "chapter": "catch_reset",
+   "text": "Sleep-study cot. Same rails they used in '88. I know this mattress. I wish I didn't.",
+   "segments": [
+    {
+     "start_sec": 0.1,
+     "end_sec": 1.529,
+     "text": "Sleep-study cot."
+    },
+    {
+     "start_sec": 1.879,
+     "end_sec": 4.077,
+     "text": "Same rails they used in '88."
+    },
+    {
+     "start_sec": 4.927,
+     "end_sec": 6.292,
+     "text": "I know this mattress."
+    },
+    {
+     "start_sec": 6.692,
+     "end_sec": 7.887,
+     "text": "I wish I didn't."
+    }
+   ],
+   "context": "wake on chk_bed (catch 3)",
+   "whisper": false,
+   "lufs_target": -19.0,
+   "bytes": {
+    "m4a": 75197,
+    "ogg": 34298
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 32
+   }
+  },
+  "WU-04": {
+   "path": "vo/tessa/WU-04",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "vo",
+   "bus": "vo",
+   "duration_sec": 6.7936,
+   "channels": 1,
+   "loop": false,
+   "spatial": false,
+   "speaker": "tessa",
+   "loop_num": null,
+   "chapter": "catch_reset",
+   "text": "I'm still holding the recorder. Nothing's gone. ...I didn't sit down.",
+   "segments": [
+    {
+     "start_sec": 0.1,
+     "end_sec": 1.935,
+     "text": "I'm still holding the recorder."
+    },
+    {
+     "start_sec": 2.315,
+     "end_sec": 3.403,
+     "text": "Nothing's gone."
+    },
+    {
+     "start_sec": 4.253,
+     "end_sec": 5.639,
+     "text": "...I didn't sit down."
+    }
+   ],
+   "context": "wake on chk_bed (catch 4)",
+   "whisper": false,
+   "lufs_target": -19.0,
+   "bytes": {
+    "m4a": 56985,
+    "ogg": 25725
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 32
+   }
+  },
+  "attendant_clink_1": {
+   "path": "sfx/attendant_clink_1",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "sfx",
+   "bus": "sfx_3d",
+   "duration_sec": 1.32,
+   "channels": 1,
+   "loop": false,
+   "spatial": true,
+   "peak_target_dbfs": -10.0,
+   "attendant": true,
+   "tell": "clink",
+   "notch_hz": [
+    3700,
+    4400
+   ],
+   "pool": "attendant_clink",
+   "bytes": {
+    "m4a": 11195,
+    "ogg": 9112
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 48
+   }
+  },
+  "attendant_clink_2": {
+   "path": "sfx/attendant_clink_2",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "sfx",
+   "bus": "sfx_3d",
+   "duration_sec": 1.2,
+   "channels": 1,
+   "loop": false,
+   "spatial": true,
+   "peak_target_dbfs": -10.0,
+   "attendant": true,
+   "tell": "clink",
+   "notch_hz": [
+    3700,
+    4400
+   ],
+   "pool": "attendant_clink",
+   "bytes": {
+    "m4a": 9181,
+    "ogg": 6872
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 48
+   }
+  },
+  "attendant_clog_1": {
+   "path": "sfx/attendant_clog_1",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "sfx",
+   "bus": "sfx_3d",
+   "duration_sec": 0.93,
+   "channels": 1,
+   "loop": false,
+   "spatial": true,
+   "peak_target_dbfs": -7.0,
+   "attendant": true,
+   "tell": "clog_drag",
+   "gait": "heavy",
+   "notch_hz": [
+    3700,
+    4400
+   ],
+   "pool": "attendant_clog",
+   "bytes": {
+    "m4a": 6025,
+    "ogg": 4374
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 48
+   }
+  },
+  "attendant_clog_2": {
+   "path": "sfx/attendant_clog_2",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "sfx",
+   "bus": "sfx_3d",
+   "duration_sec": 1.05,
+   "channels": 1,
+   "loop": false,
+   "spatial": true,
+   "peak_target_dbfs": -7.0,
+   "attendant": true,
+   "tell": "clog_drag",
+   "gait": "heavy",
+   "notch_hz": [
+    3700,
+    4400
+   ],
+   "pool": "attendant_clog",
+   "bytes": {
+    "m4a": 6744,
+    "ogg": 5340
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 48
+   }
+  },
+  "attendant_clog_3": {
+   "path": "sfx/attendant_clog_3",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "sfx",
+   "bus": "sfx_3d",
+   "duration_sec": 0.57,
+   "channels": 1,
+   "loop": false,
+   "spatial": true,
+   "peak_target_dbfs": -10.0,
+   "attendant": true,
+   "tell": "clog_drag",
+   "gait": "light",
+   "notch_hz": [
+    3700,
+    4400
+   ],
+   "pool": "attendant_clog",
+   "bytes": {
+    "m4a": 5525,
+    "ogg": 2769
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 48
+   }
+  },
+  "attendant_pager_1": {
+   "path": "sfx/attendant_pager_1",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "sfx",
+   "bus": "sfx_3d",
+   "duration_sec": 0.62,
+   "channels": 1,
+   "loop": false,
+   "spatial": true,
+   "peak_target_dbfs": -10.0,
+   "attendant": true,
+   "tell": "pager",
+   "notch_hz": [
+    3700,
+    4400
+   ],
+   "pool": "attendant_pager",
+   "bytes": {
+    "m4a": 4781,
+    "ogg": 2759
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 48
+   }
+  },
+  "attendant_pager_2": {
+   "path": "sfx/attendant_pager_2",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "sfx",
+   "bus": "sfx_3d",
+   "duration_sec": 0.55,
+   "channels": 1,
+   "loop": false,
+   "spatial": true,
+   "peak_target_dbfs": -10.0,
+   "attendant": true,
+   "tell": "pager",
+   "notch_hz": [
+    3700,
+    4400
+   ],
+   "pool": "attendant_pager",
+   "bytes": {
+    "m4a": 3917,
+    "ogg": 2769
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 48
+   }
+  },
+  "attendant_shush": {
+   "path": "sfx/attendant_shush",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "sfx",
+   "bus": "sfx_3d",
+   "duration_sec": 0.62,
+   "channels": 1,
+   "loop": false,
+   "spatial": true,
+   "peak_target_dbfs": -9.0,
+   "note": "dry shush stem (1-3.5 kHz only), if the engine wants it at the Attendant's head",
+   "bytes": {
+    "m4a": 6455,
+    "ogg": 4594
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 48
+   }
+  },
+  "attendant_tick_1": {
+   "path": "sfx/attendant_tick_1",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "sfx",
+   "bus": "sfx_3d",
+   "duration_sec": 0.55,
+   "channels": 1,
+   "loop": false,
+   "spatial": true,
+   "peak_target_dbfs": -8.0,
+   "attendant": true,
+   "tell": "tick_twitch",
+   "notch_hz": [
+    3700,
+    4400
+   ],
+   "pool": "attendant_tick",
+   "bytes": {
+    "m4a": 4206,
+    "ogg": 2871
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 48
+   }
+  },
+  "attendant_tick_2": {
+   "path": "sfx/attendant_tick_2",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "sfx",
+   "bus": "sfx_3d",
+   "duration_sec": 0.55,
+   "channels": 1,
+   "loop": false,
+   "spatial": true,
+   "peak_target_dbfs": -8.0,
+   "attendant": true,
+   "tell": "tick_twitch",
+   "notch_hz": [
+    3700,
+    4400
+   ],
+   "pool": "attendant_tick",
+   "bytes": {
+    "m4a": 4241,
+    "ogg": 2916
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 48
+   }
+  },
+  "attendant_weight_bed": {
+   "path": "amb/attendant_weight_bed",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "amb",
+   "bus": "dread_drone",
+   "duration_sec": 23.2,
+   "channels": 2,
+   "loop": true,
+   "spatial": false,
+   "loop_start_sec": 0.1,
+   "loop_end_sec": 23.1,
+   "loop_samples_44k1": 1014300,
+   "note": "Attendant bed (bible \u00a74.1): fade in ~10 s from the first tell, hold, fade ~8 s on Recede. 73-294 Hz only, no infrasound. Never during [VACUUM].",
+   "bytes": {
+    "m4a": 391789,
+    "ogg": 508359
+   },
+   "kbps": {
+    "m4a": 128,
+    "ogg": 96
+   },
+   "loop_length_sec": 23.0,
+   "loop_pad_sec": 0.1
+  },
+  "attendant_wrench_tap": {
+   "path": "sfx/attendant_wrench_tap",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "sfx",
+   "bus": "sfx_3d",
+   "duration_sec": 1.4,
+   "channels": 1,
+   "loop": false,
+   "spatial": true,
+   "peak_target_dbfs": -10.0,
+   "attendant": true,
+   "tell": "wrench_tap (#2 only)",
+   "notch_hz": [
+    3700,
+    4400
+   ],
+   "bytes": {
+    "m4a": 10912,
+    "ogg": 10678
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 48
+   }
+  },
+  "bay_room_tone": {
+   "path": "amb/bay_room_tone",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "amb",
+   "bus": "ambience",
+   "duration_sec": 23.2,
+   "channels": 2,
+   "loop": true,
+   "spatial": false,
+   "loop_start_sec": 0.1,
+   "loop_end_sec": 23.1,
+   "loop_samples_44k1": 1014300,
+   "note": "Patient bay at the checkpoint bed (chk_bed): BAYL bulkhead hum; returns over 400 ms after the catch blackout.",
+   "bytes": {
+    "m4a": 382236,
+    "ogg": 386208
+   },
+   "kbps": {
+    "m4a": 128,
+    "ogg": 96
+   },
+   "loop_length_sec": 23.0,
+   "loop_pad_sec": 0.1
+  },
+  "booth_room_tone": {
+   "path": "amb/booth_room_tone",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "amb",
+   "bus": "ambience",
+   "duration_sec": 17.2,
+   "channels": 2,
+   "loop": true,
+   "spatial": false,
+   "loop_start_sec": 0.1,
+   "loop_end_sec": 17.1,
+   "loop_samples_44k1": 749700,
+   "note": "Audiometry Booth inner chamber AUDC (Loop 4): near-silence; the ring is +6 dB here (live tinnitus).",
+   "bytes": {
+    "m4a": 287273,
+    "ogg": 287120
+   },
+   "kbps": {
+    "m4a": 128,
+    "ogg": 96
+   },
+   "loop_length_sec": 17.0,
+   "loop_pad_sec": 0.1
+  },
+  "cal_ref_tone_1k": {
+   "path": "sfx/cal_ref_tone_1k",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "sfx",
+   "bus": "ui",
+   "duration_sec": 2.0,
+   "channels": 1,
+   "loop": false,
+   "spatial": false,
+   "peak_target_dbfs": -18.0,
+   "note": "pistonphone 1 kHz reference into the capsule (Loop 1 calibration)",
+   "bytes": {
+    "m4a": 17660,
+    "ogg": 15913
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 48
+   }
+  },
+  "catch_blackout_shush": {
+   "path": "sfx/catch_blackout_shush",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "sfx",
+   "bus": "sfx_3d",
+   "duration_sec": 2.6,
+   "channels": 1,
+   "loop": false,
+   "spatial": false,
+   "peak_target_dbfs": -8.0,
+   "note": "t 0.00 of the catch: grip + close 600 ms shush + quiet pressure drop. Engine still does tinnitus +6 dB 1.2 s, master LP 1.8 kHz, cut to black at 0.90 s.",
+   "bytes": {
+    "m4a": 17823,
+    "ogg": 20052
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 48
+   }
+  },
+  "corridor_dread_bed": {
+   "path": "amb/corridor_dread_bed",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "amb",
+   "bus": "ambience",
+   "duration_sec": 36.2,
+   "channels": 2,
+   "loop": true,
+   "spatial": false,
+   "loop_start_sec": 0.1,
+   "loop_end_sec": 36.1,
+   "loop_samples_44k1": 1587600,
+   "source": "approved previews/01_corridor_dread_bed v2 float master (bit-identical source)",
+   "note": "Ward bed, Loops 1-4 (Loop 5-7: infrasound layers unloaded per systems).",
+   "bytes": {
+    "m4a": 591571,
+    "ogg": 505437
+   },
+   "kbps": {
+    "m4a": 128,
+    "ogg": 96
+   },
+   "loop_length_sec": 36.0,
+   "loop_pad_sec": 0.1
+  },
+  "corridor_dread_bed_notched": {
+   "path": "amb/corridor_dread_bed_notched",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "amb",
+   "bus": "ambience",
+   "duration_sec": 36.2,
+   "channels": 2,
+   "loop": true,
+   "spatial": false,
+   "loop_start_sec": 0.1,
+   "loop_end_sec": 36.1,
+   "loop_samples_44k1": 1587600,
+   "variant_of": "corridor_dread_bed",
+   "note": "Same bed with the 3.8-4.3 kHz notch baked (periodic FFT band-stop): cross-fade dry -> notched over 250 ms at [VACUUM] (bible \u00a73.2), sample-locked to corridor_dread_bed.",
+   "bytes": {
+    "m4a": 591632,
+    "ogg": 508158
+   },
+   "kbps": {
+    "m4a": 128,
+    "ogg": 96
+   },
+   "loop_length_sec": 36.0,
+   "loop_pad_sec": 0.1
+  },
+  "deck_transport_stop": {
+   "path": "sfx/deck_transport_stop",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "sfx",
+   "bus": "sfx_3d",
+   "duration_sec": 0.45,
+   "channels": 1,
+   "loop": false,
+   "spatial": true,
+   "peak_target_dbfs": -9.0,
+   "nz": "nz_deck_transport",
+   "bytes": {
+    "m4a": 3974,
+    "ogg": 4061
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 48
+   }
+  },
+  "dictaphone_click": {
+   "path": "sfx/dictaphone_click",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "sfx",
+   "bus": "sfx_3d",
+   "duration_sec": 0.2,
+   "channels": 1,
+   "loop": false,
+   "spatial": false,
+   "peak_target_dbfs": -12.0,
+   "bytes": {
+    "m4a": 2065,
+    "ogg": 1143
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 48
+   }
+  },
+  "door_creak_1": {
+   "path": "sfx/door_creak_1",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "sfx",
+   "bus": "sfx_3d",
+   "duration_sec": 1.65,
+   "channels": 1,
+   "loop": false,
+   "spatial": true,
+   "peak_target_dbfs": -9.0,
+   "pool": "door_creak",
+   "bytes": {
+    "m4a": 16260,
+    "ogg": 13959
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 48
+   }
+  },
+  "door_creak_2": {
+   "path": "sfx/door_creak_2",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "sfx",
+   "bus": "sfx_3d",
+   "duration_sec": 1.1,
+   "channels": 1,
+   "loop": false,
+   "spatial": true,
+   "peak_target_dbfs": -9.0,
+   "pool": "door_creak",
+   "bytes": {
+    "m4a": 10087,
+    "ogg": 8067
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 48
+   }
+  },
+  "door_latch": {
+   "path": "sfx/door_latch",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "sfx",
+   "bus": "sfx_3d",
+   "duration_sec": 0.75,
+   "channels": 1,
+   "loop": false,
+   "spatial": true,
+   "peak_target_dbfs": -6.0,
+   "nz": "nz_door_soft",
+   "bytes": {
+    "m4a": 5143,
+    "ogg": 5896
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 48
+   }
+  },
+  "door_locked_rattle_1": {
+   "path": "sfx/door_locked_rattle_1",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "sfx",
+   "bus": "sfx_3d",
+   "duration_sec": 1.05,
+   "channels": 1,
+   "loop": false,
+   "spatial": true,
+   "peak_target_dbfs": -7.0,
+   "pool": "door_locked_rattle",
+   "bytes": {
+    "m4a": 10029,
+    "ogg": 6238
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 48
+   }
+  },
+  "door_locked_rattle_2": {
+   "path": "sfx/door_locked_rattle_2",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "sfx",
+   "bus": "sfx_3d",
+   "duration_sec": 0.8,
+   "channels": 1,
+   "loop": false,
+   "spatial": true,
+   "peak_target_dbfs": -7.0,
+   "pool": "door_locked_rattle",
+   "bytes": {
+    "m4a": 7109,
+    "ogg": 4442
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 48
+   }
+  },
+  "fire_panel_mute": {
+   "path": "sfx/fire_panel_mute",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "sfx",
+   "bus": "sfx_3d",
+   "duration_sec": 0.55,
+   "channels": 1,
+   "loop": false,
+   "spatial": true,
+   "peak_target_dbfs": -5.0,
+   "note": "MUTE key switch MUTE -> NORMAL (L6-05). No bell, by design.",
+   "bytes": {
+    "m4a": 4552,
+    "ogg": 3034
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 48
+   }
+  },
+  "fire_panel_printer": {
+   "path": "sfx/fire_panel_printer",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "sfx",
+   "bus": "sfx_3d",
+   "duration_sec": 1.8,
+   "channels": 1,
+   "loop": false,
+   "spatial": true,
+   "peak_target_dbfs": -12.0,
+   "note": "prints 19-11-88 23:21 after the MUTE key turns",
+   "bytes": {
+    "m4a": 13085,
+    "ogg": 7833
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 48
+   }
+  },
+  "flashlight_off": {
+   "path": "sfx/flashlight_off",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "sfx",
+   "bus": "sfx_3d",
+   "duration_sec": 0.22,
+   "channels": 1,
+   "loop": false,
+   "spatial": false,
+   "peak_target_dbfs": -15.0,
+   "nz": "nz_flash_click",
+   "aliases": [
+    "flashlight_click_2"
+   ],
+   "bytes": {
+    "m4a": 2432,
+    "ogg": 1197
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 48
+   }
+  },
+  "flashlight_on": {
+   "path": "sfx/flashlight_on",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "sfx",
+   "bus": "sfx_3d",
+   "duration_sec": 0.22,
+   "channels": 1,
+   "loop": false,
+   "spatial": false,
+   "peak_target_dbfs": -14.0,
+   "nz": "nz_flash_click",
+   "aliases": [
+    "flashlight_click_1"
+   ],
+   "bytes": {
+    "m4a": 2510,
+    "ogg": 1194
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 48
+   }
+  },
+  "footstep_creep_1": {
+   "path": "sfx/footstep_creep_1",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "sfx",
+   "bus": "sfx_3d",
+   "duration_sec": 0.55,
+   "channels": 1,
+   "loop": false,
+   "spatial": false,
+   "peak_target_dbfs": -13.0,
+   "surface": "damp_linoleum_over_concrete",
+   "nz": "nz_step_creep",
+   "pool": "footstep_creep",
+   "note": "Tessa's own foley (listener-locked); soft rubber soles on damp hospital linoleum over concrete (v2). Feeds the splice tap.",
+   "bytes": {
+    "m4a": 4341,
+    "ogg": 2761
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 48
+   }
+  },
+  "footstep_creep_2": {
+   "path": "sfx/footstep_creep_2",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "sfx",
+   "bus": "sfx_3d",
+   "duration_sec": 0.55,
+   "channels": 1,
+   "loop": false,
+   "spatial": false,
+   "peak_target_dbfs": -13.0,
+   "surface": "damp_linoleum_over_concrete",
+   "nz": "nz_step_creep",
+   "pool": "footstep_creep",
+   "note": "Tessa's own foley (listener-locked); soft rubber soles on damp hospital linoleum over concrete (v2). Feeds the splice tap.",
+   "bytes": {
+    "m4a": 4547,
+    "ogg": 2816
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 48
+   }
+  },
+  "footstep_creep_3": {
+   "path": "sfx/footstep_creep_3",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "sfx",
+   "bus": "sfx_3d",
+   "duration_sec": 0.55,
+   "channels": 1,
+   "loop": false,
+   "spatial": false,
+   "peak_target_dbfs": -13.0,
+   "surface": "damp_linoleum_over_concrete",
+   "nz": "nz_step_creep",
+   "pool": "footstep_creep",
+   "note": "Tessa's own foley (listener-locked); soft rubber soles on damp hospital linoleum over concrete (v2). Feeds the splice tap.",
+   "bytes": {
+    "m4a": 4556,
+    "ogg": 2871
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 48
+   }
+  },
+  "footstep_creep_4": {
+   "path": "sfx/footstep_creep_4",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "sfx",
+   "bus": "sfx_3d",
+   "duration_sec": 0.55,
+   "channels": 1,
+   "loop": false,
+   "spatial": false,
+   "peak_target_dbfs": -13.0,
+   "surface": "damp_linoleum_over_concrete",
+   "nz": "nz_step_creep",
+   "pool": "footstep_creep",
+   "note": "Tessa's own foley (listener-locked); soft rubber soles on damp hospital linoleum over concrete (v2). Feeds the splice tap.",
+   "bytes": {
+    "m4a": 4360,
+    "ogg": 2747
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 48
+   }
+  },
+  "footstep_hurry_1": {
+   "path": "sfx/footstep_hurry_1",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "sfx",
+   "bus": "sfx_3d",
+   "duration_sec": 0.34,
+   "channels": 1,
+   "loop": false,
+   "spatial": false,
+   "peak_target_dbfs": -4.5,
+   "surface": "damp_linoleum_over_concrete",
+   "nz": "nz_step_hurry",
+   "pool": "footstep_hurry",
+   "note": "Tessa's own foley (listener-locked); soft rubber soles on damp hospital linoleum over concrete (v2). Feeds the splice tap.",
+   "bytes": {
+    "m4a": 3630,
+    "ogg": 1962
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 48
+   }
+  },
+  "footstep_hurry_2": {
+   "path": "sfx/footstep_hurry_2",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "sfx",
+   "bus": "sfx_3d",
+   "duration_sec": 0.34,
+   "channels": 1,
+   "loop": false,
+   "spatial": false,
+   "peak_target_dbfs": -4.5,
+   "surface": "damp_linoleum_over_concrete",
+   "nz": "nz_step_hurry",
+   "pool": "footstep_hurry",
+   "note": "Tessa's own foley (listener-locked); soft rubber soles on damp hospital linoleum over concrete (v2). Feeds the splice tap.",
+   "bytes": {
+    "m4a": 3837,
+    "ogg": 2060
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 48
+   }
+  },
+  "footstep_hurry_3": {
+   "path": "sfx/footstep_hurry_3",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "sfx",
+   "bus": "sfx_3d",
+   "duration_sec": 0.34,
+   "channels": 1,
+   "loop": false,
+   "spatial": false,
+   "peak_target_dbfs": -4.5,
+   "surface": "damp_linoleum_over_concrete",
+   "nz": "nz_step_hurry",
+   "pool": "footstep_hurry",
+   "note": "Tessa's own foley (listener-locked); soft rubber soles on damp hospital linoleum over concrete (v2). Feeds the splice tap.",
+   "bytes": {
+    "m4a": 3905,
+    "ogg": 2164
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 48
+   }
+  },
+  "footstep_hurry_4": {
+   "path": "sfx/footstep_hurry_4",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "sfx",
+   "bus": "sfx_3d",
+   "duration_sec": 0.34,
+   "channels": 1,
+   "loop": false,
+   "spatial": false,
+   "peak_target_dbfs": -4.5,
+   "surface": "damp_linoleum_over_concrete",
+   "nz": "nz_step_hurry",
+   "pool": "footstep_hurry",
+   "note": "Tessa's own foley (listener-locked); soft rubber soles on damp hospital linoleum over concrete (v2). Feeds the splice tap.",
+   "bytes": {
+    "m4a": 3685,
+    "ogg": 1974
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 48
+   }
+  },
+  "footstep_walk_1": {
+   "path": "sfx/footstep_walk_1",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "sfx",
+   "bus": "sfx_3d",
+   "duration_sec": 0.42,
+   "channels": 1,
+   "loop": false,
+   "spatial": false,
+   "peak_target_dbfs": -8.0,
+   "surface": "damp_linoleum_over_concrete",
+   "nz": "nz_step_walk",
+   "pool": "footstep_walk",
+   "note": "Tessa's own foley (listener-locked); soft rubber soles on damp hospital linoleum over concrete (v2). Feeds the splice tap.",
+   "bytes": {
+    "m4a": 3953,
+    "ogg": 2256
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 48
+   }
+  },
+  "footstep_walk_2": {
+   "path": "sfx/footstep_walk_2",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "sfx",
+   "bus": "sfx_3d",
+   "duration_sec": 0.42,
+   "channels": 1,
+   "loop": false,
+   "spatial": false,
+   "peak_target_dbfs": -8.0,
+   "surface": "damp_linoleum_over_concrete",
+   "nz": "nz_step_walk",
+   "pool": "footstep_walk",
+   "note": "Tessa's own foley (listener-locked); soft rubber soles on damp hospital linoleum over concrete (v2). Feeds the splice tap.",
+   "bytes": {
+    "m4a": 4094,
+    "ogg": 2401
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 48
+   }
+  },
+  "footstep_walk_3": {
+   "path": "sfx/footstep_walk_3",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "sfx",
+   "bus": "sfx_3d",
+   "duration_sec": 0.42,
+   "channels": 1,
+   "loop": false,
+   "spatial": false,
+   "peak_target_dbfs": -8.0,
+   "surface": "damp_linoleum_over_concrete",
+   "nz": "nz_step_walk",
+   "pool": "footstep_walk",
+   "note": "Tessa's own foley (listener-locked); soft rubber soles on damp hospital linoleum over concrete (v2). Feeds the splice tap.",
+   "bytes": {
+    "m4a": 4119,
+    "ogg": 2354
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 48
+   }
+  },
+  "footstep_walk_4": {
+   "path": "sfx/footstep_walk_4",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "sfx",
+   "bus": "sfx_3d",
+   "duration_sec": 0.42,
+   "channels": 1,
+   "loop": false,
+   "spatial": false,
+   "peak_target_dbfs": -8.0,
+   "surface": "damp_linoleum_over_concrete",
+   "nz": "nz_step_walk",
+   "pool": "footstep_walk",
+   "note": "Tessa's own foley (listener-locked); soft rubber soles on damp hospital linoleum over concrete (v2). Feeds the splice tap.",
+   "bytes": {
+    "m4a": 4093,
+    "ogg": 2440
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 48
+   }
+  },
+  "grille_open": {
+   "path": "sfx/grille_open",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "sfx",
+   "bus": "sfx_3d",
+   "duration_sec": 1.6,
+   "channels": 1,
+   "loop": false,
+   "spatial": true,
+   "peak_target_dbfs": -8.0,
+   "note": "accordion grille B-37 dragged open (f_grille_open)",
+   "bytes": {
+    "m4a": 14071,
+    "ogg": 13133
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 48
+   }
+  },
+  "key_resist": {
+   "path": "sfx/key_resist",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "sfx",
+   "bus": "sfx_3d",
+   "duration_sec": 0.9,
+   "channels": 1,
+   "loop": false,
+   "spatial": true,
+   "peak_target_dbfs": -11.0,
+   "note": "key goes in and will not turn (L4 early use, L5-07, L6-06)",
+   "bytes": {
+    "m4a": 8421,
+    "ogg": 4597
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 48
+   }
+  },
+  "keyring_jingle_1": {
+   "path": "sfx/keyring_jingle_1",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "sfx",
+   "bus": "sfx_3d",
+   "duration_sec": 1.35,
+   "channels": 1,
+   "loop": false,
+   "spatial": false,
+   "peak_target_dbfs": -10.0,
+   "nz": "nz_ring_clink",
+   "pool": "keyring_jingle",
+   "bytes": {
+    "m4a": 11378,
+    "ogg": 9695
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 48
+   }
+  },
+  "keyring_jingle_2": {
+   "path": "sfx/keyring_jingle_2",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "sfx",
+   "bus": "sfx_3d",
+   "duration_sec": 1.45,
+   "channels": 1,
+   "loop": false,
+   "spatial": false,
+   "peak_target_dbfs": -10.0,
+   "nz": "nz_ring_clink",
+   "pool": "keyring_jingle",
+   "bytes": {
+    "m4a": 12189,
+    "ogg": 10329
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 48
+   }
+  },
+  "keyring_pickup": {
+   "path": "sfx/keyring_pickup",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "sfx",
+   "bus": "sfx_3d",
+   "duration_sec": 1.65,
+   "channels": 1,
+   "loop": false,
+   "spatial": false,
+   "peak_target_dbfs": -9.0,
+   "bytes": {
+    "m4a": 12846,
+    "ogg": 9302
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 48
+   }
+  },
+  "locker_enter": {
+   "path": "sfx/locker_enter",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "sfx",
+   "bus": "sfx_3d",
+   "duration_sec": 1.6,
+   "channels": 1,
+   "loop": false,
+   "spatial": true,
+   "peak_target_dbfs": -8.0,
+   "nz": "nz_hide_locker",
+   "bytes": {
+    "m4a": 14441,
+    "ogg": 10152
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 48
+   }
+  },
+  "locker_exit": {
+   "path": "sfx/locker_exit",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "sfx",
+   "bus": "sfx_3d",
+   "duration_sec": 1.6,
+   "channels": 1,
+   "loop": false,
+   "spatial": true,
+   "peak_target_dbfs": -9.0,
+   "nz": "nz_hide_locker",
+   "bytes": {
+    "m4a": 10115,
+    "ogg": 7927
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 48
+   }
+  },
+  "maglock_release": {
+   "path": "sfx/maglock_release",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "sfx",
+   "bus": "sfx_3d",
+   "duration_sec": 0.6,
+   "channels": 1,
+   "loop": false,
+   "spatial": true,
+   "peak_target_dbfs": -9.0,
+   "note": "loop_release: far exit mag-lock lets go",
+   "bytes": {
+    "m4a": 4432,
+    "ogg": 6067
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 48
+   }
+  },
+  "padlock_unlock": {
+   "path": "sfx/padlock_unlock",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "sfx",
+   "bus": "sfx_3d",
+   "duration_sec": 1.35,
+   "channels": 1,
+   "loop": false,
+   "spatial": true,
+   "peak_target_dbfs": -7.0,
+   "note": "OBS key in the Room 9 grille padlock (Loop 7 'It turned.')",
+   "bytes": {
+    "m4a": 9787,
+    "ogg": 7320
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 48
+   }
+  },
+  "pen_click": {
+   "path": "sfx/pen_click",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "sfx",
+   "bus": "sfx_3d",
+   "duration_sec": 0.3,
+   "channels": 1,
+   "loop": false,
+   "spatial": false,
+   "peak_target_dbfs": -14.0,
+   "note": "S1-07b pen click (splice-echo source)",
+   "bytes": {
+    "m4a": 2753,
+    "ogg": 1427
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 48
+   }
+  },
+  "r9_bolt_chunk": {
+   "path": "sfx/r9_bolt_chunk",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "sfx",
+   "bus": "sfx_3d",
+   "duration_sec": 0.9,
+   "channels": 1,
+   "loop": false,
+   "spatial": true,
+   "peak_target_dbfs": -5.0,
+   "note": "r9_bolt_* stage stem (same arrays as the composites)",
+   "bytes": {
+    "m4a": 8335,
+    "ogg": 9948
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 48
+   }
+  },
+  "r9_bolt_clack": {
+   "path": "sfx/r9_bolt_clack",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "sfx",
+   "bus": "sfx_3d",
+   "duration_sec": 0.9,
+   "channels": 1,
+   "loop": false,
+   "spatial": true,
+   "peak_target_dbfs": -6.0,
+   "note": "r9_bolt_* stage stem (same arrays as the composites)",
+   "bytes": {
+    "m4a": 7318,
+    "ogg": 6839
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 48
+   }
+  },
+  "r9_bolt_scrape": {
+   "path": "sfx/r9_bolt_scrape",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "sfx",
+   "bus": "sfx_3d",
+   "duration_sec": 0.62,
+   "channels": 1,
+   "loop": false,
+   "spatial": true,
+   "peak_target_dbfs": -9.0,
+   "note": "r9_bolt_* stage stem (same arrays as the composites)",
+   "bytes": {
+    "m4a": 6418,
+    "ogg": 4266
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 48
+   }
+  },
+  "reel_swap": {
+   "path": "sfx/reel_swap",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "sfx",
+   "bus": "sfx_3d",
+   "duration_sec": 1.3,
+   "channels": 1,
+   "loop": false,
+   "spatial": true,
+   "peak_target_dbfs": -9.0,
+   "note": "T-04 tails-out fix: 1.2 s hub-to-hub swap with transport clunk",
+   "bytes": {
+    "m4a": 12624,
+    "ogg": 8895
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 48
+   }
+  },
+  "room9_bolt_close": {
+   "path": "sfx/room9_bolt_close",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "sfx",
+   "bus": "sfx_3d",
+   "duration_sec": 1.741,
+   "channels": 1,
+   "loop": false,
+   "spatial": true,
+   "stage_order": "scrape -> clack -> 186 ms -> chunk",
+   "stage_times_sec": [
+    0.605,
+    0.791
+   ],
+   "stage_gap_ms": 186.0,
+   "note": "Loop 1-6 exterior bolt; S1-11 echo source (unknown_latch).",
+   "aliases": [
+    "unknown_latch",
+    "r9_bolt_close"
+   ],
+   "bytes": {
+    "m4a": 14504,
+    "ogg": 10166
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 48
+   }
+  },
+  "room9_bolt_open": {
+   "path": "sfx/room9_bolt_open",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "sfx",
+   "bus": "sfx_3d",
+   "duration_sec": 1.136,
+   "channels": 1,
+   "loop": false,
+   "spatial": true,
+   "stage_order": "chunk -> 186 ms -> clack (stages in REVERSE ORDER, waveforms NOT reversed)",
+   "stage_times_sec": [
+    0.0,
+    0.186
+   ],
+   "stage_gap_ms": 186.0,
+   "note": "Loop 7 end-stop: fire when the player's drag reaches the stop; drive r9_bolt_scrape from the drag.",
+   "aliases": [
+    "r9_bolt_open"
+   ],
+   "bytes": {
+    "m4a": 8779,
+    "ogg": 8687
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 48
+   }
+  },
+  "room9_bolt_open_full": {
+   "path": "sfx/room9_bolt_open_full",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "sfx",
+   "bus": "sfx_3d",
+   "duration_sec": 1.741,
+   "channels": 1,
+   "loop": false,
+   "spatial": true,
+   "stage_order": "scrape -> chunk -> 186 ms -> clack",
+   "stage_times_sec": [
+    0.605,
+    0.791
+   ],
+   "stage_gap_ms": 186.0,
+   "note": "Canned version incl. scrape (assist / hold-to-complete fallback).",
+   "bytes": {
+    "m4a": 13861,
+    "ogg": 10057
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 48
+   }
+  },
+  "servo_thup": {
+   "path": "sfx/servo_thup",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "sfx",
+   "bus": "sfx_3d",
+   "duration_sec": 0.4,
+   "channels": 1,
+   "loop": false,
+   "spatial": false,
+   "peak_target_dbfs": -12.0,
+   "note": "cal trim lock (f_cal_trim_locked) / capstan lock (f_deck_AB_locked)",
+   "bytes": {
+    "m4a": 2930,
+    "ogg": 2145
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 48
+   }
+  },
+  "splice_click": {
+   "path": "sfx/splice_click",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "sfx",
+   "bus": "sfx_3d",
+   "duration_sec": 0.05,
+   "channels": 1,
+   "loop": false,
+   "spatial": true,
+   "peak_target_dbfs": -16.0,
+   "aliases": [
+    "splice_tick"
+   ],
+   "note": "schedule at t_source + 2.000 - 0.006 s, -9 dB re the echoed sound (bible \u00a73.3)",
+   "bytes": {
+    "m4a": 1636,
+    "ogg": 541
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 48
+   }
+  },
+  "tape_transport_click": {
+   "path": "sfx/tape_transport_click",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "sfx",
+   "bus": "sfx_3d",
+   "duration_sec": 0.45,
+   "channels": 1,
+   "loop": false,
+   "spatial": true,
+   "peak_target_dbfs": -9.0,
+   "aliases": [
+    "deck_transport_play"
+   ],
+   "nz": "nz_deck_transport",
+   "bytes": {
+    "m4a": 4094,
+    "ogg": 3325
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 48
+   }
+  },
+  "tessa_breath_out": {
+   "path": "sfx/tessa_breath_out",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "sfx",
+   "bus": "sfx_3d",
+   "duration_sec": 0.7,
+   "channels": 1,
+   "loop": false,
+   "spatial": false,
+   "peak_target_dbfs": -20.0,
+   "note": "S1-06 dust mask off (splice-echo source); < 1.2 kHz",
+   "bytes": {
+    "m4a": 6835,
+    "ogg": 4029
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 48
+   }
+  },
+  "tinnitus_bed": {
+   "path": "amb/tinnitus_bed",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "amb",
+   "bus": "tinnitus",
+   "duration_sec": 17.2,
+   "channels": 2,
+   "loop": true,
+   "spatial": false,
+   "loop_start_sec": 0.1,
+   "loop_end_sec": 17.1,
+   "loop_samples_44k1": 749700,
+   "absolute_level": true,
+   "aliases": [
+    "tin_bed"
+   ],
+   "note": "FALLBACK only: the bible spec is live OscillatorNode synthesis (0 bytes). Never reverb/pan/HRTF; ducks to -inf over 120 ms on vacuum.",
+   "bytes": {
+    "m4a": 247721,
+    "ogg": 274837
+   },
+   "kbps": {
+    "m4a": 128,
+    "ogg": 96
+   },
+   "loop_length_sec": 17.0,
+   "loop_pad_sec": 0.1
+  },
+  "title_theme": {
+   "path": "music/title_theme",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "music",
+   "bus": "music",
+   "duration_sec": 42.0,
+   "channels": 2,
+   "loop": false,
+   "spatial": false,
+   "source": "approved previews/04_title_theme_sketch v2 (deterministic re-render of the same script/seeds)",
+   "note": "Title / menu only. Tone contract: no music on threat.",
+   "bytes": {
+    "m4a": 686041,
+    "ogg": 627731
+   },
+   "kbps": {
+    "m4a": 128,
+    "ogg": 96
+   }
+  },
+  "vacuum_heartbeat_bed": {
+   "path": "amb/vacuum_heartbeat_bed",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "amb",
+   "bus": "vacuum_content",
+   "duration_sec": 17.2,
+   "channels": 1,
+   "loop": true,
+   "spatial": false,
+   "loop_start_sec": 0.1,
+   "loop_end_sec": 17.1,
+   "loop_samples_44k1": 749700,
+   "absolute_level": true,
+   "note": "Vacuum content (bible \u00a73.2): Tessa's heartbeat 56 bpm, ~-26 dBFS peak, LP 260 Hz, notched. Fade in after the 350 ms room drop; fade out ~2 s on [/VACUUM]. Live heartbeat preferred if stress-driven BPM is needed.",
+   "bytes": {
+    "m4a": 50143,
+    "ogg": 197097
+   },
+   "kbps": {
+    "m4a": 128,
+    "ogg": 96
+   },
+   "loop_length_sec": 17.0,
+   "loop_pad_sec": 0.1
+  },
+  "pa_chime_2note": {
+   "path": "sfx/pa_chime_2note",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "sfx",
+   "bus": "sfx_3d",
+   "duration_sec": 4.15,
+   "channels": 1,
+   "loop": false,
+   "spatial": true,
+   "peak_target_dbfs": -9.0,
+   "bytes": {
+    "m4a": 34745,
+    "ogg": 26221
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 48
+   },
+   "note": "escalation v2: 1988 PA two-note, ceiling speaker (L2 alone, L3/L4 before the announcement)"
+  },
+  "pa_quiet_hours_01": {
+   "path": "sfx/pa_quiet_hours_01",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "sfx",
+   "bus": "sfx_3d",
+   "duration_sec": 6.427,
+   "channels": 1,
+   "loop": false,
+   "spatial": true,
+   "peak_target_dbfs": -8.0,
+   "bytes": {
+    "m4a": 53011,
+    "ogg": 40113
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 48
+   },
+   "speech_start_sec": 2.8,
+   "speech_end_sec": 4.827,
+   "text": "Quiet hours are now in effect.",
+   "note": "chime + \"Quiet hours are now in effect.\" (recording, not a person). L3 cuts it off at speak_end*0.82; L4 plays it whole at rate 0.85"
+  },
+  "tape_hiss_idle": {
+   "path": "amb/tape_hiss_idle",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "amb",
+   "bus": "sfx_3d",
+   "duration_sec": 6.2,
+   "channels": 1,
+   "loop": true,
+   "spatial": true,
+   "loop_start_sec": 0.1,
+   "loop_end_sec": 6.1,
+   "peak_target_dbfs": -14.0,
+   "bytes": {
+    "m4a": 52000,
+    "ogg": 33443
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 48
+   },
+   "note": "escalation v2 L2: an unattended reel turning in the dark NS"
+  },
+  "knock_wall_3_3_1": {
+   "path": "sfx/knock_wall_3_3_1",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "sfx",
+   "bus": "sfx_3d",
+   "duration_sec": 4.07,
+   "channels": 1,
+   "loop": false,
+   "spatial": true,
+   "peak_target_dbfs": -6.0,
+   "pool": "knock_wall",
+   "bytes": {
+    "m4a": 23635,
+    "ogg": 16173
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 48
+   },
+   "note": "escalation v2: a flat hand on a hollow sealed door, three, pause, three"
+  },
+  "knock_wall_3_3_2": {
+   "path": "sfx/knock_wall_3_3_2",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "sfx",
+   "bus": "sfx_3d",
+   "duration_sec": 4.07,
+   "channels": 1,
+   "loop": false,
+   "spatial": true,
+   "peak_target_dbfs": -6.0,
+   "pool": "knock_wall",
+   "bytes": {
+    "m4a": 24497,
+    "ogg": 16054
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 48
+   },
+   "note": "escalation v2: a flat hand on a hollow sealed door, three, pause, three"
+  },
+  "knock_wall_3_3_3": {
+   "path": "sfx/knock_wall_3_3_3",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "sfx",
+   "bus": "sfx_3d",
+   "duration_sec": 4.07,
+   "channels": 1,
+   "loop": false,
+   "spatial": true,
+   "peak_target_dbfs": -6.0,
+   "pool": "knock_wall",
+   "bytes": {
+    "m4a": 24376,
+    "ogg": 16401
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 48
+   },
+   "note": "escalation v2: a flat hand on a hollow sealed door, three, pause, three"
+  },
+  "nurse_flicker_out": {
+   "path": "sfx/nurse_flicker_out",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "sfx",
+   "bus": "sfx_3d",
+   "duration_sec": 0.67,
+   "channels": 1,
+   "loop": false,
+   "spatial": true,
+   "peak_target_dbfs": -12.0,
+   "bytes": {
+    "m4a": 6086,
+    "ogg": 5892
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 48
+   },
+   "note": "escalation v2: three-pulse ballast flicker as a nurse goes out (L4 ghost, L7 held breath)"
+  },
+  "L7-03": {
+   "path": "vo/tessa/L7-03",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "vo",
+   "bus": "vo",
+   "duration_sec": 1.68,
+   "channels": 1,
+   "loop": false,
+   "spatial": false,
+   "speaker": "tessa",
+   "loop_num": 7,
+   "chapter": "loop_7",
+   "text": "...They stopped.",
+   "segments": [
+    {
+     "start_sec": 0.1,
+     "end_sec": 1.38,
+     "text": "...They stopped."
+    }
+   ],
+   "context": "the held breath: every nurse stops and flickers out",
+   "whisper": true,
+   "lufs_target": -19.5,
+   "bytes": {
+    "m4a": 14569,
+    "ogg": 6108
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 32
+   },
+   "source": "escalation_plan_v2 (gen_escalation_v2.py)"
+  }
+ },
+ "tts": {
+  "engine": "Kokoro-82M v1.0 (hexgrad, Apache-2.0) via kokoro-onnx (MIT), offline",
+  "selection": "3 takes/clause, faster-whisper base.en WER then avg log-prob",
+  "tessa_voice": "Voice #1 v2 'Warm & Intimate (expressive)': af_heart/af_nicole/af_bella blends, NO pitch shift",
+  "cast": {
+   "julian": {
+    "name": "Julian Lind (11, JL-11 / Subject 05)",
+    "blend": {
+     "af_sky": 0.55,
+     "am_puck": 0.3,
+     "af_nova": 0.15
+    }
+   },
+   "young_tessa": {
+    "name": "Young Tessa (11, TH-11 / Subject 04)",
+    "blend": {
+     "af_nicole": 0.5,
+     "af_sky": 0.3,
+     "af_heart": 0.2
+    }
+   },
+   "vane": {
+    "name": "Dr. Miriam Vane",
+    "blend": {
+     "bf_emma": 0.6,
+     "af_sarah": 0.4
+    }
+   },
+   "marsh": {
+    "name": "Charge Nurse D. Marsh",
+    "blend": {
+     "af_kore": 0.6,
+     "bf_lily": 0.4
+    }
+   },
+   "ray": {
+    "name": "Ray Okafor (county surveyor, 2026)",
+    "blend": {
+     "am_michael": 0.6,
+     "am_eric": 0.4
+    }
+   },
+   "brennan": {
+    "name": "St. Brennan's clinician (dictating, 1989)",
+    "blend": {
+     "bm_george": 0.7,
+     "bm_lewis": 0.3
+    }
+   }
+  }
+ }
+}
