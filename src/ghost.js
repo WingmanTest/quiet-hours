@@ -3,6 +3,7 @@
 // pager chirp -> FX3 blinks off 0.25 s -> she is there -> seen (centre 30 % for 0.4 s, beam 0.6 s, or within 10 m) ->
 // three pulses over 0.5 s, one receding clog -> gone for good (f_L4_nurse_seen, saved). She never moves and never chases.
 import * as THREE from 'three';
+import { applyGrime } from './grime.js';
 const POS = new THREE.Vector3(0.0, 0, -32.5);
 export class Ghost {
   constructor(g) { this.g = g; this.mesh = null; this.st = 'off'; this.t = 0; this._v = new THREE.Vector3(); }
@@ -12,16 +13,17 @@ export class Ghost {
     m.traverse((o) => {
       if (!o.isMesh) return; o.frustumCulled = false; o.castShadow = false; o.receiveShadow = false;
       const src = o.material; if (!mats.has(src)) {
-        const mm = src.clone(); mm.transparent = true; mm.opacity = 0.35; mm.depthWrite = false; mm.envMapIntensity = 0.2;
+        const gk = src.userData.grimeKind; const mm = src.clone(); mm.transparent = true; mm.opacity = 0.35; mm.depthWrite = false; mm.envMapIntensity = 0.2;
         mm.color = (mm.color || new THREE.Color()).clone().lerp(new THREE.Color('#8f96a6'), 0.55); mm.emissive = new THREE.Color('#6f7686'); mm.emissiveIntensity = 0.16;
         mm.onBeforeCompile = (sh) => { // faint Fresnel edge so she reads as a silhouette with a rim, not a glow
           sh.uniforms.uGhostA = { value: 1 }; mm.userData.sh = sh;
+          if (gk != null) applyGrime(sh, gk, 0.7); // the same filthy uniform, faintly
           sh.fragmentShader = sh.fragmentShader.replace('uniform float opacity;', 'uniform float opacity;\nuniform float uGhostA;')
             .replace('#include <opaque_fragment>', `float fr = pow(1.0 - clamp(abs(dot(normalize(vViewPosition), normal)), 0.0, 1.0), 2.2);
 outgoingLight += vec3(0.42, 0.45, 0.52) * fr * 0.85; diffuseColor.a *= (0.55 + 0.9 * fr) * uGhostA;
 #include <opaque_fragment>`);
         };
-        mm.customProgramCacheKey = () => 'qh_ghost'; mats.set(src, mm);
+        mm.customProgramCacheKey = () => 'qh_ghost' + gk; mats.set(src, mm);
       }
       o.material = mats.get(src);
     });

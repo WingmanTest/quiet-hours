@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { patchBurn, patchSafeRough, patchCeiling, CEILING_MATS, burnKindFor } from './materials.js';
+import { patchGrime, GRIME_KINDS } from './grime.js';
 
 const TEX_KEYS = ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'emissiveMap', 'alphaMap'];
 export class Assets {
@@ -47,6 +48,7 @@ export class Assets {
       // GGX blows up at roughness 0 (and iOS then blooms the NaN into RGB speckles). Skip truly polished glass/lenses.
       if (!/glass|lens|window|pane|crt|lcd/.test(key)) patchSafeRough(m, 0.08);
       if (CEILING_MATS[key]) patchCeiling(m, CEILING_MATS[key]);
+      if (GRIME_KINDS[key] != null) patchGrime(m, GRIME_KINDS[key]); // enemy clothing: ash, burns, streaked blood, frayed hems (grime.js)
       if (m.emissiveIntensity > 2.5) m.emissiveIntensity = 2.5;
       if (m.emissiveMap || (m.emissive && m.emissive.getHex() !== 0)) m.userData.emissiveBase = m.emissiveIntensity;
     }
