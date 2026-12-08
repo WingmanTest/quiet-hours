@@ -7,8 +7,8 @@ const dB = (d) => Math.pow(10, d / 20);
 const LAYERS = ['hvac', 'wind', 'wind_near_window', 'settle_bed'];
 const EAST_STAIR = new Set(['LOB', 'LEG', 'LAND', 'SHAFT', 'JAN', 'CELLA']);
 // Virtual stair-window emitter: on the exterior (east) wall of the stair shaft. SHAFT rect x 7.8..9.8, z -39.4..-34.3.
-export const STAIR_WINDOW = [9.8, -36.85];
-const WINDOW_RANGE = 4.0;
+export const STAIR_WINDOW = [9.8, -38.05]; // Drop B2: moved 1.2 m outward so near-window wind is about -3 dB at the centre of LAND (was -18.6 dB)
+const WINDOW_RANGE = 7.0;
 const DRIP_PUDDLE = [1.15, -16.6];
 const SHAFT_C = [8.8, -36.85];
 
@@ -24,12 +24,12 @@ export class AmbienceLayers {
     const A = this.A, c = A.ctx; if (this.built || !c || !A.bus || !A.bus.ambience) return this.built;
     try {
       for (const name of LAYERS) {
-        const g = c.createGain(); g.gain.value = 0; g.connect(A.bus.ambience);
+        const g = c.createGain(); g.gain.value = 0; g.connect(A.bus.layers || A.bus.ambience);
         if (this.R && this.R.layerSend) g.connect(this.R.layerSend);
         this.layers[name] = { g, src: null, cue: (this.L.cues || {})[name], targetDb: null, curDb: null };
       }
       // one-shots: own input -> ambience bus (vacuum gate) and -> reverb at 0 dB
-      this.osIn = c.createGain(); this.osIn.connect(A.bus.ambience); if (this.R && this.R.oneshotIn) this.osIn.connect(this.R.oneshotIn);
+      this.osIn = c.createGain(); this.osIn.connect(A.bus.distant || A.bus.ambience); if (this.R && this.R.oneshotIn) this.osIn.connect(this.R.oneshotIn);
       this.built = true;
       this.sched.settle = { next: this.g.runT + 6 + Math.random() * 10 };
       this.sched.drips = { next: this.g.runT + 8 + Math.random() * 12 };
@@ -188,7 +188,7 @@ export class AmbienceLayers {
     const y = type === 'steps_upstairs' ? 4.2 : 1.2; // floor above
     const [g0, g1] = (P.gain_db && P.gain_db[dist]) || [-18, -12]; const gain = g0 + Math.random() * (g1 - g0);
     const occluded = Math.random() < 0.75;
-    const h = A.play(id, { pos: [x, y, z], hrtf: false, occluded, gain, bus: 'ambience' });
+    const h = A.play(id, { pos: [x, y, z], hrtf: false, occluded, gain, bus: 'distant' });
     const fix = () => { if (h && h.p && !h.__qhNoRoll) { h.p.rolloffFactor = 0; h.__qhNoRoll = true; } if (h && h.g && this.R && this.R.oneshotIn && !h.__qhOs) { try { h.g.connect(this.R.oneshotIn); h.__qhOs = true; } catch (e) {} } };
     fix(); if (h && (!h.__qhNoRoll || !h.__qhOs)) { const p = A.buffer(id); p && p.then(fix); }
     this.distantH = h; this.distantWall = performance.now() / 1000; this.lastAmbOneShot = now;
@@ -204,7 +204,7 @@ export class AmbienceLayers {
     const gain = o.gain_db + (Math.random() * 6 - 3);
     const rate = kind === 'drips' ? 0.94 + Math.random() * 0.12 : 1;
     const occluded = Math.random() < 0.6;
-    const h = A.play(id, { pos: [x, 1.2, z], hrtf: false, occluded, gain, rate, bus: 'ambience' });
+    const h = A.play(id, { pos: [x, 1.2, z], hrtf: false, occluded, gain, rate, bus: 'distant' });
     // README D gives only gain_db (+-3 dB), no distance law: keep the equal-power pan but switch off the inverse rolloff
     const noRoll = () => { if (h && h.p && !h.__qhNoRoll) { h.p.rolloffFactor = 0; h.__qhNoRoll = true; } };
     noRoll(); if (h && !h.__qhNoRoll) { const p = A.buffer(id); p && p.then(noRoll); }

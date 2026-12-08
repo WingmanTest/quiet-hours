@@ -21,7 +21,9 @@ export class RoomReverb {
       const S = this.M.spaces; this.S = S;
       this.crossfade = (S.crossfade_ms ?? 600) / 1000;
       this.revIn = c.createGain(); this.revGate = c.createGain();
-      this.revIn.connect(this.revGate); this.revGate.connect(A.master);
+      // Drop B2: the old `this.revIn.connect(this.revGate)` copied every send DRY to the master (+4..5 LU on speaker tapes); the slots already feed revGate wet. Removed.
+      // return: revGate -> reverb duck (A.duck.reverb_send, QHDucker) -> master
+      const rd = c.createGain(); this.revGate.connect(rd); rd.connect(A.master); if (A.duck) A.duck.reverb_send = rd;
       if (Array.isArray(A.gates) && !A.gates.includes(this.revGate)) A.gates.push(this.revGate); // [VACUUM] kills the tails too
       if ((A.vacuum || 0) > 0.5) this.revGate.gain.value = 0.0001;
       this.slots = [this._slot(), this._slot()]; this.cur = 0;
@@ -31,13 +33,13 @@ export class RoomReverb {
       this._send('sfx_3d', A.bus.sfx_3d, sd.sfx_3d ?? 0);
       // footsteps get their own dry bus (identical routing to sfx_3d: gated by vacuum) so they can send at -3 dB
       if (!A.bus.footsteps) {
-        const n = c.createGain(), v = c.createGain(); n.connect(v); v.connect(A.master); A.gates.push(v); A.bus.footsteps = n;
+        const n = c.createGain(), v = c.createGain(); n.gain.value = dB(-3); /* Drop B2 footsteps bus -3 dB */ n.connect(v); A.gates.push(v); A.bus.footsteps = n;
+        const fd = c.createGain(); v.connect(fd); fd.connect(A.master); if (A.duck) A.duck.footsteps = fd;
         if ((A.vacuum || 0) > 0.5) v.gain.value = 0.0001;
       }
       this._send('footsteps', A.bus.footsteps, sd.footsteps ?? -3);
+      if (A.bus.tape_speaker) this._send('tape_speaker', A.bus.tape_speaker, sd.tapes_speaker ?? -4); // Drop B2: speaker tapes get their own -4 dB send
       if (A.echoPan) this._send('splice_echo', A.echoPan, sd.splice_echo ?? -2);
-      // tape speaker route: TapeDeck routes speaker tapes through sfx_3d, so they get the sfx_3d send (0 dB) rather than
-      // tapes_speaker -4 dB; a parallel tap can only add, not subtract. Left as-is (see report).
       // ambience one-shots (0 dB) and layers (-9 dB) get dedicated inputs used by ambience.js
       this.oneshotIn = c.createGain(); this.oneshotIn.gain.value = dB(sd.ambience_oneshots ?? 0); this.oneshotIn.connect(this.revIn);
       this.layerSend = c.createGain(); this.layerSend.gain.value = dB(sd.ambience_layers ?? -9); this.layerSend.connect(this.revIn);

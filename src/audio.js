@@ -1,6 +1,7 @@
 // Echoes' audio integration (audio/INTEGRATION_README.md + audio_manifest.json): WebAudio graph with buses, decoded
 // AudioBuffer loops with exact loopStart/loopEnd, live tinnitus synthesis, [VACUUM] gating, 2.000 s splice echo,
 // tape decks with real varispeed, VO subtitles, HRTF emitters. iOS: context resumed on the first tap.
+import { QH_BUS_GAIN_DB, QH_MASTER_B2 } from './mixb2.js';
 const dB = (d) => Math.pow(10, d / 20);
 export class Audio {
   constructor() { this.ready = false; this.buffers = new Map(); this.loading = new Map(); this.voices = new Set(); this.pools = {}; this.lastSplice = -99; this.echoesRetired = false; this.subs = null; this.vacuum = 0; this.listeners = []; this.hrtfCount = 0; this.decodeErrors = 0; this.decoded = 0; }
@@ -21,10 +22,24 @@ export class Audio {
     const c = this.ctx; this.sr = c.sampleRate;
     this.comp = c.createDynamicsCompressor(); this.comp.threshold.value = -8; this.comp.knee.value = 0; this.comp.ratio.value = 20; this.comp.attack.value = 0.003; this.comp.release.value = 0.12;
     this.masterLP = c.createBiquadFilter(); this.masterLP.type = 'lowpass'; this.masterLP.frequency.value = 20000; this.masterLP.Q.value = 0.5;
-    this.master = c.createGain(); this.master.gain.value = 0.9; this.master.connect(this.masterLP); this.masterLP.connect(this.comp); this.comp.connect(c.destination);
-    const bus = (name, g = 1, gated = false) => { const n = c.createGain(); n.gain.value = g; let out = n; if (gated) { const v = c.createGain(); n.connect(v); v.connect(this.master); this.gates.push(v); } else n.connect(this.master); this.bus[name] = n; return n; };
+    this.master = c.createGain(); this.master.gain.value = 0.9; this.master.connect(this.masterLP); this.masterLP.connect(this.comp);
+    // Drop B2: post-compressor trim (the compressor's +4.56 dB auto makeup pushed the worst case to -1.2 dBTP; -2 dB after it gives -3.7 dBTP)
+    this.masterOut = c.createGain(); this.masterOut.gain.value = dB(QH_MASTER_B2.post_trim_db); this.comp.connect(this.masterOut); this.masterOut.connect(c.destination);
+    // Drop B2: every gated / ducked bus is  bus -> (vacuum gate) -> duck node -> master; the duck nodes (A.duck) are driven by QHDucker from StoryBusy.sample().
+    this.duck = {};
+    const bus = (name, g = 1, gated = false, duckName = null) => {
+      const n = c.createGain(); n.gain.value = g; let tail = n;
+      if (gated) { const v = c.createGain(); n.connect(v); this.gates.push(v); tail = v; }
+      if (duckName) { let d = this.duck[duckName]; if (!d) { d = c.createGain(); d.connect(this.master); this.duck[duckName] = d; } tail.connect(d); } else tail.connect(this.master);
+      this.bus[name] = n; return n;
+    };
     this.bus = {}; this.gates = [];
-    bus('ambience', 1, true); bus('dread_drone', 1, true); bus('sfx_3d', 1, true); bus('vo', 1); bus('tapes', 1); bus('vacuum_content', 0); bus('music', 1); bus('ui', 0.8);
+    const BG = QH_BUS_GAIN_DB;
+    bus('ambience', 1, true); bus('dread_drone', 1, true); bus('sfx_3d', dB(BG.sfx_3d), true, 'sfx_3d'); bus('vo', dB(BG.vo)); bus('tapes', dB(BG.tapes)); bus('vacuum_content', 0); bus('music', dB(BG.music), false, 'music'); bus('ui', 0.8);
+    bus('tape_speaker', 1, true, 'sfx_3d'); // speaker-routed tapes: same dry path as sfx_3d, own -4 dB reverb send (reverb.js)
+    // sub-buses under ambience (inside the ambience vacuum gate): layers / distant / buzz each -> own duck node -> bus.ambience; beds enter through bedDuckIn
+    for (const name of ['layers', 'distant', 'buzz']) { const n = c.createGain(); n.gain.value = dB(BG[name]); const d = c.createGain(); n.connect(d); d.connect(this.bus.ambience); this.bus[name] = n; this.duck[name] = d; }
+    this.duck.ambience_beds = c.createGain(); this.duck.ambience_beds.connect(this.bus.ambience); this.bedDuckIn = this.duck.ambience_beds;
     this.bus.vacuum_content.gain.value = 1; this.vacGain = c.createGain(); this.vacGain.gain.value = 0; this.bus.vacuum_content.disconnect(); this.bus.vacuum_content.connect(this.vacGain); this.vacGain.connect(this.master);
     // tinnitus: live oscillators, L -29.5 dBFS, R -6 dB rel; second carrier 4096.5 Hz -10.5 dB; slow drift LFOs; own gate
     const merger = c.createChannelMerger(2); this.tinGate = c.createGain(); this.tinGate.gain.value = 0; this.tinBoost = c.createGain(); this.tinBoost.gain.value = 1;
@@ -62,9 +77,10 @@ export class Audio {
     const go = (buf) => {
       if (!buf || h.stopped) return; const ctx = this.ctx; const s = ctx.createBufferSource(); s.buffer = buf; s.playbackRate.value = h.rate;
       if (opts.loop ?? c.loop) { s.loop = true; if (c.loop_start_sec != null) { s.loopStart = c.loop_start_sec; s.loopEnd = c.loop_end_sec; } }
-      const g = ctx.createGain(); g.gain.value = dB(opts.gain || 0); s.connect(g);
+      const cueTrimDb = ((this.M.mix || {}).cue_gain_db || {})[id] || 0; // Drop B2 per-cue trim (102 VO lines + tapes + distant cues)
+      const g = ctx.createGain(); g.gain.value = dB((opts.gain || 0) + cueTrimDb); s.connect(g);
       let out = g; if (opts.pos) { const p = this._panner(opts.hrtf !== false && this.hrtfCount < 6); if (p.panningModel === 'HRTF') { this.hrtfCount++; h.hrtf = true; } p.positionX.value = opts.pos[0]; p.positionY.value = opts.pos[1]; p.positionZ.value = opts.pos[2]; g.connect(p); out = p; h.p = p; h.lp = ctx.createBiquadFilter(); h.lp.type = 'lowpass'; h.lp.frequency.value = opts.occluded ? 1100 : 18000; p.disconnect(); g.disconnect(); g.connect(h.lp); h.lp.connect(p); }
-      out.connect(this.bus[opts.bus || c.bus] || this.bus.sfx_3d);
+      out.connect(opts.bed ? this.bedDuckIn : (this.bus[opts.bus || c.bus] || this.bus.sfx_3d));
       const when = opts.when || ctx.currentTime; const off = opts.offset ?? (c.loop && c.loop_start_sec != null ? c.loop_start_sec : 0);
       s.start(when, off); h.startedAt = when - off / h.rate; h.src = s; h.g = g; this.voices.add(h);
       s.onended = () => { this.voices.delete(h); if (h.hrtf) this.hrtfCount--; h.ended = true; opts.onended && opts.onended(h); };
@@ -83,7 +99,8 @@ export class Audio {
     if (this.echoesRetired || this.vacuum > 0.05 || !this.echoPosFn) return; const now = this.ctx.currentTime; if (now - this.lastSplice < 45) return;
     const pos = this.echoPosFn(); if (!pos) return; this.lastSplice = now;
     const c = this.M.cues[id]; const isBolt = /bolt/.test(id); const src = c && c.category === 'vo' && this.M.cues[id + '_echo'] ? this.M.cues[id + '_echo'] : null;
-    const play = (b) => { const s = this.ctx.createBufferSource(); s.buffer = b; const g = this.ctx.createGain(); g.gain.value = dB(isBolt ? -8.5 : -3); s.connect(g); g.connect(this.echoIn); s.start(now + 2.0); };
+    const trimOf = (k) => ((this.M.mix || {}).cue_gain_db || {})[k] || 0; const tdb = trimOf(src ? id + '_echo' : id);
+    const play = (b) => { const s = this.ctx.createBufferSource(); s.buffer = b; const g = this.ctx.createGain(); g.gain.value = dB((isBolt ? -8.5 : -3) + tdb); s.connect(g); g.connect(this.echoIn); s.start(now + 2.0); };
     this.echoPan.positionX.value = pos[0]; this.echoPan.positionY.value = pos[1]; this.echoPan.positionZ.value = pos[2];
     if (src) this.buffer(id + '_echo').then((b) => b && play(b)); else play(buf);
     this.play('splice_click', { when: now + 1.994, gain: -9, pos, bus: 'sfx_3d' });
@@ -177,7 +194,7 @@ export class TapeDeck {
   play() {
     if (!this.cueId) return; this.stop(true); const r = this.rate(); const c = this.audio.cue(this.cueId);
     const opts = { bus: 'tapes', rate: 0.85 * r, offset: Math.min(this.head, this.dur - 0.05), onended: (h) => { if (h === this.h) { this.playing = false; this.head = this.dur; this.onEnd && this.onEnd(); } } };
-    if (this.route === 'speaker' && this.pos) { opts.pos = this.pos; opts.bus = 'sfx_3d'; }
+    if (this.route === 'speaker' && this.pos) { opts.pos = this.pos; opts.bus = 'tape_speaker'; }
     this.h = this.audio.play(this.cueId, opts); if (this.h) { this.h.tapeVoice = true; this.h.setRate(r, 0.04); }
     this.playing = true; this.audio.play(this.route === 'speaker' ? 'tape_transport_click' : 'tape_transport_click', { bus: 'sfx_3d', gain: -6 });
   }

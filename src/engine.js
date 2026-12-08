@@ -55,7 +55,7 @@ export class Engine {
     if (Q.get('detile') === '0') DETILE.uDetileAmt.value = 0;
     patchDetile(archMats.ceil, 'ceil'); patchDetile(archMats.paint, 'wall'); patchDetile(archMats.wainscot, 'wall');
     // overhaul step 1: world-space grime (chained after detile); ?grime=0 disables, ?lut=0 disables the LUT grade
-    if (Q.get('grime') === '0') WGRIME.uWGrime.value = 0; if (Q.get('lut') === '0') { LUT.amt = 0; this.post.comp.uniforms.uLutAmt.value = 0; }
+    if (Q.get('grime') === '0') WGRIME.uWGrime.value = 0; if (Q.get('ao') === '0') WGRIME.uWAO.value = 0; if (Q.get('lut') === '0') { LUT.amt = 0; this.post.comp.uniforms.uLutAmt.value = 0; }
     patchWorldGrime(archMats.ceil, 'ceil'); patchWorldGrime(archMats.paint, 'wall'); patchWorldGrime(archMats.wainscot, 'wall'); patchWorldGrime(archMats.floor, 'floor'); patchWorldGrime(archMats.quarry, 'floor');
     this.archMats = archMats;
     this.world = new World({ scene: this.scene, grid: this.grid, assets: A, layout: this.layout, archMats }); this.world.build();

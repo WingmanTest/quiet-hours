@@ -135,7 +135,13 @@ function onNew(ev) {
 }
 
 // After credits, bring the title back with Continue / New Game (a save exists).
+// M3: the game's cinematic is disposed once play starts, so the way back to the NEW title menu (b-roll loop + Continue / New Game) is a clean reboot
+// into it (intro-seen flag is already set, so it lands on the menu loop; ?qa survives, ?loop does not).
 window.__showResumeTitle = () => {
+  try { const u = new URL(location.href); const keep = new URLSearchParams(); if (u.searchParams.get('qa')) keep.set('qa', u.searchParams.get('qa')); location.replace(u.pathname + (keep.toString() ? '?' + keep : '')); return; } catch (e) {}
+  window.__showResumeTitleStatic();
+};
+window.__showResumeTitleStatic = () => {
   titleEl.classList.remove('hidden', 'out');
   tapEl.classList.add('hidden');
   choicesEl.classList.remove('hidden');

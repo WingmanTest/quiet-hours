@@ -10,15 +10,16 @@
 // iOS/Metal safety as detile.js: fract hashes (no sin), no pow on possible zeros, finite guard on the result. Zero-green: stain tint is warm rust (G/R <= 0.62).
 import * as THREE from 'three';
 
-export const WGRIME = { uWGrime: { value: 1.0 }, uWStage: { value: 0.0 }, uWHFog: { value: 0.0 }, uWHFCol: { value: new THREE.Color('#1c1c26') } }; // uWGrime: 0 = old look (?grime=0)
+export const WGRIME = { uWGrime: { value: 1.0 }, uWStage: { value: 0.0 }, uWHFog: { value: 0.0 }, uWHFCol: { value: new THREE.Color('#1c1c26') }, uWAO: { value: 1.0 }, uWWet: { value: 1.0 } }; // uWAO: cheap analytic corner AO (?ao=0 disables); uWWet: loop wet amount (preset floor.wet) // uWGrime: 0 = old look (?grime=0)
 const HFOG = { 1: 0.030, 2: 0.035, 3: 0.040, 4: 0.050, 5: 0.020, 6: 0.075, 7: 0.035, 8: 0.020 }; // low-fog gain per loop (L5 wrong-clean lowest, L6 thickest)
 export function setWorldGrimeLoop(PS, loop) { // called from Engine.applyPreset (also every frame of the seam lerp: cheap uniform writes)
   WGRIME.uWStage.value = (PS.burn && PS.burn.stage) || 0; WGRIME.uWHFog.value = (HFOG[loop] ?? 0.03);
+  WGRIME.uWWet.value = (PS.floor && PS.floor.wet != null) ? PS.floor.wet : 1.0;
   WGRIME.uWHFCol.value.set((PS.fog && PS.fog.color) || '#0b0b10').lerp(new THREE.Color('#2a2a36'), 0.55);
 }
 
 const GLSL = `
-uniform float uWGrime; uniform float uWStage; uniform float uWHFog; uniform vec3 uWHFCol;
+uniform float uWGrime; uniform float uWAO; uniform float uWWet; uniform float uWStage; uniform float uWHFog; uniform vec3 uWHFCol;
 float wgH2(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
 float wgN2(vec2 p){ vec2 i = floor(p), q = fract(p); q = q * q * (3.0 - 2.0 * q);
   return mix(mix(wgH2(i), wgH2(i + vec2(1.0, 0.0)), q.x), mix(wgH2(i + vec2(0.0, 1.0)), wgH2(i + vec2(1.0, 1.0)), q.x), q.y); }
@@ -49,6 +50,8 @@ const CEIL = `
     c *= 1.0 - 0.40 * ring * smoothstep(0.35, 0.70, g1) * G;
     c *= mix(1.0, 0.88, g3 * 0.5 * G);
     float bf = wgBurn(P); if (bf > 0.001) { float sk = 0.35 + 0.65 * wgN2(vec2(P.x * 3.0, P.z * 0.5)); c *= 1.0 - 0.60 * bf * wgBurnI() * sk; }   // soot streaked along the corridor / vents
+    { float inSp = step(abs(P.x), 1.45) * step(-34.0, P.z) * step(P.z, 0.0);                                    // cheap AO: ceiling darkens into the wall/ceiling corner of the spine
+      c *= 1.0 - 0.30 * uWAO * inSp * smoothstep(0.85, 1.40, abs(P.x)); }
     diffuseColor.rgb = max(c, vec3(0.0));
     if (qhBad(diffuseColor.r) || qhBad(diffuseColor.g) || qhBad(diffuseColor.b)) diffuseColor.rgb = vec3(0.0);
   }`;
@@ -62,6 +65,7 @@ const WALL = `
     float col = wgN2(vec2(horiz * 7.0, 1.0)); float len = wgN2(vec2(horiz * 2.1, 5.0));
     float drip = smoothstep(0.62, 0.88, col) * smoothstep(0.30 + 0.55 * len, 0.95, h);
     c *= 1.0 - 0.50 * drip * G;
+    c *= 1.0 - uWAO * (0.22 * (1.0 - smoothstep(0.0, 0.40, P.y)) + 0.20 * smoothstep(2.05, 2.75, P.y));         // cheap AO: floor contact + ceiling corner
     float bf = wgBurn(P);
     if (bf > 0.001) { float I = wgBurnI(); float n = wgN2(vec2(horiz * 9.0, 2.0)); float hb = 0.16 + 0.20 * n + 0.07 * uWStage;
       float band = (1.0 - smoothstep(hb - 0.03, hb + 0.03, P.y)) * bf; c = mix(c, vec3(0.012, 0.012, 0.015), clamp(band * 1.2 * I, 0.0, 1.0) * 0.92);         // charred baseboard
@@ -73,13 +77,23 @@ const WALL = `
   }`;
 
 const FLOOR = `
+  float wgWetM = 0.0;
   {
     vec3 P = vWGW; vec3 c = diffuseColor.rgb; float bf = wgBurn(P);
     if (bf > 0.001) { vec2 r = P.xz - vec2(-2.6, -21.6); float ang = atan(r.y, r.x + 1e-3); float stk = smoothstep(0.50, 0.82, wgN2(vec2(ang * 10.0, length(r) * 0.12)));
       c *= 1.0 - (0.55 * stk + 0.25) * bf * wgBurnI(); }                                   // dark streaks radiating from Room 9 along the floor
+    // cheap AO: the spine floor darkens toward both walls (analytic, no texture); breakup noise keeps door thresholds from reading as a stripe
+    float inSp = step(abs(P.x), 1.45) * step(-34.0, P.z) * step(P.z, 0.0);
+    c *= 1.0 - 0.34 * uWAO * inSp * smoothstep(0.50, 1.40, abs(P.x)) * (0.75 + 0.25 * wgN2(vec2(P.z * 1.7, 4.0)));
+    // wet mask: patchy world-space leak trails (stretched along z) instead of a uniform sheen; wet patches darken, dry floor goes matte (reflection + streaks follow roughness)
+    float wn = wgFbm(P.xz * vec2(0.55, 0.16) + 21.0);
+    wgWetM = smoothstep(0.42, 0.66, wn + 0.10 * smoothstep(1.1, 1.4, abs(P.x)) * inSp) * clamp(uWWet, 0.0, 1.0);   // damp gathers at the wall edge
+    c *= 1.0 - 0.22 * wgWetM;
     diffuseColor.rgb = max(c, vec3(0.0));
     if (qhBad(diffuseColor.r) || qhBad(diffuseColor.g) || qhBad(diffuseColor.b)) diffuseColor.rgb = vec3(0.0);
   }`;
+const FLOORR = `
+  roughnessFactor = mix(max(roughnessFactor, 0.66), roughnessFactor, wgWetM);                      // dry areas lose the gloss, wet patches keep it`;
 // low height fog, folded into the shell's own fog_fragment (same FogExp2 distance factor, extra term thickest at floor level)
 const FOGFRAG = `
 #ifdef USE_FOG
@@ -100,13 +114,14 @@ export function patchWorldGrime(mat, kind) { // kind: 'ceil' | 'wall' | 'floor';
   if (!mat || mat.userData.wgrimePatched) return; mat.userData.wgrimePatched = true;
   const prev = mat.onBeforeCompile;
   mat.onBeforeCompile = (sh, r) => {
-    if (prev) prev(sh, r); for (const k of ['uWGrime', 'uWStage', 'uWHFog', 'uWHFCol']) sh.uniforms[k] = WGRIME[k];
+    if (prev) prev(sh, r); for (const k of ['uWGrime', 'uWAO', 'uWWet', 'uWStage', 'uWHFog', 'uWHFCol']) sh.uniforms[k] = WGRIME[k];
     const fl = kind === 'floor';
     if (fl) sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWGW;')
       .replace('#include <project_vertex>', `#include <project_vertex>\n{ vec4 wgp = vec4(transformed, 1.0);\n#ifdef USE_INSTANCING\n wgp = instanceMatrix * wgp;\n#endif\n vWGW = (modelMatrix * wgp).xyz; }`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\n${fl ? 'varying vec3 vWGW;\n#define WGP vWGW' : '#define WGP vDTW'}\n${GLSL}`)
       .replace('#include <color_fragment>', `#include <color_fragment>\n${kind === 'ceil' ? CEIL : kind === 'wall' ? WALL : FLOOR}`)
       .replace('#include <fog_fragment>', FOGFRAG);
+    if (fl) sh.fragmentShader = sh.fragmentShader.replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>' + FLOORR);
   };
   const pk = mat.customProgramCacheKey ? mat.customProgramCacheKey.bind(mat) : () => '';
   mat.customProgramCacheKey = () => pk() + '|wgrime_' + kind;

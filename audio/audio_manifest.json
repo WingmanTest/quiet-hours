@@ -12797,7 +12797,7 @@
   },
   {
    "version": "1.3.0-final",
-   "built": "2026-12-07 17:30 PST",
+   "built": "2026-12-07 18:20 PST",
    "note": "Drop B2 final mix + master: new top-level `mix` block (bus gains incl. new layers / distant / buzz sub-buses, per-cue gain_db trims for all 102 VO lines to -21.5 LUFS speech-gated and for tapes, ducking map tied to StoryBusy, master chain with a -2 dB post-compressor trim). totals recomputed (vo 90 -> 102). Metadata only: no audio asset changed."
   }
  ],
@@ -13677,7 +13677,7 @@
    "footsteps": -3,
    "ambience_beds": -3,
    "layers": -3,
-   "distant": 0,
+   "distant": 6.0,
    "buzz": 0,
    "music": 0,
    "dread_drone": 0,
@@ -13821,7 +13821,53 @@
    "WU-01": 0.5,
    "WU-02": 0.19,
    "WU-03": 0.31,
-   "WU-04": 0.48
+   "WU-04": 0.48,
+   "distant_cart_rattle_1_far": -0.86,
+   "distant_cart_rattle_1_near": -4.27,
+   "distant_cart_rattle_2_far": -0.22,
+   "distant_cart_rattle_2_near": -4.29,
+   "distant_door_boom_1_far": 3.4,
+   "distant_door_boom_1_near": 0.12,
+   "distant_door_boom_2_far": 5.17,
+   "distant_door_boom_2_near": 2.6,
+   "distant_door_boom_3_far": 2.54,
+   "distant_door_boom_3_near": -1.1,
+   "distant_door_latch_1_far": 6.21,
+   "distant_door_latch_1_near": 2.92,
+   "distant_door_latch_2_far": 6.97,
+   "distant_door_latch_2_near": 3.83,
+   "distant_elevator_groan_1_far": -4.53,
+   "distant_elevator_groan_1_near": -8.0,
+   "distant_elevator_groan_2_far": -5.0,
+   "distant_elevator_groan_2_near": -8.0,
+   "distant_glass_settle_1_far": 5.99,
+   "distant_glass_settle_1_near": 1.7,
+   "distant_glass_settle_2_far": 6.63,
+   "distant_glass_settle_2_near": 3.03,
+   "distant_gurney_squeak_1_far": 1.26,
+   "distant_gurney_squeak_1_near": -3.52,
+   "distant_gurney_squeak_2_far": -0.4,
+   "distant_gurney_squeak_2_near": -4.65,
+   "distant_metal_drop_1_far": 7.38,
+   "distant_metal_drop_1_near": 4.22,
+   "distant_metal_drop_2_far": 6.7,
+   "distant_metal_drop_2_near": 3.98,
+   "distant_pipe_knock_1_far": 0.65,
+   "distant_pipe_knock_1_near": -3.46,
+   "distant_pipe_knock_2_far": 0.86,
+   "distant_pipe_knock_2_near": -4.1,
+   "distant_radiator_clank_1_far": 1.42,
+   "distant_radiator_clank_1_near": 0.0,
+   "distant_radiator_clank_2_far": 0.27,
+   "distant_radiator_clank_2_near": -2.69,
+   "distant_steps_upstairs_1_far": 4.43,
+   "distant_steps_upstairs_1_near": 1.34,
+   "distant_steps_upstairs_2_far": 5.21,
+   "distant_steps_upstairs_2_near": 1.97,
+   "distant_vent_flap_1_far": 3.0,
+   "distant_vent_flap_1_near": 0.21,
+   "distant_vent_flap_2_far": 3.87,
+   "distant_vent_flap_2_near": -0.28
   },
   "vo_line_trims": {
    "target_speech_lufs": -21.5,
@@ -14645,6 +14691,500 @@
      "gain_db": 0.55
     }
    }
+  },
+  "distant_trims": {
+   "_doc": "Prime integration note 3. Distant one-shots are played on the distant sub-bus with the scheduler gain (hall near midpoint -13.5, far -17.5). Levels are momentary max (400 ms) at the output, relative to the corridor-at-rest bed (momentary median). Each cue is moved toward its near/far group median (relative part capped at +-8 dB); far cues add +3 dB so the near/far gap is about 5 LU. The distant bus itself is +6 dB. Metadata only: no distant asset re-rendered.",
+   "distant_bus_db": 6.0,
+   "far_extra_db": 3.0,
+   "relative_cap_db": 8.0,
+   "targets_rel_bed_lu": {
+    "near": -4.4,
+    "far": -9.3
+   },
+   "group_median_delivered_rel_bed_lu": {
+    "near": -10.44,
+    "far": -18.29
+   },
+   "reverb_dry_leak_note": "reverb.js line 24 connects revIn straight to revGate, so every reverb send is also copied dry to master. Distant one-shots (send 0 dB) are ~4.4 LU louder because of it. If Prime removes that connection, add +4.4 dB to bus_gain_db.distant to keep these levels.",
+   "lines": {
+    "distant_cart_rattle_1_far": {
+     "group": "far",
+     "file_momentary_max_lufs": -28.87,
+     "delivered_engine_as_integrated_rel_bed_lu": -14.43,
+     "delivered_if_reverb_dry_leak_removed_rel_bed_lu": -18.84,
+     "cue_trim_db": -0.86,
+     "after_engine_as_integrated_rel_bed_lu": -9.29,
+     "after_if_reverb_dry_leak_removed_rel_bed_lu": -13.7
+    },
+    "distant_cart_rattle_1_near": {
+     "group": "near",
+     "file_momentary_max_lufs": -24.61,
+     "delivered_engine_as_integrated_rel_bed_lu": -6.17,
+     "delivered_if_reverb_dry_leak_removed_rel_bed_lu": -10.57,
+     "cue_trim_db": -4.27,
+     "after_engine_as_integrated_rel_bed_lu": -4.44,
+     "after_if_reverb_dry_leak_removed_rel_bed_lu": -8.84
+    },
+    "distant_cart_rattle_2_far": {
+     "group": "far",
+     "file_momentary_max_lufs": -29.52,
+     "delivered_engine_as_integrated_rel_bed_lu": -15.07,
+     "delivered_if_reverb_dry_leak_removed_rel_bed_lu": -19.48,
+     "cue_trim_db": -0.22,
+     "after_engine_as_integrated_rel_bed_lu": -9.29,
+     "after_if_reverb_dry_leak_removed_rel_bed_lu": -13.7
+    },
+    "distant_cart_rattle_2_near": {
+     "group": "near",
+     "file_momentary_max_lufs": -24.59,
+     "delivered_engine_as_integrated_rel_bed_lu": -6.15,
+     "delivered_if_reverb_dry_leak_removed_rel_bed_lu": -10.56,
+     "cue_trim_db": -4.29,
+     "after_engine_as_integrated_rel_bed_lu": -4.44,
+     "after_if_reverb_dry_leak_removed_rel_bed_lu": -8.85
+    },
+    "distant_door_boom_1_far": {
+     "group": "far",
+     "file_momentary_max_lufs": -33.13,
+     "delivered_engine_as_integrated_rel_bed_lu": -18.69,
+     "delivered_if_reverb_dry_leak_removed_rel_bed_lu": -23.1,
+     "cue_trim_db": 3.4,
+     "after_engine_as_integrated_rel_bed_lu": -9.29,
+     "after_if_reverb_dry_leak_removed_rel_bed_lu": -13.7
+    },
+    "distant_door_boom_1_near": {
+     "group": "near",
+     "file_momentary_max_lufs": -29.0,
+     "delivered_engine_as_integrated_rel_bed_lu": -10.56,
+     "delivered_if_reverb_dry_leak_removed_rel_bed_lu": -14.96,
+     "cue_trim_db": 0.12,
+     "after_engine_as_integrated_rel_bed_lu": -4.44,
+     "after_if_reverb_dry_leak_removed_rel_bed_lu": -8.84
+    },
+    "distant_door_boom_2_far": {
+     "group": "far",
+     "file_momentary_max_lufs": -34.91,
+     "delivered_engine_as_integrated_rel_bed_lu": -20.46,
+     "delivered_if_reverb_dry_leak_removed_rel_bed_lu": -24.87,
+     "cue_trim_db": 5.17,
+     "after_engine_as_integrated_rel_bed_lu": -9.29,
+     "after_if_reverb_dry_leak_removed_rel_bed_lu": -13.7
+    },
+    "distant_door_boom_2_near": {
+     "group": "near",
+     "file_momentary_max_lufs": -31.48,
+     "delivered_engine_as_integrated_rel_bed_lu": -13.04,
+     "delivered_if_reverb_dry_leak_removed_rel_bed_lu": -17.45,
+     "cue_trim_db": 2.6,
+     "after_engine_as_integrated_rel_bed_lu": -4.44,
+     "after_if_reverb_dry_leak_removed_rel_bed_lu": -8.85
+    },
+    "distant_door_boom_3_far": {
+     "group": "far",
+     "file_momentary_max_lufs": -32.27,
+     "delivered_engine_as_integrated_rel_bed_lu": -17.83,
+     "delivered_if_reverb_dry_leak_removed_rel_bed_lu": -22.24,
+     "cue_trim_db": 2.54,
+     "after_engine_as_integrated_rel_bed_lu": -9.29,
+     "after_if_reverb_dry_leak_removed_rel_bed_lu": -13.7
+    },
+    "distant_door_boom_3_near": {
+     "group": "near",
+     "file_momentary_max_lufs": -27.78,
+     "delivered_engine_as_integrated_rel_bed_lu": -9.34,
+     "delivered_if_reverb_dry_leak_removed_rel_bed_lu": -13.75,
+     "cue_trim_db": -1.1,
+     "after_engine_as_integrated_rel_bed_lu": -4.44,
+     "after_if_reverb_dry_leak_removed_rel_bed_lu": -8.85
+    },
+    "distant_door_latch_1_far": {
+     "group": "far",
+     "file_momentary_max_lufs": -35.94,
+     "delivered_engine_as_integrated_rel_bed_lu": -21.5,
+     "delivered_if_reverb_dry_leak_removed_rel_bed_lu": -25.9,
+     "cue_trim_db": 6.21,
+     "after_engine_as_integrated_rel_bed_lu": -9.29,
+     "after_if_reverb_dry_leak_removed_rel_bed_lu": -13.69
+    },
+    "distant_door_latch_1_near": {
+     "group": "near",
+     "file_momentary_max_lufs": -31.8,
+     "delivered_engine_as_integrated_rel_bed_lu": -13.36,
+     "delivered_if_reverb_dry_leak_removed_rel_bed_lu": -17.77,
+     "cue_trim_db": 2.92,
+     "after_engine_as_integrated_rel_bed_lu": -4.44,
+     "after_if_reverb_dry_leak_removed_rel_bed_lu": -8.85
+    },
+    "distant_door_latch_2_far": {
+     "group": "far",
+     "file_momentary_max_lufs": -36.7,
+     "delivered_engine_as_integrated_rel_bed_lu": -22.26,
+     "delivered_if_reverb_dry_leak_removed_rel_bed_lu": -26.67,
+     "cue_trim_db": 6.97,
+     "after_engine_as_integrated_rel_bed_lu": -9.29,
+     "after_if_reverb_dry_leak_removed_rel_bed_lu": -13.7
+    },
+    "distant_door_latch_2_near": {
+     "group": "near",
+     "file_momentary_max_lufs": -32.71,
+     "delivered_engine_as_integrated_rel_bed_lu": -14.27,
+     "delivered_if_reverb_dry_leak_removed_rel_bed_lu": -18.68,
+     "cue_trim_db": 3.83,
+     "after_engine_as_integrated_rel_bed_lu": -4.44,
+     "after_if_reverb_dry_leak_removed_rel_bed_lu": -8.85
+    },
+    "distant_elevator_groan_1_far": {
+     "group": "far",
+     "file_momentary_max_lufs": -25.2,
+     "delivered_engine_as_integrated_rel_bed_lu": -10.76,
+     "delivered_if_reverb_dry_leak_removed_rel_bed_lu": -15.17,
+     "cue_trim_db": -4.53,
+     "after_engine_as_integrated_rel_bed_lu": -9.29,
+     "after_if_reverb_dry_leak_removed_rel_bed_lu": -13.7
+    },
+    "distant_elevator_groan_1_near": {
+     "group": "near",
+     "file_momentary_max_lufs": -19.38,
+     "delivered_engine_as_integrated_rel_bed_lu": -0.93,
+     "delivered_if_reverb_dry_leak_removed_rel_bed_lu": -5.34,
+     "cue_trim_db": -8.0,
+     "after_engine_as_integrated_rel_bed_lu": -2.93,
+     "after_if_reverb_dry_leak_removed_rel_bed_lu": -7.34
+    },
+    "distant_elevator_groan_2_far": {
+     "group": "far",
+     "file_momentary_max_lufs": -24.7,
+     "delivered_engine_as_integrated_rel_bed_lu": -10.26,
+     "delivered_if_reverb_dry_leak_removed_rel_bed_lu": -14.67,
+     "cue_trim_db": -5.0,
+     "after_engine_as_integrated_rel_bed_lu": -9.26,
+     "after_if_reverb_dry_leak_removed_rel_bed_lu": -13.67
+    },
+    "distant_elevator_groan_2_near": {
+     "group": "near",
+     "file_momentary_max_lufs": -19.45,
+     "delivered_engine_as_integrated_rel_bed_lu": -1.01,
+     "delivered_if_reverb_dry_leak_removed_rel_bed_lu": -5.42,
+     "cue_trim_db": -8.0,
+     "after_engine_as_integrated_rel_bed_lu": -3.01,
+     "after_if_reverb_dry_leak_removed_rel_bed_lu": -7.42
+    },
+    "distant_glass_settle_1_far": {
+     "group": "far",
+     "file_momentary_max_lufs": -35.72,
+     "delivered_engine_as_integrated_rel_bed_lu": -21.28,
+     "delivered_if_reverb_dry_leak_removed_rel_bed_lu": -25.68,
+     "cue_trim_db": 5.99,
+     "after_engine_as_integrated_rel_bed_lu": -9.29,
+     "after_if_reverb_dry_leak_removed_rel_bed_lu": -13.69
+    },
+    "distant_glass_settle_1_near": {
+     "group": "near",
+     "file_momentary_max_lufs": -30.59,
+     "delivered_engine_as_integrated_rel_bed_lu": -12.14,
+     "delivered_if_reverb_dry_leak_removed_rel_bed_lu": -16.56,
+     "cue_trim_db": 1.7,
+     "after_engine_as_integrated_rel_bed_lu": -4.44,
+     "after_if_reverb_dry_leak_removed_rel_bed_lu": -8.86
+    },
+    "distant_glass_settle_2_far": {
+     "group": "far",
+     "file_momentary_max_lufs": -36.36,
+     "delivered_engine_as_integrated_rel_bed_lu": -21.92,
+     "delivered_if_reverb_dry_leak_removed_rel_bed_lu": -26.33,
+     "cue_trim_db": 6.63,
+     "after_engine_as_integrated_rel_bed_lu": -9.29,
+     "after_if_reverb_dry_leak_removed_rel_bed_lu": -13.7
+    },
+    "distant_glass_settle_2_near": {
+     "group": "near",
+     "file_momentary_max_lufs": -31.91,
+     "delivered_engine_as_integrated_rel_bed_lu": -13.47,
+     "delivered_if_reverb_dry_leak_removed_rel_bed_lu": -17.89,
+     "cue_trim_db": 3.03,
+     "after_engine_as_integrated_rel_bed_lu": -4.44,
+     "after_if_reverb_dry_leak_removed_rel_bed_lu": -8.86
+    },
+    "distant_gurney_squeak_1_far": {
+     "group": "far",
+     "file_momentary_max_lufs": -30.99,
+     "delivered_engine_as_integrated_rel_bed_lu": -16.55,
+     "delivered_if_reverb_dry_leak_removed_rel_bed_lu": -20.96,
+     "cue_trim_db": 1.26,
+     "after_engine_as_integrated_rel_bed_lu": -9.29,
+     "after_if_reverb_dry_leak_removed_rel_bed_lu": -13.7
+    },
+    "distant_gurney_squeak_1_near": {
+     "group": "near",
+     "file_momentary_max_lufs": -25.36,
+     "delivered_engine_as_integrated_rel_bed_lu": -6.92,
+     "delivered_if_reverb_dry_leak_removed_rel_bed_lu": -11.32,
+     "cue_trim_db": -3.52,
+     "after_engine_as_integrated_rel_bed_lu": -4.44,
+     "after_if_reverb_dry_leak_removed_rel_bed_lu": -8.84
+    },
+    "distant_gurney_squeak_2_far": {
+     "group": "far",
+     "file_momentary_max_lufs": -29.33,
+     "delivered_engine_as_integrated_rel_bed_lu": -14.89,
+     "delivered_if_reverb_dry_leak_removed_rel_bed_lu": -19.3,
+     "cue_trim_db": -0.4,
+     "after_engine_as_integrated_rel_bed_lu": -9.29,
+     "after_if_reverb_dry_leak_removed_rel_bed_lu": -13.7
+    },
+    "distant_gurney_squeak_2_near": {
+     "group": "near",
+     "file_momentary_max_lufs": -24.23,
+     "delivered_engine_as_integrated_rel_bed_lu": -5.79,
+     "delivered_if_reverb_dry_leak_removed_rel_bed_lu": -10.2,
+     "cue_trim_db": -4.65,
+     "after_engine_as_integrated_rel_bed_lu": -4.44,
+     "after_if_reverb_dry_leak_removed_rel_bed_lu": -8.85
+    },
+    "distant_metal_drop_1_far": {
+     "group": "far",
+     "file_momentary_max_lufs": -37.11,
+     "delivered_engine_as_integrated_rel_bed_lu": -22.67,
+     "delivered_if_reverb_dry_leak_removed_rel_bed_lu": -27.07,
+     "cue_trim_db": 7.38,
+     "after_engine_as_integrated_rel_bed_lu": -9.29,
+     "after_if_reverb_dry_leak_removed_rel_bed_lu": -13.69
+    },
+    "distant_metal_drop_1_near": {
+     "group": "near",
+     "file_momentary_max_lufs": -33.1,
+     "delivered_engine_as_integrated_rel_bed_lu": -14.66,
+     "delivered_if_reverb_dry_leak_removed_rel_bed_lu": -19.07,
+     "cue_trim_db": 4.22,
+     "after_engine_as_integrated_rel_bed_lu": -4.44,
+     "after_if_reverb_dry_leak_removed_rel_bed_lu": -8.85
+    },
+    "distant_metal_drop_2_far": {
+     "group": "far",
+     "file_momentary_max_lufs": -36.43,
+     "delivered_engine_as_integrated_rel_bed_lu": -21.99,
+     "delivered_if_reverb_dry_leak_removed_rel_bed_lu": -26.4,
+     "cue_trim_db": 6.7,
+     "after_engine_as_integrated_rel_bed_lu": -9.29,
+     "after_if_reverb_dry_leak_removed_rel_bed_lu": -13.7
+    },
+    "distant_metal_drop_2_near": {
+     "group": "near",
+     "file_momentary_max_lufs": -32.86,
+     "delivered_engine_as_integrated_rel_bed_lu": -14.42,
+     "delivered_if_reverb_dry_leak_removed_rel_bed_lu": -18.82,
+     "cue_trim_db": 3.98,
+     "after_engine_as_integrated_rel_bed_lu": -4.44,
+     "after_if_reverb_dry_leak_removed_rel_bed_lu": -8.84
+    },
+    "distant_pipe_knock_1_far": {
+     "group": "far",
+     "file_momentary_max_lufs": -30.38,
+     "delivered_engine_as_integrated_rel_bed_lu": -15.94,
+     "delivered_if_reverb_dry_leak_removed_rel_bed_lu": -20.36,
+     "cue_trim_db": 0.65,
+     "after_engine_as_integrated_rel_bed_lu": -9.29,
+     "after_if_reverb_dry_leak_removed_rel_bed_lu": -13.71
+    },
+    "distant_pipe_knock_1_near": {
+     "group": "near",
+     "file_momentary_max_lufs": -25.42,
+     "delivered_engine_as_integrated_rel_bed_lu": -6.98,
+     "delivered_if_reverb_dry_leak_removed_rel_bed_lu": -11.39,
+     "cue_trim_db": -3.46,
+     "after_engine_as_integrated_rel_bed_lu": -4.44,
+     "after_if_reverb_dry_leak_removed_rel_bed_lu": -8.85
+    },
+    "distant_pipe_knock_2_far": {
+     "group": "far",
+     "file_momentary_max_lufs": -30.59,
+     "delivered_engine_as_integrated_rel_bed_lu": -16.15,
+     "delivered_if_reverb_dry_leak_removed_rel_bed_lu": -20.56,
+     "cue_trim_db": 0.86,
+     "after_engine_as_integrated_rel_bed_lu": -9.29,
+     "after_if_reverb_dry_leak_removed_rel_bed_lu": -13.7
+    },
+    "distant_pipe_knock_2_near": {
+     "group": "near",
+     "file_momentary_max_lufs": -24.78,
+     "delivered_engine_as_integrated_rel_bed_lu": -6.34,
+     "delivered_if_reverb_dry_leak_removed_rel_bed_lu": -10.75,
+     "cue_trim_db": -4.1,
+     "after_engine_as_integrated_rel_bed_lu": -4.44,
+     "after_if_reverb_dry_leak_removed_rel_bed_lu": -8.85
+    },
+    "distant_radiator_clank_1_far": {
+     "group": "far",
+     "file_momentary_max_lufs": -31.16,
+     "delivered_engine_as_integrated_rel_bed_lu": -16.71,
+     "delivered_if_reverb_dry_leak_removed_rel_bed_lu": -21.12,
+     "cue_trim_db": 1.42,
+     "after_engine_as_integrated_rel_bed_lu": -9.29,
+     "after_if_reverb_dry_leak_removed_rel_bed_lu": -13.7
+    },
+    "distant_radiator_clank_1_near": {
+     "group": "near",
+     "file_momentary_max_lufs": -28.88,
+     "delivered_engine_as_integrated_rel_bed_lu": -10.44,
+     "delivered_if_reverb_dry_leak_removed_rel_bed_lu": -14.85,
+     "cue_trim_db": 0.0,
+     "after_engine_as_integrated_rel_bed_lu": -4.44,
+     "after_if_reverb_dry_leak_removed_rel_bed_lu": -8.85
+    },
+    "distant_radiator_clank_2_far": {
+     "group": "far",
+     "file_momentary_max_lufs": -30.0,
+     "delivered_engine_as_integrated_rel_bed_lu": -15.56,
+     "delivered_if_reverb_dry_leak_removed_rel_bed_lu": -19.97,
+     "cue_trim_db": 0.27,
+     "after_engine_as_integrated_rel_bed_lu": -9.29,
+     "after_if_reverb_dry_leak_removed_rel_bed_lu": -13.7
+    },
+    "distant_radiator_clank_2_near": {
+     "group": "near",
+     "file_momentary_max_lufs": -26.19,
+     "delivered_engine_as_integrated_rel_bed_lu": -7.75,
+     "delivered_if_reverb_dry_leak_removed_rel_bed_lu": -12.16,
+     "cue_trim_db": -2.69,
+     "after_engine_as_integrated_rel_bed_lu": -4.44,
+     "after_if_reverb_dry_leak_removed_rel_bed_lu": -8.85
+    },
+    "distant_steps_upstairs_1_far": {
+     "group": "far",
+     "file_momentary_max_lufs": -34.16,
+     "delivered_engine_as_integrated_rel_bed_lu": -19.72,
+     "delivered_if_reverb_dry_leak_removed_rel_bed_lu": -24.13,
+     "cue_trim_db": 4.43,
+     "after_engine_as_integrated_rel_bed_lu": -9.29,
+     "after_if_reverb_dry_leak_removed_rel_bed_lu": -13.7
+    },
+    "distant_steps_upstairs_1_near": {
+     "group": "near",
+     "file_momentary_max_lufs": -30.22,
+     "delivered_engine_as_integrated_rel_bed_lu": -11.78,
+     "delivered_if_reverb_dry_leak_removed_rel_bed_lu": -16.19,
+     "cue_trim_db": 1.34,
+     "after_engine_as_integrated_rel_bed_lu": -4.44,
+     "after_if_reverb_dry_leak_removed_rel_bed_lu": -8.85
+    },
+    "distant_steps_upstairs_2_far": {
+     "group": "far",
+     "file_momentary_max_lufs": -34.94,
+     "delivered_engine_as_integrated_rel_bed_lu": -20.5,
+     "delivered_if_reverb_dry_leak_removed_rel_bed_lu": -24.91,
+     "cue_trim_db": 5.21,
+     "after_engine_as_integrated_rel_bed_lu": -9.29,
+     "after_if_reverb_dry_leak_removed_rel_bed_lu": -13.7
+    },
+    "distant_steps_upstairs_2_near": {
+     "group": "near",
+     "file_momentary_max_lufs": -30.85,
+     "delivered_engine_as_integrated_rel_bed_lu": -12.41,
+     "delivered_if_reverb_dry_leak_removed_rel_bed_lu": -16.82,
+     "cue_trim_db": 1.97,
+     "after_engine_as_integrated_rel_bed_lu": -4.44,
+     "after_if_reverb_dry_leak_removed_rel_bed_lu": -8.85
+    },
+    "distant_vent_flap_1_far": {
+     "group": "far",
+     "file_momentary_max_lufs": -32.73,
+     "delivered_engine_as_integrated_rel_bed_lu": -18.29,
+     "delivered_if_reverb_dry_leak_removed_rel_bed_lu": -22.7,
+     "cue_trim_db": 3.0,
+     "after_engine_as_integrated_rel_bed_lu": -9.29,
+     "after_if_reverb_dry_leak_removed_rel_bed_lu": -13.7
+    },
+    "distant_vent_flap_1_near": {
+     "group": "near",
+     "file_momentary_max_lufs": -29.09,
+     "delivered_engine_as_integrated_rel_bed_lu": -10.65,
+     "delivered_if_reverb_dry_leak_removed_rel_bed_lu": -15.06,
+     "cue_trim_db": 0.21,
+     "after_engine_as_integrated_rel_bed_lu": -4.44,
+     "after_if_reverb_dry_leak_removed_rel_bed_lu": -8.85
+    },
+    "distant_vent_flap_2_far": {
+     "group": "far",
+     "file_momentary_max_lufs": -33.6,
+     "delivered_engine_as_integrated_rel_bed_lu": -19.16,
+     "delivered_if_reverb_dry_leak_removed_rel_bed_lu": -23.57,
+     "cue_trim_db": 3.87,
+     "after_engine_as_integrated_rel_bed_lu": -9.29,
+     "after_if_reverb_dry_leak_removed_rel_bed_lu": -13.7
+    },
+    "distant_vent_flap_2_near": {
+     "group": "near",
+     "file_momentary_max_lufs": -28.6,
+     "delivered_engine_as_integrated_rel_bed_lu": -10.16,
+     "delivered_if_reverb_dry_leak_removed_rel_bed_lu": -14.57,
+     "cue_trim_db": -0.28,
+     "after_engine_as_integrated_rel_bed_lu": -4.44,
+     "after_if_reverb_dry_leak_removed_rel_bed_lu": -8.85
+    }
+   }
+  },
+  "prime_integration_notes": {
+   "1_tape_speaker_reverb_send": {
+    "decision": "0 dB is NOT acceptable as integrated. reverb.js line 24 (this.revIn.connect(this.revGate)) feeds the send input straight to the reverb return, bypassing both convolvers. Speaker-routed tapes go through sfx_3d (send 0), so they get a second, dry copy of themselves at master. Measured on T-03 alone: speaker route +5.0 LU (hall) over the headphone route; with a -4 dB send still +4.0 LU, and the tail is wetter. With the dry connection removed: +1.4 LU (send 0) / +0.55 LU (send -4) in the hall, +2.6 / +1.2 LU in the stairwell.",
+    "recommendation": "Prime: (a) delete `this.revIn.connect(this.revGate);` in reverb.js build() (the slots already connect revIn -> delay -> convolver -> wet -> revGate); (b) give speaker-routed tapes their own -4 dB send: a new bus `tape_speaker` whose dry output goes where sfx_3d's dry output goes, with its own send to R.revIn at spaces.sends_db.tapes_speaker (-4), and route speaker tapes to it in TapeDeck.play(). See README Drop B2 section O."
+   },
+   "2_stair_window_emitter": {
+    "current": {
+     "STAIR_WINDOW": [
+      9.8,
+      -36.85
+     ],
+     "WINDOW_RANGE": 4.0,
+     "LAND_centre_prox": 0.08,
+     "near_window_at_LAND_centre_db": -18.6
+    },
+    "recommended": {
+     "STAIR_WINDOW": [
+      9.8,
+      -38.05
+     ],
+     "WINDOW_RANGE": 7.0
+    },
+    "result": {
+     "LAND_centre": {
+      "prox": 0.5,
+      "near_db": -3.0,
+      "outside_db": -3.0
+     },
+     "LAND_east_edge": {
+      "prox": 0.69,
+      "near_db": -1.1
+     },
+     "LAND_west_edge": {
+      "prox": 0.31,
+      "near_db": -6.5
+     },
+     "LEG_centre": {
+      "prox": 0.16,
+      "near_db": -12.1
+     },
+     "LOB_centre": {
+      "prox": 0.0
+     }
+    },
+    "alternative_keep_emitter": {
+     "STAIR_WINDOW": [
+      9.8,
+      -36.85
+     ],
+     "WINDOW_RANGE": 8.0,
+     "LAND_centre": {
+      "prox": 0.54,
+      "near_db": -2.5
+     },
+     "LEG_centre": {
+      "prox": 0.32,
+      "near_db": -6.4
+     }
+    }
+   },
+   "3_quiet_distant_cues": "distant sub-bus +6 dB plus per-cue trims in cue_gain_db (see distant_trims).",
+   "4_fixture_buzz": "buzz sub-bus 0 dB. Measured buzz component ~6.5 dB under the corridor bed (rms): present, not masking. No change."
   },
   "ducking": {
    "_doc": "Driven by StoryBusy.sample() (game/src/storybusy.js). Map reasons -> trigger: 'vo','vo_line' -> vo; any 'tape*', 'recording' -> tape; 'attendant_tell','catch','scripted_camera','ending' -> beat; 'vacuum' is NOT a duck trigger (the vacuum gates already mute these buses). Priority when several triggers are active: tape > vo > beat (deepest dialogue wins). Depths are dB relative to the un-ducked level. Timing uses setTargetAtTime time constants: attack_tc_sec while moving down, release_tc_sec while moving back; hold_sec keeps the duck after the trigger ends.",

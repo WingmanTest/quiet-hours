@@ -11,7 +11,7 @@ export class BuzzLink {
     this.state = 'loading';
     import('../audio/fixture_buzz.js').then((mod) => {
       try {
-        const buzz = mod.createFixtureBuzz(A.ctx, A.bus.ambience, { maxVoices: 5 });
+        const buzz = mod.createFixtureBuzz(A.ctx, A.bus.buzz || A.bus.ambience, { maxVoices: 5 });
         const L = this.g.lighting;
         // don't clobber another listener if one was installed meanwhile
         const link = L && L.onFixtureIntensity ? { ok: false, via: 'busy' } : mod.attachToLighting(L, buzz);

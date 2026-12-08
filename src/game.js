@@ -620,8 +620,8 @@ export class Game {
     const bedG = want === 'corridor_dread_bed' ? (this.loop === 2 ? -14 : this.loop === 3 ? -12 + 1.5 * Math.sin(this.runT * 2 * Math.PI * 0.3) : -10) : -10;
     if (this.ambId !== want) {
       if (this.ambBed) this.ambBed.stop(1.0);
-      this.ambBed = this.audio.play(want, { loop: true, bus: 'ambience', gain: bedG }); this.ambId = want;
-    } else if (this.ambBed && Math.abs((this.ambG ?? bedG) - bedG) > 0.2) this.ambBed.setGain(bedG, 0.3);
+      this.ambBed = this.audio.play(want, { loop: true, bus: 'ambience', bed: true, gain: bedG - 3 }); // Drop B2: beds -3 dB static trim, enter via the bed duck node this.ambId = want;
+    } else if (this.ambBed && Math.abs((this.ambG ?? bedG) - bedG) > 0.2) this.ambBed.setGain(bedG - 3, 0.3);
     this.ambG = bedG;
   }
   _events() {

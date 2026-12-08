@@ -5,13 +5,14 @@ import { RoomReverb } from './reverb.js';
 import { FootSurface } from './footsurface.js';
 import { AmbienceLayers, STAIR_WINDOW } from './ambience.js';
 import { BuzzLink } from './buzzlink.js'; // Drop B1 fixture buzz
+import { QHDucker } from './mixb2.js'; // Drop B2 ducking
 
 export class DropA {
   constructor(game) {
     this.g = game; this.busy = new StoryBusy(game); this.reverb = new RoomReverb(game.audio); this.feet = new FootSurface(game);
     this.amb = new AmbienceLayers(game, this.reverb, this.busy);
     this.buzz = new BuzzLink(game);
-    this.busy.install(); this.errors = 0;
+    this.busy.install(); this.ducker = new QHDucker(game.audio, this.busy); this.errors = 0;
   }
   roomId() {
     const pl = this.g.player; let r = null;
@@ -26,7 +27,7 @@ export class DropA {
       this.amb.update(dt);
       this._memT = (this._memT || 0) + dt; if (this._memT > 1) { this._memT = 0; this.feet.manage(this.g.runT); }
       this.buzz.update(dt);
-      this.busy.sample();
+      this.busy.sample(); this.ducker.update();
     } catch (e) { this.errors++; if (this.errors < 3) console.warn('dropA', e && e.message); }
   }
   state() {
