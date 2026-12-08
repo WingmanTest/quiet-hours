@@ -46,7 +46,7 @@ export class Game {
     this.ai.onTutorialDone = () => {}; this.onBoard = (hung) => this.setBoardRing(hung);
     this.figures.g = this; this.onFigure = (ev, f, seen) => this.figureEvent(ev, f, seen);
     this.inter = []; this._buildInteractables(); this.ringMesh = null; this.proxMap = [null, null, null, null]; this.proxHold = null; this.ringHold = 0; hud.onProx = (i, ph) => this.onProx(i, ph);
-    this.menuOpen = false; this.objArmed = false; this.objPend = null; this.objPendT = 0; this.objSeen = null; hud.onMenu = (open) => (open ? this.openMenu() : this.closeMenu()); hud.onNewGame = () => this.restartFromBeginning();
+    this.menuOpen = false; this.objArmed = false; this.objPend = null; this.objPendT = 0; this.objSeen = null; hud.onMenu = (open) => (open ? this.openMenu() : this.closeMenu()); hud.onNewGame = () => this.restartFromBeginning(); hud.onDevLoop = (n) => this.devJumpLoop(n); // DEV (temporary)
     dropAFor(this); // Drop A audio (created up front so the first footstep already uses its floor surface)
   }
   freshSave() { return { v: 1, loop: 1, f: {}, inv: {}, puz: { deck_AB: { ips: 15, vari: 0, drift: -(0.01 + Math.random() * 0.02), head: 0, reel: 'DEMO-HB' }, deck_NS: { ips: 7.5, route: 'speaker', reel: null, head: 0, swapped: false } }, samples: [], sightings: [], sub4k: false, catches: 0, wake: 0, runT: 0, ng: false, doors: {} }; }
@@ -191,7 +191,8 @@ export class Game {
     I({ id: 'bolt', pos: () => { const p = this.world.anchors.bolt.position; return [p.x, p.y, p.z]; }, r: 0.3, when: () => !F().f_bolt_open, usable: () => this.loop >= 7 && !!this.l7 && this.l7.act >= 5, tap: () => this.tapBolt() });
     // L2 / L3 decks
     I({ id: 'deckAB', pos: () => [2.0, 0.95, -11.3], r: 0.7, pr: 2.2, reach: 2.6, cone: 62, when: () => L() === 2, tap: () => this.puzzles.open('deck', { which: 'AB', focus: { pos: [2.0, 1.5, -12.05], yaw: 0, pitch: -38 } }) });
-    I({ id: 'rack', pos: () => [-3.0, 1.05, -7.3], r: 0.5, reach: 2.4, when: () => L() === 2 || L() === 3, tap: () => this.takeReel() });
+    // Once this loop's reel is on the desk deck the rack is empty: no ring on it, and a tap falls through to the outlined deck.
+    I({ id: 'rack', pos: () => [-3.0, 1.05, -7.3], r: 0.5, reach: 2.4, when: () => L() === 2 || L() === 3, usable: () => this.save.puz.deck_NS.reel !== (L() === 2 ? 'TH-11' : 'JL-11'), tap: () => this.takeReel() });
     I({ id: 'deckNS', pos: () => [-2.05, 0.9, -9.3], r: 0.35, usable: () => !!this.save.puz.deck_NS.reel, when: () => (L() === 2 || L() === 3), tap: () => { if (!this.save.puz.deck_NS.reel) { this.say('TH-01', { pri: 1, repeat: true }); return; } this.puzzles.open('deck', { which: 'NS', focus: { pos: [-1.35, 1.5, -9.3], yaw: 90, pitch: -40 } }); } });
     I({ id: 't05la', pos: () => [2.6, 1.02, -4.15], r: 0.3, when: () => L() === 3, tap: () => this.puzzles.open('dicta', { tape: 'T-05' }) });
     I({ id: 't05ab', pos: () => [3.15, 0.8, -11.2], r: 0.3, when: () => L() === 4, tap: () => this.puzzles.open('dicta', { tape: 'T-05' }) });
@@ -473,6 +474,18 @@ export class Game {
       } catch (e) { finish(); }
       setTimeout(finish, 1200);
     });
+  }
+  // DEV (temporary, remove before release): jump straight to loop n from the Field Log. Keeps the saved progress flags and
+  // inventory; stashes the pre-jump save once under the separate IndexedDB key 'dev_backup' so it can be restored by hand.
+  devJumpLoop(n) {
+    n = Math.max(1, Math.min(8, n | 0));
+    if (this.puzzles.cur) this.puzzles.close();
+    this.closeMenu();
+    if (!this._devBackedUp) { this._devBackedUp = true; try { const snap = JSON.parse(JSON.stringify(this.save)); const req = indexedDB.open('qh_save', 1); req.onsuccess = () => { const tx = req.result.transaction('slot0', 'readwrite'); tx.objectStore('slot0').put(snap, 'dev_backup'); }; } catch (e) {} }
+    this.voReset(); this.timers.length = 0; this.afterTape = null;
+    this.player.locked = false; this.player.override = null;
+    this.enterLoop(n, true);
+    for (const b of document.querySelectorAll('#flDevLoops button')) b.classList.toggle('cur', +b.dataset.loop === n);
   }
   async restartFromBeginning() {
     this._wiping = true;

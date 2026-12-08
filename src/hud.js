@@ -35,6 +35,11 @@ export class Hud {
       b.addEventListener('contextmenu', (e) => e.preventDefault());
       this.prox.push({ el: b, on: false, x: -999, y: -999, a: 0 });
     }
+    // A ring press opens a device overlay, which hides the rings (pointer-events: none); the finger's pointerup then lands on the
+    // overlay, so the ring never saw its 'up' and stayed '_last = down'. The next press on that ring was swallowed as a duplicate
+    // (Loop 2 "try the other deck": the deck ring did nothing after closing the deck once). End any open press on a release anywhere.
+    const releaseAll = () => { for (let i = 0; i < this.prox.length; i++) { const b = this.prox[i].el; if (b._last !== 'down') continue; b._last = 'up'; b.classList.remove('press'); this.onProx && this.onProx(i, 'up'); } };
+    for (const ev of ['pointerup', 'pointercancel', 'touchend', 'touchcancel']) window.addEventListener(ev, releaseAll, { passive: true });
     // field log: top-left menu button + objective toast + frosted drawer (all swallow their own pointer/touch events: they never look/move)
     this.menuBtn = document.getElementById('ui_menu'); this.objEl = document.getElementById('objective'); this.logEl = document.getElementById('fieldlog');
     this.onMenu = null; this._logAt = 0;
@@ -56,6 +61,9 @@ export class Hud {
     bindBtn(document.getElementById('flNew'), () => this.showNewGameConfirm(true));
     bindBtn(document.getElementById('flCancel'), () => this.showNewGameConfirm(false));
     bindBtn(document.getElementById('flRestart'), () => this.onNewGame && this.onNewGame());
+    // DEV (temporary, remove before release): loop-jump buttons 1..8
+    this.onDevLoop = null; const devRow = document.getElementById('flDevLoops');
+    if (devRow) for (let n = 1; n <= 8; n++) { const b = document.createElement('button'); b.type = 'button'; b.textContent = String(n); b.dataset.loop = String(n); bindBtn(b, () => this.onDevLoop && this.onDevLoop(n)); devRow.appendChild(b); }
     this.objEl.addEventListener('animationend', () => this.objEl.classList.remove('show'));
     this.overlay = document.getElementById('overlay'); this.ovBody = document.getElementById('ovBody'); this.ovClose = document.getElementById('ovClose'); this.vuVal = -20; this.lastInput = performance.now();
   }
