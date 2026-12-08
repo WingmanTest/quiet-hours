@@ -97,6 +97,7 @@ export class Audio {
         const late = ctx.currentTime - when; when = ctx.currentTime;
         if (!(opts.loop ?? c.loop)) { if (off + late >= buf.duration) { h.ended = true; opts.onended && opts.onended(h); return; } off += late; }
       }
+      if (opts.fadeIn > 0) { const tg = g.gain.value; g.gain.setValueAtTime(0, when); g.gain.linearRampToValueAtTime(tg, when + opts.fadeIn); } // optional click-free entry (beds, late-started music)
       s.start(when, off); h.startedAt = when - off / h.rate; h.src = s; h.g = g; this.voices.add(h);
       s.onended = () => { this.voices.delete(h); if (h.hrtf) this.hrtfCount--; h.ended = true; opts.onended && opts.onended(h); };
       if (opts.own) this._own(id, buf, opts);

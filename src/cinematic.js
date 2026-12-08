@@ -68,7 +68,7 @@ const SPOT_MENU = [[4.05, 'ext_lamp_dieoff_2', -28], [4.2, 'ext_gate_hinge_short
   [53.5, 'ext_lamp_buzz_loop_2', -29, 1, false], [55.2, 'ext_fence_rattle_hit_1', -33], [57.4, 'ext_branch_creak_2', -31]];
 // one far car pass per cinematic, on an exterior shot, never under narration: intro I1 at 0.2 s (ends ~1 s before N1 at 3.5 s, faded out 2.5-3.4 s), menu M1 at 0.5 s
 const CAR = { intro: [0.2, 'ext_car_pass_2', -20], menu: [0.5, 'ext_car_pass_1', -20] };
-const LVL = { ext: -22, int: -20, music: -10, snow: -22 };
+const LVL = { ext: -22, int: -20, music: -5, snow: -22 };
 // story/title_cinematic_storyboard.md §3 (N1..N11), split at the clip's own phrase segments (audio_manifest.json INTRO-xx.segments)
 const SUBS = [
   [3.80, 5.59, 'The county hired me.'],
@@ -246,8 +246,36 @@ export class Cinematic {
     this.ev('audio');
   }
   _music(off, cue = 'intro_score_full', len = 67.5) { // intro: the 68 s score, file time = intro time (starts at t = 0, fades itself in); menu: the ring-free title theme (42 s)
-    if (!this.audioOn || off >= len) return; if (this.mus) { try { this.mus.stop(0.5); } catch (e) {} }
-    const A = this.audio, c = A.ctx; this.mus = A.play(cue, { bus: 'cine', gain: LVL.music, when: c.currentTime + Math.max(0, -off), offset: Math.max(0, off) });
+    if (!this.audioOn || off >= len) return; if (this.mus) { try { this.mus.stop(0.5); } catch (e) {} this.mus = null; }
+    // build 31: never hand play() a cue that is still decoding (the 68 s score can take seconds on iPhone). Wait for the buffer, then start it
+    // at the offset the cinematic has reached by then (this.t), fading in if it joins mid-piece. A failed decode is retried once, then the cue
+    // is streamed through an <audio> element instead (no 26 MB PCM decode). A newer _music call / mode change / skip / dispose cancels it.
+    const A = this.audio, tok = this._musTok = (this._musTok || 0) + 1, mode = this.mode, t0 = this.t, id = A.cueId(cue);
+    const live = () => !this.disposed && this.audioOn && tok === this._musTok && this.mode === mode && !(mode === 'intro' && this.skipping);
+    const at = () => off + (this.t - t0);
+    const start = () => {
+      if (!live()) return; const o = at(); if (o >= len) return; const c = A.ctx;
+      this.mus = A.play(cue, { bus: 'cine', gain: LVL.music - 4 * (this._duck || 0), when: c.currentTime + Math.max(0, -o), offset: Math.max(0, o), fadeIn: o > 0.1 ? 0.4 : 0 });
+      this.ev('music:' + id + '@' + Math.max(0, o).toFixed(2));
+    };
+    if (A.buffers.has(id)) { start(); return; }
+    this.ev('musicWait:' + id);
+    A.buffer(id).then((b) => {
+      if (b) return start();
+      A.loading.delete(id); this.ev('musicRetry:' + id);
+      setTimeout(() => { if (!live()) return; A.buffer(id).then((b2) => { if (b2) start(); else this._musicStream(cue, at, len, live); }); }, 800);
+    });
+  }
+  _musicStream(cue, at, len, live) { // last resort for a cue Web Audio could not decode: stream it with an <audio> element routed into the cine bus
+    try {
+      const A = this.audio, cm = A.cue(cue); if (!cm || !live()) return; const el = new Audio(); el.preload = 'auto'; el.setAttribute('playsinline', ''); el.src = `./audio/${cm.path}.${A.fmt}`;
+      const src = A.ctx.createMediaElementSource(el), g = A.ctx.createGain(); g.gain.value = Math.pow(10, (LVL.music - 4 * (this._duck || 0)) / 20); src.connect(g); g.connect(this.bus);
+      const h = { id: cue, stopped: false, g, src: null, el,
+        stop: (f = 0.3) => { h.stopped = true; const t = A.ctx.currentTime; g.gain.setTargetAtTime(0, t, f / 3); setTimeout(() => { try { el.pause(); el.removeAttribute('src'); el.load(); src.disconnect(); } catch (e) {} }, (f + 0.1) * 1000); },
+        setGain: (d, tc = 0.05) => g.gain.setTargetAtTime(Math.pow(10, d / 20), A.ctx.currentTime, tc) };
+      el.addEventListener('loadedmetadata', () => { if (!live() || h.stopped) return; const o = at(); if (o >= len) return; try { el.currentTime = Math.max(0, o); } catch (e) {} const p = el.play(); if (p && p.catch) p.catch(() => this.ev('musicStreamFail')); }, { once: true });
+      this.mus = h; this.ev('musicStream:' + cue);
+    } catch (e) { this.ev('musicStreamFail'); }
   }
   _menuAudio(tm) { this.spotsFired.clear(); this._music(tm - 6.0, 'title_theme_noring', 41.5); }
   _fadeAll(sec, kill = false) {

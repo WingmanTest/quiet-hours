@@ -234,7 +234,7 @@ export class Game {
     if (id === 'FD') {
       if (n >= 8) { if (!this.fdOpened) { this.fdOpened = true; W.setDoor('FD', 85); this.audio.play('door_creak_2', { pos: p, gain: -6 }); this.say('E-00', { pri: 3 }); this.after(5, () => this.say('E-01', { pri: 3 })); this.after(18, () => this.say('E-02', { pri: 3 })); this.after(36, () => this.say('E-03', { pri: 3 })); } return; }
       if (!S.f['f_release_L' + n]) return this.rattle(p);
-      if (d.angle < 20) { W.setDoor('FD', 85); this.fdOpened = true; this.audio.play(this.audio.fromPool('door_creak'), { pos: p, gain: -6, own: true }); this.noise('nz_door_soft'); if (n === 1 && !S.f.f_S1_17) { S.f.f_S1_17 = true; this.say('S1-17', { pri: 2 }); } }
+      if (d.angle < 20) { W.setDoor('FD', 85); this.fdOpened = true; this.audio.play(this.audio.fromPool('door_creak'), { pos: p, gain: -6, own: true }); this.noise('nz_door_soft'); if (n === 1 && !S.f.f_S1_17) { S.f.f_S1_17 = true; /* S1-17 ('Let's see what's out there.') cut by the user (build 31): no line, no subtitle */ } }
       return;
     }
     if (id === 'SD') { if (d.angle < 20) { W.setDoor('SD', 80); this.sd = { latched: false, t: 0, closing: false }; this.audio.play('door_creak_1', { pos: p, gain: -6, own: true }); } return; }
@@ -634,7 +634,7 @@ export class Game {
     const bedG = want === 'corridor_dread_bed' ? (this.loop === 2 ? -14 : this.loop === 3 ? -12 + 1.5 * Math.sin(this.runT * 2 * Math.PI * 0.3) : -10) : -10;
     if (this.ambId !== want) {
       if (this.ambBed) this.ambBed.stop(1.0);
-      this.ambBed = this.audio.play(want, { loop: true, bus: 'ambience', bed: true, gain: bedG - 3 }); // Drop B2: beds -3 dB static trim, enter via the bed duck node this.ambId = want;
+      this.ambBed = this.audio.play(want, { loop: true, bus: 'ambience', bed: true, gain: bedG - 3, fadeIn: this.ambId ? 0.6 : 0.25 }); this.ambId = want; // Drop B2: beds -3 dB static trim, enter via the bed duck node. Build 31 fix: `this.ambId = want` had been swallowed by this comment since v1.17, so the bed was stopped and restarted from its loop start EVERY FRAME (the constant popping); new beds now also fade in under the old one's 1 s fade-out
     } else if (this.ambBed && Math.abs((this.ambG ?? bedG) - bedG) > 0.2) this.ambBed.setGain(bedG - 3, 0.3);
     this.ambG = bedG;
   }
