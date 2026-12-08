@@ -7,6 +7,7 @@ import { Player } from './player.js';
 import { AI, ATN_STATE as AS } from './ai.js';
 import { Figures } from './figures.js';
 import { Puzzles } from './puzzles.js';
+import { Recorder3D } from './recorder3d.js';
 import { Decals } from './decals.js';
 import { TapeDeck } from './audio.js';
 import { currentObjective, findingsList, syncFindings, addNote } from './objectives.js';
@@ -33,7 +34,7 @@ function lerpPreset(A, B, t) {
 export class Game {
   constructor({ eng, audio, hud, input }) {
     Object.assign(this, { eng, audio, hud, input }); this.scene = eng.scene; this.camera = eng.camera; this.grid = eng.grid; this.world = eng.world; this.lighting = eng.lighting; this.assets = eng.assets; this.layout = eng.layout; this.nav = eng.nav; this.navL4 = eng.navL4; this.navBy = eng.navBy; this.LOOPS = LOOPS;
-    this.player = new Player(this); this.ai = new AI(this); this.figures = new Figures(this); this.decals = new Decals(this.world, this.assets); this.puzzles = new Puzzles(this); this.questGlow = new QuestGlow(this);
+    this.player = new Player(this); this.ai = new AI(this); this.figures = new Figures(this); this.decals = new Decals(this.world, this.assets); this.puzzles = new Puzzles(this); this.rec3d = new Recorder3D(this); this.questGlow = new QuestGlow(this);
     this.beats = new Beats(this); this.ghost = new Ghost(this); this.vacUntil = 0; // escalation v2: loop 2-4 environment beats, loop 4 translucent nurse
     this.onGhostGone = (why) => { this.beats.ghostGone(); if (why === 'look' || why === 'beam' || why === 'near') this.after(0.9, () => this.say('L4-04', { pri: 2, onended: () => this.say('L4-05', { pri: 2 }) })); }; // L4-04 "...She was right there." only right after a real sighting flicker-out; L4-05 "Her eyes. ...They're crying ink." follows it (never from the key-ring lift)
     this.decks = { AB: new TapeDeck(audio, { pos: [2.0, 0.9, -11.3] }), NS: new TapeDeck(audio, { pos: [-2.05, 0.9, -9.3] }), dict: new TapeDeck(audio, {}) };

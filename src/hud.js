@@ -47,7 +47,11 @@ export class Hud {
     for (const ev of ['pointerdown', 'touchstart', 'touchmove', 'mousedown']) this.menuBtn.addEventListener(ev, swallow, { passive: false });
     this.menuBtn.addEventListener('pointerup', (e) => { swallow(e); this.onMenu && this.onMenu(true); });
     this.menuBtn.addEventListener('click', swallow);
-    for (const ev of ['pointermove', 'pointerup', 'touchstart', 'touchmove', 'touchend', 'mousedown', 'mouseup', 'click', 'contextmenu']) this.logEl.addEventListener(ev, (e) => { e.stopPropagation(); if (e.cancelable) e.preventDefault(); }, { passive: false });
+    for (const ev of ['pointermove', 'pointerup', 'touchend', 'mousedown', 'mouseup', 'click', 'contextmenu']) this.logEl.addEventListener(ev, (e) => { e.stopPropagation(); if (e.cancelable) e.preventDefault(); }, { passive: false });
+    // the card scrolls on short viewports (Safari toolbars up), so a drag inside an overflowing card keeps its native scroll
+    const cardScroll = (e) => { const card = this.logEl.querySelector('.fl-card'); return !!(card && card.contains(e.target) && card.scrollHeight > card.clientHeight + 1); };
+    this.logEl.addEventListener('touchstart', (e) => { e.stopPropagation(); if (cardScroll(e)) return; if (e.cancelable) e.preventDefault(); }, { passive: false });
+    this.logEl.addEventListener('touchmove', (e) => { e.stopPropagation(); if (cardScroll(e)) return; if (e.cancelable) e.preventDefault(); }, { passive: false });
     this.logEl.addEventListener('pointerdown', (e) => { e.stopPropagation(); if (e.cancelable) e.preventDefault(); if (e.target === this.logEl && performance.now() - this._logAt > 350) this.onMenu && this.onMenu(false); }, { passive: false });
     const rs = document.getElementById('flResume');
     rs.addEventListener('pointerup', (e) => { e.stopPropagation(); if (e.cancelable) e.preventDefault(); if (performance.now() - this._logAt > 350) this.onMenu && this.onMenu(false); }, { passive: false });

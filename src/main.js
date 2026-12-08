@@ -113,7 +113,7 @@ function playLoop(now) {
   const dt = eng.cine ? step : Math.min(acc, 0.05); acc = eng.cine ? acc - step : 0; if (acc > step * 3) acc = 0;
   clock.t += dt;
   if (!window.__qaManual) { try { game.update(dt); } catch (e) { window.__errors.push('tick: ' + (e && e.message || e)); console.error(e); } }
-  eng.renderFrame(clock.t);
+  if (game.rec3d && game.rec3d.on) game.rec3d.render(); else eng.renderFrame(clock.t); // FR-88 open: only the recorder scene renders
 }
 
 function unbindTitle() {
