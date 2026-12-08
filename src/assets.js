@@ -6,6 +6,9 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { patchBurn, patchSafeRough, patchCeiling, CEILING_MATS, burnKindFor } from './materials.js';
 import { patchGrime, GRIME_KINDS } from './grime.js';
 
+// enemy GLBs that ship as KTX2 (+ a *_jpg.glb twin for ?ktx2=0 / unsupported devices)
+const HD_KTX2_GLB = new Set(['attendant_01_clipboard', 'attendant_02_wrench', 'attendant_03_keys', 'figure_tessa']);
+const HD_ALBEDO_TRIM = 0.14, HD_HAIR_TRIM = 0.16;
 const TEX_KEYS = ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'emissiveMap', 'alphaMap'];
 export class Assets {
   constructor(renderer) {
@@ -23,8 +26,14 @@ export class Assets {
   }
   async load(id) {
     if (this.gltf.has(id)) return this.gltf.get(id);
-    await this.ktx2Ready;
-    const g = await this.loader.loadAsync(id.includes('/') || /\.glb$/i.test(id) ? id : `./assets/glb/${id}.glb`);
+    const k2 = await this.ktx2Ready;
+    const url = id.includes('/') || /\.glb$/i.test(id) ? id : `./assets/glb/${id}.glb`;
+    let g;
+    if (HD_KTX2_GLB.has(id)) { // HD enemies: KTX2 GLB when the loader is up, else (?ktx2=0, no loader, or a failed KTX2 load) the same model as <id>_jpg.glb
+      const jpg = url.replace(/\.glb$/i, '_jpg.glb');
+      if (!k2) g = await this.loader.loadAsync(jpg);
+      else { try { g = await this.loader.loadAsync(url); } catch (e) { console.warn('KTX2 enemy GLB failed, using JPG variant', id, e && e.message); g = await this.loader.loadAsync(jpg); } }
+    } else g = await this.loader.loadAsync(url);
     this._drop = [];
     g.scene.traverse((o) => {
       if (!o.isMesh) return;
@@ -46,12 +55,13 @@ export class Assets {
       this.dropped++; return this.mats.get(key);
     }
     for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'emissiveMap']) if (m[k]) m[k].anisotropy = this.aniso;
+    if (m.isMeshStandardMaterial && /^qh_.*_hd_/.test(key) && m.color) m.color.multiplyScalar(/hair/.test(key) ? HD_HAIR_TRIM : HD_ALBEDO_TRIM); // baked HD albedo is a neutral mid-grey that the flashlight blows out; the old models were darkened by grime.js (x0.22 base), so trim to match
     if (m.isMeshStandardMaterial) {
       const kind = burnKindFor(key); if (kind >= 0) patchBurn(m, kind);
       // GGX blows up at roughness 0 (and iOS then blooms the NaN into RGB speckles). Skip truly polished glass/lenses.
       if (!/glass|lens|window|pane|crt|lcd/.test(key)) patchSafeRough(m, 0.08);
       if (CEILING_MATS[key]) patchCeiling(m, CEILING_MATS[key]);
-      if (GRIME_KINDS[key] != null) patchGrime(m, GRIME_KINDS[key]); // enemy clothing: ash, burns, streaked blood, frayed hems (grime.js)
+      if (GRIME_KINDS[key] != null && !/^qh_.*_hd_/.test(key)) patchGrime(m, GRIME_KINDS[key]); // enemy clothing (not the baked HD qh_*_hd_* materials): ash, burns, streaked blood, frayed hems (grime.js)
       if (m.emissiveIntensity > 2.5) m.emissiveIntensity = 2.5;
       if (m.emissiveMap || (m.emissive && m.emissive.getHex() !== 0)) m.userData.emissiveBase = m.emissiveIntensity;
     }

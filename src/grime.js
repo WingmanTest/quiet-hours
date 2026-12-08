@@ -166,7 +166,8 @@ export function applyGrime(sh, kind, amount = 1) {
 #include <opaque_fragment>`);
 }
 export function patchGrime(mat, kind) {
-  if (!mat || mat.userData.grimePatched) return; mat.userData.grimePatched = true; mat.userData.grimeKind = kind;
+  if (!mat || mat.userData.grimePatched || /^qh_.*_hd_/.test(mat.name || '')) return; // baked HD enemy materials (qh_nurse_dress_hd_atn0N, qh_gown_hd_tessa, qh_hair_hd_tessa) carry their own grime
+  mat.userData.grimePatched = true; mat.userData.grimeKind = kind;
   const prev = mat.onBeforeCompile;
   mat.onBeforeCompile = (sh, r) => { if (prev) prev(sh, r); applyGrime(sh, kind, 1); };
   const pk = mat.customProgramCacheKey ? mat.customProgramCacheKey.bind(mat) : () => '';
