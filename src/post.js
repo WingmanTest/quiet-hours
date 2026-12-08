@@ -5,6 +5,7 @@
 // around bright troffers. Scene stays HalfFloat on desktop; bloom/halation are always UnsignedByte after a clamped,
 // NaN-sanitized extract. iOS also uses an UnsignedByte scene target (no MSAA) so no half-float filtering at all.
 import * as THREE from 'three';
+import { makeLutTexture, LUT } from './lut.js';
 const FSV = `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`;
 // Metal compiles with fast-math, so `x == x` NaN tests (and min/max NaN rules) can be optimised away. Test the IEEE exponent bits instead:
 // all-ones exponent == Inf/NaN. v1.6: a bad channel zeroes the WHOLE pixel (v1.5 zeroed only that channel -> vivid CMY dots).
@@ -50,12 +51,19 @@ export class Post {
         uSat: { value: 0.5 }, uContrast: { value: 1.05 }, uShadowTint: { value: new THREE.Color('#08080e') }, uFloor: { value: 0.002 }, uGrain: { value: 0.04 }, uVig: { value: 0.4 }, uCA: { value: 0.001 },
         tHalo: { value: this.hB ? this.hB.texture : this.bA.texture }, uHalo: { value: BL.halation ? BL.halationStrength : 0 }, uHaloTint: { value: new THREE.Color(BL.halationTint) }, uKnee: { value: BL.knee }, uBloomMul: { value: BL.strengthMul },
         uContrastMul: { value: G.contrastMul }, uShadowCool: { value: G.shadowCool }, uWarmKeep: { value: G.warmKeep }, uLensVig: { value: G.lensVignette }, uPivot: { value: G.contrastPivot }, uGrainSize: { value: G.grainSize },
+        tLut: { value: makeLutTexture(1) }, uLutAmt: { value: LUT.amt },
         uFade: { value: 1 }, uIris: { value: 0 }, uIrisC: { value: new THREE.Vector2(0.5, 0.5) }, uDread: { value: 0 }, uMono: { value: 0 } },
       vertexShader: FSV, defines: this.ios ? { QH_NO_CA: 1 } : {},
-      fragmentShader: `precision highp float; uniform sampler2D tScene; uniform sampler2D tBloom; uniform vec2 uRes; uniform float uTime, uExposure, uBloom, uSat, uContrast, uFloor, uGrain, uVig, uCA; uniform vec3 uShadowTint; uniform sampler2D tHalo; uniform float uPivot, uHalo, uKnee, uBloomMul, uContrastMul, uShadowCool, uWarmKeep, uLensVig, uGrainSize, uFade, uIris, uDread, uMono; uniform vec3 uHaloTint; uniform vec2 uIrisC; varying vec2 vUv;
+      fragmentShader: `precision highp float; uniform sampler2D tScene; uniform sampler2D tBloom; uniform vec2 uRes; uniform float uTime, uExposure, uBloom, uSat, uContrast, uFloor, uGrain, uVig, uCA; uniform vec3 uShadowTint; uniform sampler2D tHalo; uniform float uPivot, uHalo, uKnee, uBloomMul, uContrastMul, uShadowCool, uWarmKeep, uLensVig, uGrainSize, uFade, uIris, uDread, uMono; uniform vec3 uHaloTint; uniform vec2 uIrisC; uniform sampler2D tLut; uniform float uLutAmt; varying vec2 vUv;
         ${TMCH}
         ${SANE}
         float h21(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
+        // overhaul step 3: per-loop 16^3 LUT (256x16 strip). Applied in a perceptual (gamma 2.2) space, 2 taps with a manual blue-slice lerp.
+        vec3 qhLut(vec3 lin){
+          vec3 s = pow(clamp(lin, 1e-4, 1.0), vec3(0.4545)) * 15.0; float b0 = min(floor(s.b), 14.0); float fb = s.b - b0;
+          vec2 u0 = vec2((b0 * 16.0 + s.r + 0.5) / 256.0, (s.g + 0.5) / 16.0), u1 = vec2(((b0 + 1.0) * 16.0 + s.r + 0.5) / 256.0, (s.g + 0.5) / 16.0);
+          vec3 o = mix(texture2D(tLut, u0).rgb, texture2D(tLut, u1).rgb, fb); return pow(max(o, vec3(1e-4)), vec3(2.2));
+        }
         void main(){
           vec2 cc = vUv - 0.5; float r2 = dot(cc*vec2(1.0,0.56), cc*vec2(1.0,0.56));
           vec2 ca = cc * (uCA + uDread * 0.002) * (0.5 + 4.0*r2);
@@ -76,6 +84,7 @@ export class Post {
           float wm = smoothstep(0.06, 0.2, c.r - c.b) * smoothstep(0.02, 0.2, l); c = mix(c, c * vec3(1.0 + uWarmKeep, 1.0 - 0.5 * uWarmKeep, 1.0 - uWarmKeep), wm);
           c = uPivot * pow(max(c, 0.0) / uPivot, vec3(uContrast * uContrastMul));
           float hiM = smoothstep(0.35, 0.8, l);
+          if (uLutAmt > 0.0) c = mix(c, qhLut(c), uLutAmt);
           c.g = min(c.g, max(c.r, c.b)); // neutral cap: never pull G down to R (that turned per-pixel noise purple/magenta)
           vec3 floorCol = uShadowTint / max(uShadowTint.b, 1e-5) * uFloor; c = mix(floorCol, vec3(1.0), c);
           float vg = smoothstep(0.75, 0.05, r2 * 1.7); c *= mix(1.0 - min(0.95, uVig + uDread * 0.15), 1.0, vg);
@@ -94,6 +103,9 @@ export class Post {
         }` });
     const qg = new THREE.BufferGeometry(); qg.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3)); qg.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 2, 0, 0, 2], 2));
     this.quad = new THREE.Mesh(qg, this.comp); this.quad.frustumCulled = false; this.pScene = new THREE.Scene(); this.pScene.add(this.quad); this.pCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  }
+  setLoop(loop) { // overhaul step 3: rebuild the per-loop LUT strip (only when the loop changes)
+    if (this._lutLoop === loop) return; this._lutLoop = loop; const old = this.comp.uniforms.tLut.value; this.comp.uniforms.tLut.value = makeLutTexture(loop); if (old && old.dispose) old.dispose();
   }
   setPreset(PS, clarity = false) {
     const P = PS.post, u = this.comp.uniforms, G = this.T.grade;

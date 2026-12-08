@@ -50,7 +50,7 @@
    "materials": [
     "qh_ceiling_tile"
    ],
-   "pbr": "qh_ceiling_tile 1024²: fissured acoustic mineral tile, water tide-marks, soot; painted rusty T-bar band in the UV border (metal mask)",
+   "pbr": "qh_ceiling_tile 1024\u00b2: fissured acoustic mineral tile, water tide-marks, soot; painted rusty T-bar band in the UV border (metal mask)",
    "bytes": 1102576,
    "vertex_attributes": [
     "_BURNMASK (VEC4 float: R height01, G crevice, B trim, A 1)"
@@ -90,7 +90,7 @@
    "materials": [
     "qh_ceiling_tile"
    ],
-   "pbr": "qh_ceiling_tile 1024²: fissured acoustic mineral tile, water tide-marks, soot; painted rusty T-bar band in the UV border (metal mask)",
+   "pbr": "qh_ceiling_tile 1024\u00b2: fissured acoustic mineral tile, water tide-marks, soot; painted rusty T-bar band in the UV border (metal mask)",
    "bytes": 1102592,
    "vertex_attributes": [
     "_BURNMASK (VEC4 float: R height01, G crevice, B trim, A 1)"
@@ -125,7 +125,7 @@
    "clips": [],
    "collider": {
     "type": "boxes",
-    "note": "two piers + header; opening x ±0.55, y 0–2.15"
+    "note": "two piers + header; opening x \u00b10.55, y 0\u20132.15"
    },
    "nodes": [
     "arch_exit_wall_fd",
@@ -193,7 +193,7 @@
    "materials": [
     "qh_vct_floor"
    ],
-   "pbr": "qh_vct_floor 1024²: VCT 0.25 m tiles, cracks, chipped corners, wet puddles (roughness 0.08–0.18 vs dry 0.78–0.9); albedo puddle ×0.45",
+   "pbr": "qh_vct_floor 1024\u00b2: VCT 0.25 m tiles, cracks, chipped corners, wet puddles (roughness 0.08\u20130.18 vs dry 0.78\u20130.9); albedo puddle \u00d70.45",
    "bytes": 668420,
    "vertex_attributes": [
     "_BURNMASK (VEC4 float: R height01, G crevice, B trim, A 1)"
@@ -245,7 +245,7 @@
    "materials": [
     "qh_wall_paint"
    ],
-   "pbr": "qh_wall_paint 1024² (u spans 2 m, tiles in X; v = height): cream enamel over grey plaster with peeling flakes (normal+rough), slate wainscot to 1.20 m with cap rail, black rubber cove base, rising damp, soot at the head. _BURNMASK vertex attribute R=height G=crevice B=trim for uBurn.",
+   "pbr": "qh_wall_paint 1024\u00b2 (u spans 2 m, tiles in X; v = height): cream enamel over grey plaster with peeling flakes (normal+rough), slate wainscot to 1.20 m with cap rail, black rubber cove base, rising damp, soot at the head. _BURNMASK vertex attribute R=height G=crevice B=trim for uBurn.",
    "bytes": 1483052,
    "vertex_attributes": [
     "_BURNMASK (VEC4 float: R height01, G crevice, B trim, A 1)"
@@ -347,8 +347,8 @@
    ],
    "pbr": "rusted white enamel steel pan, emissive T12 tubes (KHR_materials_emissive_strength 6), dirty prismatic acrylic lens (BLEND, double-sided)",
    "bytes": 470696,
-   "flicker": "drive emissiveIntensity of material qh_troffer_tube_emissive on node troffer_2x4_tubes (base strength 6.0 × #e4e3ee)",
-   "variants": "lens node can be hidden (lens-missing); lens hangs 2.5° off its +X clip (sagging diffuser)",
+   "flicker": "drive emissiveIntensity of material qh_troffer_tube_emissive on node troffer_2x4_tubes (base strength 6.0 \u00d7 #e4e3ee)",
+   "variants": "lens node can be hidden (lens-missing); lens hangs 2.5\u00b0 off its +X clip (sagging diffuser)",
    "lod1": "not shipped in Batch 1 (generate at 40%)",
    "vertex_attributes": [
     "_BURNMASK (VEC4 float: R height01, G crevice, B trim, A 1)"
@@ -763,7 +763,7 @@
    ],
    "pbr": "painted steel leaf (chips/rust), worn chrome hardware, wired grimy glass (BLEND)",
    "bytes": 832264,
-   "notes": "EXIT-pane wired glass 0.25×0.35 (node door_leaf_fd_pane), dead push bar at 0.98, latch plate centred at 1.57",
+   "notes": "EXIT-pane wired glass 0.25\u00d70.35 (node door_leaf_fd_pane), dead push bar at 0.98, latch plate centred at 1.57",
    "lod1": "not shipped in Batch 1 (generate at 40%)"
   },
   {
@@ -912,8 +912,8 @@
    ],
    "pbr": "1980s anodised aluminium 2-D cell torch: knurled barrel, flared reflector head, rubber switch + tail cap",
    "bytes": 388312,
-   "notes": "lens node prop_flashlight_lens: emissive #ecebf6 ×2 when on; drive emissiveIntensity with the torch flicker hooks",
-   "fp_offset": "lighting_bible §4.1: camera-parented torch at (+0.14, -0.12, +0.05) / lens offset (0.24, -0.20, 0.05); SpotLight origin = lens node",
+   "notes": "lens node prop_flashlight_lens: emissive #ecebf6 \u00d72 when on; drive emissiveIntensity with the torch flicker hooks",
+   "fp_offset": "lighting_bible \u00a74.1: camera-parented torch at (+0.14, -0.12, +0.05) / lens offset (0.24, -0.20, 0.05); SpotLight origin = lens node",
    "lod1": "not shipped in Batch 1 (generate at 40%)"
   },
   {
@@ -1195,7 +1195,7 @@
    ],
    "pbr": "painted steel battery cart, worn beige ABS console, brushed aluminium reels + knobs, brown oxide tape pack, cream VU faces",
    "bytes": 666100,
-   "notes": "reels are separate nodes reel_L / reel_R (spin about their local axis = plate normal, tilted 14° back); VU meter faces carry a faint warm emissive (dead = 0.02) for T-08 playback flicker.",
+   "notes": "reels are separate nodes reel_L / reel_R (spin about their local axis = plate normal, tilted 14\u00b0 back); VU meter faces carry a faint warm emissive (dead = 0.02) for T-08 playback flicker.",
    "lod1": "not shipped in Batch 1 (generate at 40%)"
   },
   {
@@ -1307,7 +1307,7 @@
    "vertex_attributes": [
     "_BURNMASK (VEC4 float: R height01, G crevice, B trim, A 1)"
    ],
-   "notes": "filler; X scale 0.4–1.0 allowed"
+   "notes": "filler; X scale 0.4\u20131.0 allowed"
   },
   {
    "id": "arch_wall_2m_wainscot_tile",
@@ -1775,7 +1775,7 @@
    "vertex_attributes": [
     "_BURNMASK (VEC4 float: R height01, G crevice, B trim, A 1)"
    ],
-   "notes": "place at world (−2.00, 0, −19.50) rotY +90° (local +Z → world +X, local +X → world −Z). Local D9 opening x −1.5…−0.5 = world z −18.0…−19.0; W9 opening x −0.1…+1.3 = world z −19.4…−20.8 (sill 0.95, head 2.05). NOTE: layout.json places the D9 door cut on the spine wall (x −1.65…−1.35); this module follows asset_manifest A-14 — Cartographer to confirm.",
+   "notes": "place at world (\u22122.00, 0, \u221219.50) rotY +90\u00b0 (local +Z \u2192 world +X, local +X \u2192 world \u2212Z). Local D9 opening x \u22121.5\u2026\u22120.5 = world z \u221218.0\u2026\u221219.0; W9 opening x \u22120.1\u2026+1.3 = world z \u221219.4\u2026\u221220.8 (sill 0.95, head 2.05). NOTE: layout.json places the D9 door cut on the spine wall (x \u22121.65\u2026\u22121.35); this module follows asset_manifest A-14 \u2014 Cartographer to confirm.",
    "openings": [
     [
      -1.5,
@@ -2020,7 +2020,7 @@
    "materials": [
     "qh_wall_paint"
    ],
-   "pbr": "boxed chase; open section y 1.00–1.60 shows C-21 riser (place C-21 inside)",
+   "pbr": "boxed chase; open section y 1.00\u20131.60 shows C-21 riser (place C-21 inside)",
    "bytes": 1483160,
    "vertex_attributes": [
     "_BURNMASK (VEC4 float: R height01, G crevice, B trim, A 1)"
@@ -2135,7 +2135,7 @@
     "qh_booth_frame",
     "qh_booth_wired_dark"
    ],
-   "pbr": "perforated sound-booth steel (hole pattern in albedo/normal), painted frame; dark reflective wired glass node booth_window_glass (BLEND) – the fig_bg_corrB_1_4 reflection surface",
+   "pbr": "perforated sound-booth steel (hole pattern in albedo/normal), painted frame; dark reflective wired glass node booth_window_glass (BLEND) \u2013 the fig_bg_corrB_1_4 reflection surface",
    "bytes": 1204740,
    "vertex_attributes": [
     "_BURNMASK (VEC4 float: R height01, G crevice, B trim, A 1)"
@@ -2295,7 +2295,7 @@
    "materials": [
     "qh_foam_eggcrate"
    ],
-   "pbr": "egg-crate acoustic foam: real 8×8 /m bump geometry + pore normal map",
+   "pbr": "egg-crate acoustic foam: real 8\u00d78 /m bump geometry + pore normal map",
    "bytes": 213408,
    "vertex_attributes": [
     "_BURNMASK (VEC4 float: R height01, G crevice, B trim, A 1)"
@@ -2337,7 +2337,7 @@
    "materials": [
     "qh_foam_eggcrate_sooted"
    ],
-   "pbr": "egg-crate acoustic foam: real 8×8 /m bump geometry + pore normal map (sooted variant: soot gradient from the top)",
+   "pbr": "egg-crate acoustic foam: real 8\u00d78 /m bump geometry + pore normal map (sooted variant: soot gradient from the top)",
    "bytes": 219396,
    "vertex_attributes": [
     "_BURNMASK (VEC4 float: R height01, G crevice, B trim, A 1)"
@@ -2562,7 +2562,7 @@
     0.06,
     0.15
    ],
-   "pivot": "wall face, bottom-centre at FLOOR level (rail geometry sits at y 0.825–0.975, centre 0.90)",
+   "pivot": "wall face, bottom-centre at FLOOR level (rail geometry sits at y 0.825\u20130.975, centre 0.90)",
    "eyeLine": null,
    "clips": [],
    "collider": null,
@@ -2819,7 +2819,7 @@
     0.9,
     2.15
    ],
-   "pivot": "bottom-centre of the corridor-face opening (+Z = corridor); X may scale 0.90–1.20",
+   "pivot": "bottom-centre of the corridor-face opening (+Z = corridor); X may scale 0.90\u20131.20",
    "eyeLine": null,
    "clips": [],
    "collider": {
@@ -2840,7 +2840,7 @@
    "materials": [
     "qh_wall_paint"
    ],
-   "pbr": "back wall, returns, header + 60 mm light-occluding lip; NO emissive inside (dark hide ≤ 0.05). Backer props: C-25 fountain (DA1), B-23 payphone (DA2), C-38 panel (DA3)",
+   "pbr": "back wall, returns, header + 60 mm light-occluding lip; NO emissive inside (dark hide \u2264 0.05). Backer props: C-25 fountain (DA1), B-23 payphone (DA2), C-38 panel (DA3)",
    "bytes": 1483292,
    "vertex_attributes": [
     "_BURNMASK (VEC4 float: R height01, G crevice, B trim, A 1)"
@@ -2924,7 +2924,7 @@
     0.6,
     2.8
    ],
-   "pivot": "corridor-face centre at floor (x −1.40 face), +Z = corridor; W9 glass rebate on the back at local z −0.40…−0.50 (world x −2.10)",
+   "pivot": "corridor-face centre at floor (x \u22121.40 face), +Z = corridor; W9 glass rebate on the back at local z \u22120.40\u2026\u22120.50 (world x \u22122.10)",
    "eyeLine": null,
    "clips": [],
    "collider": {
@@ -2947,12 +2947,12 @@
     "qh_wall_paint",
     "qh_grille_track"
    ],
-   "pbr": "painted alcove: returns, header, back wall with the 1.40×1.10 W9 opening (sill 0.95); grille track top/bottom for B-37; burnt sill variant = E-12 hero",
+   "pbr": "painted alcove: returns, header, back wall with the 1.40\u00d71.10 W9 opening (sill 0.95); grille track top/bottom for B-37; burnt sill variant = E-12 hero",
    "bytes": 1662040,
    "vertex_attributes": [
     "_BURNMASK (VEC4 float: R height01, G crevice, B trim, A 1)"
    ],
-   "notes": "place window_w9_viewing with sill at local (0, 0.95, -0.45) rotated to face +Z; reveal mark int_reveal_mark at world (−1.65, 0, −20.10)"
+   "notes": "place window_w9_viewing with sill at local (0, 0.95, -0.45) rotated to face +Z; reveal mark int_reveal_mark at world (\u22121.65, 0, \u221220.10)"
   },
   {
    "id": "arch_door_frame_1p0",
@@ -3207,7 +3207,7 @@
     "qh_char",
     "qh_char_halo"
    ],
-   "pbr": "A-21 tile with an irregular burn-through hole (Ø≈0.35), charred rim, soot halo (vertex-alpha BLEND, node burn_halo). Swap-in by instance visibility at L5+.",
+   "pbr": "A-21 tile with an irregular burn-through hole (\u00d8\u22480.35), charred rim, soot halo (vertex-alpha BLEND, node burn_halo). Swap-in by instance visibility at L5+.",
    "bytes": 1396212,
    "vertex_attributes": [
     "_BURNMASK (VEC4 float: R height01, G crevice, B trim, A 1)"
@@ -3552,7 +3552,7 @@
    "bytes": 314480,
    "vertex_attributes": [],
    "variant": "blank",
-   "notes": "P6–P8 sealed (no lever); UT ajar-stub = this leaf placed rotated 12° about the hinge"
+   "notes": "P6\u2013P8 sealed (no lever); UT ajar-stub = this leaf placed rotated 12\u00b0 about the hinge"
   },
   {
    "id": "door_leaf_ext_pushbar",
@@ -3814,7 +3814,7 @@
     0.05,
     0.2
    ],
-   "pivot": "wall-hung: back-centre at the frame head (y=0 = head underside 2.15 at FD, (0.00, 2.15, −33.95))",
+   "pivot": "wall-hung: back-centre at the frame head (y=0 = head underside 2.15 at FD, (0.00, 2.15, \u221233.95))",
    "eyeLine": null,
    "clips": [],
    "collider": null,
@@ -3889,7 +3889,7 @@
     "qh_rubber_gasket",
     "qh_chrome_worn"
    ],
-   "pbr": "heavy padded acoustic leaf with double rubber gasket; node booth_cam_lever (rotate Z −90° to unseal)",
+   "pbr": "heavy padded acoustic leaf with double rubber gasket; node booth_cam_lever (rotate Z \u221290\u00b0 to unseal)",
    "bytes": 401456,
    "vertex_attributes": []
   },
@@ -3918,7 +3918,7 @@
     0.05,
     0.07
    ],
-   "pivot": "back-centre of the bolt body at Y 0.90 (int_bolt_D9 (−1.38, 0.90, −18.30)); slide axis local X",
+   "pivot": "back-centre of the bolt body at Y 0.90 (int_bolt_D9 (\u22121.38, 0.90, \u221218.30)); slide axis local X",
    "eyeLine": null,
    "clips": [],
    "collider": null,
@@ -3935,7 +3935,7 @@
     "qh_bolt_steel",
     "qh_bolt_brass"
    ],
-   "pbr": "rust-pitted steel base + staples, brass bolt; node bolt_slider (CLOSED x 0, OPEN translate −0.075 along local X), node bolt_keep (frame-side keeper)",
+   "pbr": "rust-pitted steel base + staples, brass bolt; node bolt_slider (CLOSED x 0, OPEN translate \u22120.075 along local X), node bolt_keep (frame-side keeper)",
    "bytes": 531848,
    "vertex_attributes": [],
    "anim": {
@@ -3987,7 +3987,7 @@
    "materials": [
     "qh_closer_alu"
    ],
-   "pbr": "brushed aluminium closer; nodes closer_arm_main (rotate Y with the leaf) → closer_arm_fore (child)",
+   "pbr": "brushed aluminium closer; nodes closer_arm_main (rotate Y with the leaf) \u2192 closer_arm_fore (child)",
    "bytes": 166908,
    "vertex_attributes": []
   },
@@ -4049,7 +4049,7 @@
     "qh_laminate",
     "qh_obs_glass_grime"
    ],
-   "pbr": "painted frame, laminate pass counter, two grimy sliding panes (nodes pass_pane_L / pass_pane_R slide ±0.32 along X; glass is a child node)",
+   "pbr": "painted frame, laminate pass counter, two grimy sliding panes (nodes pass_pane_L / pass_pane_R slide \u00b10.32 along X; glass is a child node)",
    "bytes": 687244,
    "vertex_attributes": []
   },
@@ -4188,18 +4188,18 @@
    "batch": 2,
    "category": "hero_prop",
    "source_ref": "B-14",
-   "triCount": 974,
-   "drawCalls": 4,
+   "triCount": 2862,
+   "drawCalls": 12,
    "bounds": [
     [
-     -0.1,
+     -0.08,
      0.0,
-     -0.162
+     -0.14
     ],
     [
-     0.1,
-     0.06,
-     0.07
+     0.08,
+     0.065,
+     0.231
     ]
    ],
    "size": [
@@ -4207,40 +4207,48 @@
     0.14,
     0.05
    ],
-   "pivot": "bottom-centre; +Z = operator side, capsule points −Z",
+   "pivot": "bottom; controls +Z operator side; mic_capsule +Z; Sculptor SCU-13 (knob_trim pivot [0.04,0.05,0.083])",
    "eyeLine": null,
    "clips": [],
    "collider": {
     "type": "box",
     "min": [
-     -0.1,
-     0.0,
-     -0.16
+     -0.08,
+     0,
+     -0.14
     ],
     "max": [
-     0.1,
-     0.05,
-     0.07
+     0.08,
+     0.065,
+     0.231
     ]
    },
    "nodes": [
-    "recorder_dat_surveyor",
-    "rec_screen",
-    "rec_trim_dial",
-    "rec_capsule"
+    "recorder",
+    "mic_capsule",
+    "screen_spectrogram",
+    "vu_meter",
+    "vu_needle",
+    "reel_supply",
+    "reel_takeup",
+    "screen_samples",
+    "btn_record",
+    "lamp_record",
+    "switch_sub4k",
+    "knob_trim"
    ],
    "interactive_nodes": [
-    "rec_screen",
-    "rec_trim_dial",
-    "rec_capsule"
+    "knob_trim",
+    "btn_record",
+    "switch_sub4k",
+    "mic_capsule"
    ],
    "materials": [
-    "qh_recorder_body",
-    "qh_chrome_worn",
-    "qh_recorder_lcd"
+    "qh_recorder_atlas",
+    "qh_recorder_emissive"
    ],
    "pbr": "matte black field recorder, faint emissive LCD (node rec_screen), node rec_trim_dial (rotate Y), capsule node rec_capsule",
-   "bytes": 264684,
+   "bytes": 1595344,
    "vertex_attributes": []
   },
   {
@@ -4291,7 +4299,7 @@
     "qh_tape_label_TH-11",
     "qh_tape_label_JL-11"
    ],
-   "pbr": "¼\" reel: smoky flanges, oxide pack; label nodes label_DEMO-HB / label_TH-11 / label_JL-11 — show exactly one (T-02 / T-03 / T-04)",
+   "pbr": "\u00bc\" reel: smoky flanges, oxide pack; label nodes label_DEMO-HB / label_TH-11 / label_JL-11 \u2014 show exactly one (T-02 / T-03 / T-04)",
    "bytes": 233584,
    "vertex_attributes": [],
    "notes": "canon spelling JL-11 (manifest D-16 \"JH-11\" is the typo flagged in systems Q3)"
@@ -4364,7 +4372,7 @@
     0.08,
     0.31
    ],
-   "pivot": "bottom-centre (cord loop); headband apex y≈0.30; ear axis X",
+   "pivot": "bottom-centre (cord loop); headband apex y\u22480.30; ear axis X",
    "eyeLine": null,
    "clips": [],
    "collider": null,
@@ -4702,7 +4710,7 @@
     0.005,
     0.11
    ],
-   "pivot": "bottom-centre, lies flat (image up, top edge −Z)",
+   "pivot": "bottom-centre, lies flat (image up, top edge \u2212Z)",
    "eyeLine": null,
    "clips": [],
    "collider": null,
@@ -4852,7 +4860,7 @@
     0.03,
     0.31
    ],
-   "pivot": "bottom-centre, lies flat (top edge −Z)",
+   "pivot": "bottom-centre, lies flat (top edge \u2212Z)",
    "eyeLine": null,
    "clips": [],
    "collider": null,
@@ -4867,7 +4875,7 @@
     "qh_paper_soiled",
     "qh_doc_D01_carbon"
    ],
-   "pbr": "stack of soiled forms; top sheet node doc_D01_sheet = 1988 Night Log carbon: faint carbon text in albedo, PRESSURE IMPRESSIONS in the normal map (raking flashlight 10–25° raises the text; int_doc_D01)",
+   "pbr": "stack of soiled forms; top sheet node doc_D01_sheet = 1988 Night Log carbon: faint carbon text in albedo, PRESSURE IMPRESSIONS in the normal map (raking flashlight 10\u201325\u00b0 raises the text; int_doc_D01)",
    "bytes": 962548,
    "vertex_attributes": []
   },
@@ -4896,7 +4904,7 @@
     0.35,
     0.2
    ],
-   "pivot": "bottom-centre; lid hinge on the −Z edge",
+   "pivot": "bottom-centre; lid hinge on the \u2212Z edge",
    "eyeLine": null,
    "clips": [],
    "collider": {
@@ -4927,7 +4935,7 @@
     "qh_case_foam",
     "qh_cal_card"
    ],
-   "pbr": "black ABS case, grey foam, chrome latches, coupler + pistonphone; node case_lid (rotate X −105° to open), node itm_cal_card (pickup)",
+   "pbr": "black ABS case, grey foam, chrome latches, coupler + pistonphone; node case_lid (rotate X \u2212105\u00b0 to open), node itm_cal_card (pickup)",
    "bytes": 408660,
    "vertex_attributes": []
   },
@@ -4956,7 +4964,7 @@
     0.35,
     0.565
    ],
-   "pivot": "wall-hung: back-centre of the bracket plate at mount height (3.69, 1.55, −1.95) facing −X in level (+Z local)",
+   "pivot": "wall-hung: back-centre of the bracket plate at mount height (3.69, 1.55, \u22121.95) facing \u2212X in level (+Z local)",
    "eyeLine": null,
    "clips": [],
    "collider": {
@@ -5013,7 +5021,7 @@
     0.12,
     0.08
    ],
-   "pivot": "wall-hung: back-centre at (3.69, 1.15, −2.40); leads hang −Y to 0.60",
+   "pivot": "wall-hung: back-centre at (3.69, 1.15, \u22122.40); leads hang \u2212Y to 0.60",
    "eyeLine": null,
    "clips": [],
    "collider": null,
@@ -5056,7 +5064,7 @@
     0.06,
     0.62
    ],
-   "pivot": "wall-hung: back-centre at mount height (−1.40, 1.50, −1.80); +Z = room face",
+   "pivot": "wall-hung: back-centre at mount height (\u22121.40, 1.50, \u22121.80); +Z = room face",
    "eyeLine": null,
    "clips": [],
    "collider": {
@@ -5087,7 +5095,7 @@
     "qh_chalk_11",
     "qh_chalk_12"
    ],
-   "pbr": "slate board, dark wood frame + dust ledge; nodes chalk_tally_11 / chalk_tally_12 (alpha-blend chalk; show one: 11 → 12 on int_head_board)",
+   "pbr": "slate board, dark wood frame + dust ledge; nodes chalk_tally_11 / chalk_tally_12 (alpha-blend chalk; show one: 11 \u2192 12 on int_head_board)",
    "bytes": 698720,
    "vertex_attributes": []
   },
@@ -5116,7 +5124,7 @@
     0.06,
     0.6
    ],
-   "pivot": "wall-hung: back-centre at (−5.15, 1.45, −8.60); +Z = room",
+   "pivot": "wall-hung: back-centre at (\u22125.15, 1.45, \u22128.60); +Z = room",
    "eyeLine": null,
    "clips": [],
    "collider": {
@@ -5179,7 +5187,7 @@
     0.15,
     0.55
    ],
-   "pivot": "wall-hung: back-centre at (−3.40, 1.35, −10.15); +Z = room",
+   "pivot": "wall-hung: back-centre at (\u22123.40, 1.35, \u221210.15); +Z = room",
    "eyeLine": null,
    "clips": [],
    "collider": {
@@ -5223,7 +5231,7 @@
     "qh_tape_QH",
     "qh_printer_slip"
    ],
-   "pbr": "red steel panel, printed zone face; nodes mute_keyswitch (rotate Z +90° = muted; L6 release −90°), z9_isolate_toggle (rotate X ±40°), z9_tape_QH (typed \"Q.H.\" tape under the toggle), lamp_zone9 (red emissive; 0 = off), led_power (amber), printer_slip (curled slip: 03:12 Z9 TROUBLE / ISOL. SILENCED)",
+   "pbr": "red steel panel, printed zone face; nodes mute_keyswitch (rotate Z +90\u00b0 = muted; L6 release \u221290\u00b0), z9_isolate_toggle (rotate X \u00b140\u00b0), z9_tape_QH (typed \"Q.H.\" tape under the toggle), lamp_zone9 (red emissive; 0 = off), led_power (amber), printer_slip (curled slip: 03:12 Z9 TROUBLE / ISOL. SILENCED)",
    "bytes": 565548,
    "vertex_attributes": []
   },
@@ -5252,7 +5260,7 @@
     0.03,
     0.15
    ],
-   "pivot": "wall-hung: back-centre of the hasp at (−1.40, 1.05, −19.40)",
+   "pivot": "wall-hung: back-centre of the hasp at (\u22121.40, 1.05, \u221219.40)",
    "eyeLine": null,
    "clips": [],
    "collider": null,
@@ -5267,7 +5275,7 @@
     "qh_padlock_brass",
     "qh_bolt_steel"
    ],
-   "pbr": "brass padlock on a rusted staple; node padlock_shackle (pivot = left shackle leg; open = translate +0.012 Y then rotate Y 90°)",
+   "pbr": "brass padlock on a rusted staple; node padlock_shackle (pivot = left shackle leg; open = translate +0.012 Y then rotate Y 90\u00b0)",
    "bytes": 513920,
    "vertex_attributes": [],
    "anim": {
@@ -5329,7 +5337,7 @@
     "qh_locker_paint",
     "qh_chrome_worn"
    ],
-   "pbr": "painted steel locker leaf; REAL louvre peek slit y 1.45–1.70 × 0.30 wide (5 angled slats, see-through at eye 1.57); node locker_handle (rotate Z 30°); leaf opens about Y (ajar 25°, enter/exit 0.8 s)",
+   "pbr": "painted steel locker leaf; REAL louvre peek slit y 1.45\u20131.70 \u00d7 0.30 wide (5 angled slats, see-through at eye 1.57); node locker_handle (rotate Z 30\u00b0); leaf opens about Y (ajar 25\u00b0, enter/exit 0.8 s)",
    "bytes": 308308,
    "vertex_attributes": [],
    "peek_slit": {
@@ -5406,7 +5414,7 @@
     "qh_tape_pack",
     "qh_knob_black"
    ],
-   "pbr": "grey portable speaker-mode reel deck, cloth grille, transport keys; nodes reel_L / reel_R (spin Y, CCW when playing), route_switch (HEADPHONE ↔ SPEAKER, rotate Z ±45°), speed_selector",
+   "pbr": "grey portable speaker-mode reel deck, cloth grille, transport keys; nodes reel_L / reel_R (spin Y, CCW when playing), route_switch (HEADPHONE \u2194 SPEAKER, rotate Z \u00b145\u00b0), speed_selector",
    "bytes": 683980,
    "vertex_attributes": []
   },
@@ -5466,7 +5474,7 @@
     "qh_cabinet_paint",
     "qh_chrome_worn"
    ],
-   "pbr": "grey enamel two-door supply cabinet, 3 shelves; nodes cab_door_L (pivot outer-left edge, rotate Y −110°), cab_door_R (outer-right, +110°), cab_lock (child of R; rotate Z 90° with key STATION). Contents T-06 + D-01 sit on shelf y 0.965",
+   "pbr": "grey enamel two-door supply cabinet, 3 shelves; nodes cab_door_L (pivot outer-left edge, rotate Y \u2212110\u00b0), cab_door_R (outer-right, +110\u00b0), cab_lock (child of R; rotate Z 90\u00b0 with key STATION). Contents T-06 + D-01 sit on shelf y 0.965",
    "bytes": 391328,
    "vertex_attributes": []
   },
@@ -5633,7 +5641,7 @@
     "qh_cage_wire",
     "qh_glass_dome"
    ],
-   "pbr": "cast bulkhead + rusted wire cage; node lamp_glass carries the warm emissive (bulkhead / bare-bulb: hide lamp_glass); pair with a PointLight ≤ 2 m range",
+   "pbr": "cast bulkhead + rusted wire cage; node lamp_glass carries the warm emissive (bulkhead / bare-bulb: hide lamp_glass); pair with a PointLight \u2264 2 m range",
    "bytes": 1046868,
    "vertex_attributes": []
   },
@@ -5777,7 +5785,7 @@
    "materials": [
     "qh_plaques"
    ],
-   "pbr": "engraved dark phenolic plaques (one 1024² atlas, 13 nodes plaque_<NAME>; instance one per door: 6, 7, 8, 9, NURSES_STATION, AUDIOMETRY, LINEN, OBSERVATION_9, UTILITY, BOOTH, STAIR, JANITOR, NO_ENTRY)",
+   "pbr": "engraved dark phenolic plaques (one 1024\u00b2 atlas, 13 nodes plaque_<NAME>; instance one per door: 6, 7, 8, 9, NURSES_STATION, AUDIOMETRY, LINEN, OBSERVATION_9, UTILITY, BOOTH, STAIR, JANITOR, NO_ENTRY)",
    "bytes": 143764,
    "vertex_attributes": []
   },
@@ -6005,7 +6013,7 @@
     "qh_chrome_worn",
     "qh_paper_soiled"
    ],
-   "pbr": "grey 4-drawer file; nodes file_drawer_1 (top)…_4 slide +Z up to 0.55 (\"drawer out\")",
+   "pbr": "grey 4-drawer file; nodes file_drawer_1 (top)\u2026_4 slide +Z up to 0.55 (\"drawer out\")",
    "bytes": 581108,
    "vertex_attributes": []
   },
@@ -6242,7 +6250,7 @@
     0.3,
     0.45
    ],
-   "pivot": "bottom-centre (tipped: rotate X 90° at y 0.15)",
+   "pivot": "bottom-centre (tipped: rotate X 90\u00b0 at y 0.15)",
    "eyeLine": null,
    "clips": [],
    "collider": {
@@ -6326,7 +6334,7 @@
     0.12,
     0.6
    ],
-   "pivot": "bottom-centre; back face against the wall at z −0.06",
+   "pivot": "bottom-centre; back face against the wall at z \u22120.06",
    "eyeLine": null,
    "clips": [],
    "collider": {
@@ -6378,7 +6386,7 @@
     0.15,
     0.15
    ],
-   "pivot": "ceiling mount: top-centre at y 0 (hangs −Y); run along X, tiles every 2.0",
+   "pivot": "ceiling mount: top-centre at y 0 (hangs \u2212Y); run along X, tiles every 2.0",
    "eyeLine": null,
    "clips": [],
    "collider": null,
@@ -6419,7 +6427,7 @@
     0.15,
     0.15
    ],
-   "pivot": "ceiling mount: top-centre at y 0 (hangs −Y); run along X, tiles every 2.0",
+   "pivot": "ceiling mount: top-centre at y 0 (hangs \u2212Y); run along X, tiles every 2.0",
    "eyeLine": null,
    "clips": [],
    "collider": null,
@@ -6517,7 +6525,7 @@
     0.05,
     0.6
    ],
-   "pivot": "ceiling mount: top-centre at y 0 (face −Y)",
+   "pivot": "ceiling mount: top-centre at y 0 (face \u2212Y)",
    "eyeLine": null,
    "clips": [],
    "collider": null,
@@ -6558,7 +6566,7 @@
     0.085,
     0.6
    ],
-   "pivot": "ceiling mount: top-centre at y 0 (face −Y)",
+   "pivot": "ceiling mount: top-centre at y 0 (face \u2212Y)",
    "eyeLine": null,
    "clips": [],
    "collider": null,
@@ -6599,7 +6607,7 @@
     0.3,
     0.9
    ],
-   "pivot": "bottom-centre of the niche mouth (+Z = corridor); body recedes −Z 0.30",
+   "pivot": "bottom-centre of the niche mouth (+Z = corridor); body recedes \u2212Z 0.30",
    "eyeLine": null,
    "clips": [],
    "collider": {
@@ -6888,7 +6896,7 @@
     "qh_clock_hands",
     "qh_glass_dome"
    ],
-   "pbr": "school wall clock STOPPED at 3:12 (hour 96°, minute 72°); nodes clock_hand_hour / clock_hand_minute (rotate −Z)",
+   "pbr": "school wall clock STOPPED at 3:12 (hour 96\u00b0, minute 72\u00b0); nodes clock_hand_hour / clock_hand_minute (rotate \u2212Z)",
    "bytes": 524552,
    "vertex_attributes": []
   },
@@ -7015,7 +7023,7 @@
     0.05,
     2.0
    ],
-   "pivot": "floor-projected bottom-centre (track at Y 2.15); run along local X (BAY mouth z −3.30…−1.50 → rotate Y 90°)",
+   "pivot": "floor-projected bottom-centre (track at Y 2.15); run along local X (BAY mouth z \u22123.30\u2026\u22121.50 \u2192 rotate Y 90\u00b0)",
    "eyeLine": null,
    "clips": [],
    "collider": null,
@@ -7184,7 +7192,7 @@
     "qh_chrome_worn",
     "qh_knob_black"
    ],
-   "pbr": "grey breaker panel, 16 breakers; node panel_door (hinge left edge; ajar = rotate Y −35°)",
+   "pbr": "grey breaker panel, 16 breakers; node panel_door (hinge left edge; ajar = rotate Y \u221235\u00b0)",
    "bytes": 392692,
    "vertex_attributes": []
   },
@@ -7283,7 +7291,7 @@
    "path": "/workspace/quiet_hours/assets/decals_qh_01.glb",
    "batch": 2,
    "category": "decal_set",
-   "source_ref": "D-01…D-23 + int_cal_mark / int_reveal_mark floor marks",
+   "source_ref": "D-01\u2026D-23 + int_cal_mark / int_reveal_mark floor marks",
    "triCount": 66,
    "drawCalls": 1,
    "bounds": null,
@@ -7318,7 +7326,7 @@
       129,
       329
      ],
-     "pivot": "centre, +Y up (image top = −Z / toe)"
+     "pivot": "centre, +Y up (image top = \u2212Z / toe)"
     },
     "fp_tessa_boot_R": {
      "manifest": "D-01",
@@ -7339,7 +7347,7 @@
       129,
       329
      ],
-     "pivot": "centre, +Y up (image top = −Z / toe)"
+     "pivot": "centre, +Y up (image top = \u2212Z / toe)"
     },
     "fp_fig_bare_L": {
      "manifest": "D-02",
@@ -7360,7 +7368,7 @@
       137,
       329
      ],
-     "pivot": "centre, +Y up (image top = −Z / toe)"
+     "pivot": "centre, +Y up (image top = \u2212Z / toe)"
     },
     "fp_fig_bare_R": {
      "manifest": "D-02",
@@ -7381,7 +7389,7 @@
       137,
       329
      ],
-     "pivot": "centre, +Y up (image top = −Z / toe)"
+     "pivot": "centre, +Y up (image top = \u2212Z / toe)"
     },
     "fp_child_bare_ash": {
      "manifest": "D-03",
@@ -7402,7 +7410,7 @@
       131,
       329
      ],
-     "pivot": "centre, +Y up (image top = −Z / toe)"
+     "pivot": "centre, +Y up (image top = \u2212Z / toe)"
     },
     "fp_adult_bare_ash": {
      "manifest": "D-03 adult",
@@ -7423,7 +7431,7 @@
       137,
       329
      ],
-     "pivot": "centre, +Y up (image top = −Z / toe)"
+     "pivot": "centre, +Y up (image top = \u2212Z / toe)"
     },
     "dust_wet_overlay": {
      "manifest": "D-04",
@@ -7444,7 +7452,7 @@
       329,
       329
      ],
-     "pivot": "centre, +Y up (image top = −Z / toe)"
+     "pivot": "centre, +Y up (image top = \u2212Z / toe)"
     },
     "puddle_reflective_a": {
      "manifest": "D-05",
@@ -7465,7 +7473,7 @@
       329,
       230
      ],
-     "pivot": "centre, +Y up (image top = −Z / toe)"
+     "pivot": "centre, +Y up (image top = \u2212Z / toe)"
     },
     "puddle_reflective_b": {
      "manifest": "D-05",
@@ -7486,7 +7494,7 @@
       329,
       175
      ],
-     "pivot": "centre, +Y up (image top = −Z / toe)"
+     "pivot": "centre, +Y up (image top = \u2212Z / toe)"
     },
     "puddle_reflective_c": {
      "manifest": "D-05",
@@ -7507,7 +7515,7 @@
       329,
       329
      ],
-     "pivot": "centre, +Y up (image top = −Z / toe)"
+     "pivot": "centre, +Y up (image top = \u2212Z / toe)"
     },
     "water_stain_wall": {
      "manifest": "D-06",
@@ -7570,7 +7578,7 @@
       131,
       329
      ],
-     "pivot": "centre, +Y up (image top = −Z / toe)"
+     "pivot": "centre, +Y up (image top = \u2212Z / toe)"
     },
     "lino_peel": {
      "manifest": "D-09",
@@ -7591,7 +7599,7 @@
       329,
       329
      ],
-     "pivot": "centre, +Y up (image top = −Z / toe)"
+     "pivot": "centre, +Y up (image top = \u2212Z / toe)"
     },
     "paint_peel_wall": {
      "manifest": "D-10",
@@ -7654,7 +7662,7 @@
       329,
       164
      ],
-     "pivot": "centre, +Y up (image top = −Z / toe)"
+     "pivot": "centre, +Y up (image top = \u2212Z / toe)"
     },
     "soot_plume": {
      "manifest": "D-13",
@@ -7804,7 +7812,7 @@
      "pivot": "bottom-centre, faces +Z"
     },
     "height_marks_la": {
-     "manifest": "D-17 (clue band y 1.32–1.77 of the 0.40×1.00 zone)",
+     "manifest": "D-17 (clue band y 1.32\u20131.77 of the 0.40\u00d71.00 zone)",
      "size_m": [
       0.4,
       0.45
@@ -7885,7 +7893,7 @@
       109,
       329
      ],
-     "pivot": "centre, +Y up (image top = −Z / toe)"
+     "pivot": "centre, +Y up (image top = \u2212Z / toe)"
     },
     "chalk_tally_11": {
      "manifest": "D-22",
@@ -7927,7 +7935,7 @@
       329,
       282
      ],
-     "pivot": "centre, faces −Y"
+     "pivot": "centre, faces \u2212Y"
     },
     "cal_mark_floor": {
      "manifest": "int_cal_mark",
@@ -7948,7 +7956,7 @@
       329,
       329
      ],
-     "pivot": "centre, +Y up (image top = −Z / toe)"
+     "pivot": "centre, +Y up (image top = \u2212Z / toe)"
     },
     "reveal_mark_floor": {
      "manifest": "int_reveal_mark",
@@ -7969,7 +7977,7 @@
       329,
       329
      ],
-     "pivot": "centre, +Y up (image top = −Z / toe)"
+     "pivot": "centre, +Y up (image top = \u2212Z / toe)"
     },
     "chalk_tally_12": {
      "manifest": "D-22",
@@ -8000,7 +8008,7 @@
    "path": "/workspace/quiet_hours/assets/decals_qh_02.glb",
    "batch": 2,
    "category": "decal_set",
-   "source_ref": "E-02…E-10 burn decals",
+   "source_ref": "E-02\u2026E-10 burn decals",
    "triCount": 44,
    "drawCalls": 1,
    "bounds": null,
@@ -8035,7 +8043,7 @@
       192,
       96
      ],
-     "pivot": "centre, faces −Y"
+     "pivot": "centre, faces \u2212Y"
     },
     "decal_soot_halo_troffer_1": {
      "manifest": "E-02",
@@ -8056,7 +8064,7 @@
       192,
       96
      ],
-     "pivot": "centre, faces −Y"
+     "pivot": "centre, faces \u2212Y"
     },
     "decal_soot_vent_stain_0": {
      "manifest": "E-03",
@@ -8077,7 +8085,7 @@
       192,
       192
      ],
-     "pivot": "centre, faces −Y"
+     "pivot": "centre, faces \u2212Y"
     },
     "decal_soot_vent_stain_1": {
      "manifest": "E-03",
@@ -8098,7 +8106,7 @@
       192,
       192
      ],
-     "pivot": "centre, faces −Y"
+     "pivot": "centre, faces \u2212Y"
     },
     "decal_soot_jamb_top_0": {
      "manifest": "E-04",
@@ -8161,7 +8169,7 @@
       192,
       192
      ],
-     "pivot": "centre, +Y up (image top = −Z / toe)"
+     "pivot": "centre, +Y up (image top = \u2212Z / toe)"
     },
     "decal_char_streak_radial_0": {
      "manifest": "E-06",
@@ -8182,7 +8190,7 @@
       64,
       192
      ],
-     "pivot": "centre, +Y up (image top = −Z / toe)"
+     "pivot": "centre, +Y up (image top = \u2212Z / toe)"
     },
     "decal_char_streak_radial_1": {
      "manifest": "E-06",
@@ -8203,7 +8211,7 @@
       64,
       192
      ],
-     "pivot": "centre, +Y up (image top = −Z / toe)"
+     "pivot": "centre, +Y up (image top = \u2212Z / toe)"
     },
     "decal_char_streak_radial_2": {
      "manifest": "E-06",
@@ -8224,7 +8232,7 @@
       64,
       192
      ],
-     "pivot": "centre, +Y up (image top = −Z / toe)"
+     "pivot": "centre, +Y up (image top = \u2212Z / toe)"
     },
     "decal_char_streak_radial_3": {
      "manifest": "E-06",
@@ -8245,7 +8253,7 @@
       64,
       192
      ],
-     "pivot": "centre, +Y up (image top = −Z / toe)"
+     "pivot": "centre, +Y up (image top = \u2212Z / toe)"
     },
     "decal_ash_drift_0": {
      "manifest": "E-07",
@@ -8266,7 +8274,7 @@
       192,
       80
      ],
-     "pivot": "centre, +Y up (image top = −Z / toe)"
+     "pivot": "centre, +Y up (image top = \u2212Z / toe)"
     },
     "decal_ash_drift_1": {
      "manifest": "E-07",
@@ -8287,7 +8295,7 @@
       192,
       80
      ],
-     "pivot": "centre, +Y up (image top = −Z / toe)"
+     "pivot": "centre, +Y up (image top = \u2212Z / toe)"
     },
     "decal_ash_drift_2": {
      "manifest": "E-07",
@@ -8308,7 +8316,7 @@
       192,
       80
      ],
-     "pivot": "centre, +Y up (image top = −Z / toe)"
+     "pivot": "centre, +Y up (image top = \u2212Z / toe)"
     },
     "decal_blister_paint_0": {
      "manifest": "E-08",
@@ -8518,7 +8526,7 @@
    ]
   },
   "attribute": "_BURNMASK on every architecture GLB (three: geometry.attributes._burnmask)",
-  "sheet": "qh_arch_trim_burn_01 rows (top→bottom) soot / blistered / scorched; stage 4 = row 3 × char multiplier",
+  "sheet": "qh_arch_trim_burn_01 rows (top\u2192bottom) soot / blistered / scorched; stage 4 = row 3 \u00d7 char multiplier",
   "hero_swaps": {
    "L5": [
     "hero_ceiling_tile_burned",

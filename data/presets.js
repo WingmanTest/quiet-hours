@@ -87,6 +87,8 @@ const BURN_NONE = {
   floor: { ashStreak: 0.0, ashMul: 1.0 },
   rough: { soot: 0.92, char: 0.96, blister: 0.18, ashStreak: 0.16 },
 };
+// overhaul step 4: always-on dust motes in the flashlight cone for the clean loops (reuses the one ash Points draw, no extra pass)
+const DUST = (n, op) => ({ enabled: true, color: P.ashMote, count: n, size: 0.008, opacity: op, fall: 0.006, drift: 0.03, coneBoost: 2.2, clearAtR9: null });
 const ASH_NONE = { enabled: false, color: P.ashMote, count: 0, size: 0.010, opacity: 0.0, fall: 0.0, drift: 0.0, coneBoost: 1.0, clearAtR9: null };
 
 // Fixture order = Corridor B ceiling fixtures FIX_Z = [-6.2, -14.5, -23.0, -31.0] (horror_proto/main.js).
@@ -104,7 +106,7 @@ export const LOOP_LIGHTING_PRESETS = {
     flash: { color: P.flashCore, intensity: 105, distance: 24, angle: 0.46, penumbra: 0.55, decay: 2, haze: 0.125, battery: 1.0, flickerAmp: 0.0 },
     floor: { envIntensity: 0.30, streak: 1.0, wet: 1.0 },
     mist: { color: '#2a2a34', opacity: 0.32 }, figGlow: '#2a2a35',
-    burn: BURN_NONE, ash: ASH_NONE,
+    burn: BURN_NONE, ash: DUST(260, 0.20),
     post: { grain: 0.032, vignette: 0.34, ca: 0.0, bloomThreshold: 0.9, bloomStrength: 0.16, sat: 0.56, shadowTint: '#0b0b12', blackFloor: 0.0032, contrast: 1.06 } },
 
   2: { id: 'L2_reels', chapter: 2, title: 'Reels: Tape Hum', space: 'Corridor B, East Wing - pass 2: NS ajar, AB open, LA shut; bare ash trail runs ahead to the exit',
@@ -116,7 +118,7 @@ export const LOOP_LIGHTING_PRESETS = {
     flash: { color: P.flashCore, intensity: 105, distance: 24, angle: 0.46, penumbra: 0.55, decay: 2, haze: 0.1375, battery: 1.0, flickerAmp: 0.02 },
     floor: { envIntensity: 0.28, streak: 0.95, wet: 1.0 },
     mist: { color: '#26262f', opacity: 0.35 }, figGlow: '#262631',
-    burn: BURN_NONE, ash: ASH_NONE,
+    burn: BURN_NONE, ash: DUST(300, 0.22),
     post: { grain: 0.036, vignette: 0.38, ca: 0.0, bloomThreshold: 0.9, bloomStrength: 0.16, sat: 0.54, shadowTint: '#0a0a11', blackFloor: 0.003, contrast: 1.07 } },
 
   3: { id: 'L3_quiet_hours', chapter: 3, title: 'Quiet Hours: Sodium Bleed', space: 'Corridor B, East Wing - pass 3: LA wide open (sodium spill), AB shut, NS open; gurney at z -10, Quiet Hours signs',
@@ -128,7 +130,7 @@ export const LOOP_LIGHTING_PRESETS = {
     flash: { color: P.flashCore, intensity: 108, distance: 24, angle: 0.46, penumbra: 0.55, decay: 2, haze: 0.15, battery: 0.95, flickerAmp: 0.04 },
     floor: { envIntensity: 0.24, streak: 0.85, wet: 1.0 },
     mist: { color: '#23232c', opacity: 0.40 }, figGlow: '#22222c',
-    burn: BURN_NONE, ash: ASH_NONE,
+    burn: BURN_NONE, ash: DUST(340, 0.24),
     post: { grain: 0.040, vignette: 0.42, ca: 0.0, bloomThreshold: 0.85, bloomStrength: 0.18, sat: 0.54, shadowTint: '#090910', blackFloor: 0.0027, contrast: 1.08 } },
 
   4: { id: 'L4_infrasound', chapter: 4, title: 'Infrasound: Dying Tubes + Amber', space: 'Corridor B, East Wing - pass 4: AB open (safe pocket), NS open, LA cracked; floor wetter, tubes breathe; soot band appears',
