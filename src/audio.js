@@ -196,8 +196,9 @@ export class Audio {
     if (l.positionX) { l.positionX.value = p.x; l.positionY.value = p.y; l.positionZ.value = p.z; l.forwardX.value = f.x; l.forwardY.value = f.y; l.forwardZ.value = f.z; l.upX.value = 0; l.upY.value = 1; l.upZ.value = 0; }
     else { l.setPosition(p.x, p.y, p.z); l.setOrientation(f.x, f.y, f.z, 0, 1, 0); }
   }
-  suspend() { if (this.ctx && this.ctx.state === 'running') this.ctx.suspend(); }
-  resume() { if (this.ctx && this.ctx.state !== 'running') this.ctx.resume(); }
+  // fade the master out before suspending (a hard suspend chops the waveform mid-cycle -> buzz/pop), fade back in on resume
+  suspend() { const c = this.ctx; if (!c || c.state !== 'running') return; const g = this.master.gain, t = c.currentTime; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(0.0001, t + 0.12); clearTimeout(this._susT); this._susT = setTimeout(() => { if (c.state === 'running' && this._wantSus) c.suspend(); }, 150); this._wantSus = true; }
+  resume() { const c = this.ctx; if (!c) return; this._wantSus = false; clearTimeout(this._susT); const up = () => { const g = this.master.gain, t = c.currentTime; g.cancelScheduledValues(t); g.setValueAtTime(0.0001, t); g.linearRampToValueAtTime(0.9, t + 0.15); }; if (c.state !== 'running') c.resume().then(up); else up(); }
 }
 
 // ------------------------------------------------ tape deck: real varispeed (pitch follows speed), heard-segment mask
