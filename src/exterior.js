@@ -3,6 +3,20 @@
 // merged geometry. Budget (§7.5): <= 12 draw calls, <= 15k tris, snow <= 1200 points, no shadows. Freed by dispose().
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+const GLB_DIR = './assets/glb/exterior/', LAMP_I = 60;
+// world transforms from assets_src/exterior/placements.json (set pieces sit at the origin; props have their origin at their base)
+const SET_PIECES = ['ground_snow', 'institute_building', 'fence_gate', 'snow_drifts'];
+const INSTANCES = [['tree_small', -0.7, 38.6, 0.6, 1.55], ['tree_small', 7.1, 38.2, 2.4, 1.35], ['tree_tall', -3.6, 30, 0.4, 1.0], ['tree_snapped', 10.6, 29, 2.3, 1.2],
+  ['tree_crooked', -9, 25, 3.6, 1.1], ['tree_tall', 15, 24, 5.0, 0.95], ['lamp_post', 5.6, 34.6, 0, 1], ['car_sedan_1988', 8.4, 33.0, 0.18, 1], ['monument_sign', 1.4, 39.0, 0, 1]];
+const hash1 = (x) => { const v = Math.sin(x * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); };
+const sstep = (x) => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
+function radialTex(rgb, inner, power) { // soft light-pool decal (additive)
+  const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+  for (let i = 0; i <= 8; i++) { const k = i / 8; gr.addColorStop(k, `rgba(${rgb},${(inner * Math.pow(1 - k, power)).toFixed(3)})`); } g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
 
 // EXT_bluehour (§7.4) in the engine's preset shape (only the keys Post.setPreset reads)
 export const EXT_PRESET = {
@@ -78,12 +92,17 @@ export class Exterior {
     }));
     scene.background.magFilter = scene.background.minFilter = THREE.LinearFilter;
     scene.fog = new THREE.FogExp2(new THREE.Color('#252836'), 0.016);
-    // lights: hemisphere (slate sky / snow bounce), weak cold moon, one sodium lamp (unshadowed), window spill
-    scene.add(new THREE.HemisphereLight('#5d6884', '#7c808e', 2.6));
-    const moon = new THREE.DirectionalLight('#9aa4c0', 1.1); moon.position.set(-20, 30, 40); scene.add(moon);
-    this.lamp = new THREE.PointLight('#d9822b', 48, 14, 1.5); this.lamp.position.set(5.6, 4.7, 34.2); scene.add(this.lamp);
-    const canopyL = new THREE.PointLight('#c9874a', 6, 7, 1.8); canopyL.position.set(2, 3.4, 25.2); scene.add(canopyL);
+    // lights (all unshadowed, 4 lights total): hemisphere (slate sky / snow bounce), dim cold overcast moon whose level drifts with the
+    // cloud, one sodium lamp at the lamp_lens anchor (flickers / dies per shot, see fx), a faint warm entrance spill, and a headlight
+    // spot that sweeps across the facade on two shots (intensity 0 otherwise: never toggled, so no shader recompiles)
+    this.hemi = new THREE.HemisphereLight('#5d6884', '#7c808e', 2.6); scene.add(this.hemi);
+    this.moon = new THREE.DirectionalLight('#8e9fca', 1.1); this.moon.position.set(-20, 30, 40); scene.add(this.moon);
+    this.lamp = new THREE.PointLight('#d9822b', LAMP_I, 15, 1.4); this.lamp.position.set(5.6, 4.7, 34.1); scene.add(this.lamp);
+    this.canopyL = new THREE.PointLight('#c9874a', 6, 8, 1.8); this.canopyL.position.set(2, 3.4, 25.6); scene.add(this.canopyL);
+    this.hl = new THREE.SpotLight('#e4e6f4', 0, 95, 0.3, 0.85, 1.0); this.hl.position.set(-26, 1.0, 60); scene.add(this.hl, this.hl.target);
+    this.fx = { lamp: 1, flick: 0, hl: 0, hlU: 0, hlDir: 1 }; this.lampLevel = 1;
 
+    const fb = this.fallback = new THREE.Group(); scene.add(fb); const dn0 = this.disposables.length; // procedural stand-ins (only shown until / unless the GLB set loads)
     // ---------------------------------------------------------------- facade atlas (1 draw call)
     const em = document.createElement('canvas'); em.width = 1024; em.height = 512; const eg = em.getContext('2d', { alpha: false }); eg.fillStyle = '#000'; eg.fillRect(0, 0, 1024, 512);
     const atlas = canvasTex(1024, 512, (g) => {
@@ -101,7 +120,7 @@ export class Exterior {
       quad(18, 7.5, BX + 16 + 9, 3.75, 18.01, A(256, 256, 768, 416)),
     ]);
     const facadeM = D(new THREE.MeshLambertMaterial({ map: atlas, emissiveMap: emT, emissive: new THREE.Color('#ffffff'), emissiveIntensity: 1.6 }));
-    scene.add(new THREE.Mesh(D(facade), facadeM));
+    fb.add(new THREE.Mesh(D(facade), facadeM));
 
     // ---------------------------------------------------------------- plain vertex-colour set: masses, roofs, snow caps,
     // canopy, chimney, fence rails/posts, gate frame, lamp pole, sign, car, drifts (1 draw call)
@@ -135,10 +154,10 @@ export class Exterior {
     const gW = 2.0, gA = -1.05, sag = 0.06; const gx = gateL + Math.cos(gA) * gW / 2, gz = FZ - Math.sin(gA) * gW / 2;
     P.push(cbox(gW, 0.05, 0.05, gx, 1.9, gz, metal, gA, sag), cbox(gW, 0.05, 0.05, gx, 0.2, gz, metal, gA, sag), cbox(0.05, 1.75, 0.05, gateL + Math.cos(gA) * gW, 1.0, FZ - Math.sin(gA) * gW, metal));
     this.plain = new THREE.Mesh(D(mergeGeometries(P)), D(new THREE.MeshLambertMaterial({ vertexColors: true })));
-    scene.add(this.plain);
+    fb.add(this.plain);
     // lamp head (emissive, 1 draw call)
     const head = new THREE.Mesh(D(new THREE.BoxGeometry(0.34, 0.12, 0.26)), D(new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffb466').multiplyScalar(2.2) })));
-    head.position.set(5.6, 4.72, 34.1); scene.add(head);
+    head.position.set(5.6, 4.72, 34.1); fb.add(head);
 
     // ---------------------------------------------------------------- chain-link (alpha-tested, 1 draw call)
     const link = D(canvasTex(32, 32, (g, w, h) => {
@@ -148,13 +167,13 @@ export class Exterior {
     }, { alpha: true, repeat: true }));
     const strip = (x0, x1, z, ry = 0, cx = null, cz = null) => { const L = Math.abs(x1 - x0); const g = new THREE.PlaneGeometry(L, 2.0); const a = g.attributes.uv; for (let i = 0; i < a.count; i++) a.setXY(i, a.getX(i) * L / 0.45, a.getY(i) * 2.0 / 0.45); g.rotateY(ry); g.translate(cx ?? (x0 + x1) / 2, 1.02, cz ?? z); return g; };
     const fenceG = mergeGeometries([strip(-12, gateL, FZ), strip(gateR, 16, FZ), strip(0, gW, 0, gA, gx, gz)]);
-    scene.add(new THREE.Mesh(D(fenceG), D(new THREE.MeshLambertMaterial({ map: link, alphaTest: 0.5, side: THREE.DoubleSide }))));
+    fb.add(new THREE.Mesh(D(fenceG), D(new THREE.MeshLambertMaterial({ map: link, alphaTest: 0.5, side: THREE.DoubleSide }))));
 
     // ---------------------------------------------------------------- ground snow (1 draw call)
     const gtex = D(canvasTex(128, 128, (g, w, h) => { const R = rnd(11); g.fillStyle = SNOW; g.fillRect(0, 0, w, h); for (let i = 0; i < 900; i++) { const v = R(); g.fillStyle = v < 0.5 ? 'rgba(150,154,172,0.25)' : 'rgba(225,228,240,0.35)'; g.fillRect(R() * w | 0, R() * h | 0, 1 + (R() * 2 | 0), 1); } }, { repeat: true }));
     gtex.repeat.set(40, 40);
     const ground = new THREE.Mesh(D(new THREE.PlaneGeometry(240, 240, 1, 1)), D(new THREE.MeshLambertMaterial({ color: '#c9cdda', map: gtex })));
-    ground.rotation.x = -Math.PI / 2; ground.position.set(0, 0, 30); scene.add(ground);
+    ground.rotation.x = -Math.PI / 2; ground.position.set(0, 0, 30); fb.add(ground);
 
     // ---------------------------------------------------------------- bare winter trees: crossed alpha cards (1 draw call)
     const treeT = D(canvasTex(128, 256, (g, w, h) => {
@@ -169,7 +188,8 @@ export class Exterior {
     }, { alpha: true }));
     const trees = [[-0.7, 38.6, 10], [7.1, 38.2, 9], [-3.6, 30, 12], [10.6, 29, 12], [-9, 25, 12], [15, 24, 12]];
     const TG = []; for (const [x, z, s] of trees) for (const ry of [0, Math.PI / 2]) { const g = new THREE.PlaneGeometry(s * 0.6, s); g.rotateY(ry + x * 0.37); g.translate(x, s / 2 - 0.15, z); TG.push(g); }
-    scene.add(new THREE.Mesh(D(mergeGeometries(TG)), D(new THREE.MeshLambertMaterial({ map: treeT, alphaTest: 0.5, side: THREE.DoubleSide }))));
+    fb.add(new THREE.Mesh(D(mergeGeometries(TG)), D(new THREE.MeshLambertMaterial({ map: treeT, alphaTest: 0.5, side: THREE.DoubleSide }))));
+    this.fbRes = this.disposables.splice(dn0); // stand-in resources: freed when the GLB set replaces them (or on dispose)
 
     // ---------------------------------------------------------------- falling snow: camera-following wrapped box (1 draw call)
     const N = 1000, pos = new Float32Array(N * 3), sz = new Float32Array(N), R = rnd(31);
@@ -190,16 +210,91 @@ export class Exterior {
       fragmentShader: `varying float vA; varying float vL; void main(){ float d = length(gl_PointCoord - 0.5); float a = smoothstep(0.5, 0.12, d) * vA * 0.55;
           if (a < 0.01) discard; vec3 c = mix(vec3(0.78, 0.8, 0.88), vec3(1.25, 0.9, 0.62), vL * 0.7); gl_FragColor = vec4(c, a); }` });
     this.snow = new THREE.Points(D(sg), D(snowM)); this.snow.frustumCulled = false; this.snow.renderOrder = 5; scene.add(this.snow);
-    this._fwd = new THREE.Vector3();
+    this._fwd = new THREE.Vector3(); this.glbRes = []; this.glbLoaded = false; this.pending = true;
+    this.ready = this._loadGlb().catch((e) => { window.__errors && window.__errors.push('exterior glb: ' + (e && e.message || e)); console.warn('exterior glb fallback', e); }).finally(() => { this.pending = false; });
   }
   setAspect(a) { this.camera.aspect = a; this.camera.updateProjectionMatrix(); }
-  // snow runs on its own clock (never reset at the loop seam / hand-off, §5.2)
+  // snow runs on its own clock (never reset at the loop seam / hand-off, §5.2). fx (set by the cinematic per shot): lamp 0..1 base level,
+  // flick 0..1 stutter amount, hl 0..1 headlight sweep strength, hlU 0..1 sweep progress, hlDir +-1.
   update(t) {
     this.snowU.uTime.value = t; this.camera.getWorldDirection(this._fwd);
     this.snowU.uCam.value.copy(this.camera.position).addScaledVector(this._fwd, 9.0);
+    const fx = this.fx;
+    // sodium lamp: faint mains wobble + (when flick > 0) bursts of dropouts; fx.lamp = 0 is fully dead
+    let lv = 1 + 0.035 * Math.sin(t * 5.3) * Math.sin(t * 13.7 + 1.3);
+    if (fx.flick > 0) { const h = hash1(Math.floor(t * 15)); if (h < 0.55 * fx.flick) lv *= 0.1 + 0.6 * hash1(Math.floor(t * 15) + 7); }
+    lv *= fx.lamp; this.lampLevel = lv;
+    this.lamp.intensity = LAMP_I * lv; if (this.lensMat) this.lensMat.color.copy(this.lensCol).multiplyScalar(0.12 + 0.88 * lv);
+    if (this.lampPool) this.lampPool.material.opacity = 0.5 * lv;
+    if (this.lampHalo) this.lampHalo.material.opacity = 0.8 * Math.min(1, lv);
+    // entrance spill breathes very slowly (a failing tube behind the doors)
+    const br = 1 + 0.12 * Math.sin(t * 0.9) + 0.08 * Math.sin(t * 2.3 + 1.0); this.canopyL.intensity = 6 * br; if (this.doorPool) this.doorPool.material.opacity = 0.34 * br;
+    // overcast: the moon key drifts a few percent as cloud passes
+    this.moon.intensity = 1.1 * (1 + 0.12 * Math.sin(t * 0.21) * Math.sin(t * 0.07 + 1.0));
+    // headlights of something turning in far off the road: a cold spot swinging across the facade and trees
+    if (fx.hl > 0.001) { const u = fx.hlU, d = fx.hlDir; this.hl.position.set(d > 0 ? -28 + 5 * u : 32 - 5 * u, 1.0, 61); this.hl.target.position.set(d > 0 ? -14 + 36 * u : 24 - 36 * u, 2.5, 24); }
+    this.hl.intensity = 220 * fx.hl;
+    // the gate leaf sways a little in the wind
+    if (this.gateLeaf) this.gateLeaf.rotation.y = -1.05 + 0.03 * Math.sin(t * 0.55) + 0.012 * Math.sin(t * 1.7 + 2.0) + 0.02 * Math.max(0, Math.sin(t * 0.23)) ;
+  }
+  // ---------------------------------------------------------------- GLB set (Sculptor): swaps in for the procedural stand-ins when loaded
+  async _loadGlb() {
+    const loader = new GLTFLoader(), names = [...SET_PIECES, ...new Set(INSTANCES.map((i) => i[0]))], G = {};
+    await Promise.all(names.map(async (n) => { G[n] = (await loader.loadAsync(GLB_DIR + n + '.glb')).scene; }));
+    if (this.disposed) return;
+    const mats = {}, aniso = 4;
+    const prep = (tx, srgb) => { if (!tx) return null; tx.anisotropy = aniso; if (srgb) tx.colorSpace = THREE.SRGBColorSpace; return tx; };
+    const conv = (m) => {
+      if (mats[m.name]) return mats[m.name]; let o;
+      if (m.name === 'qh_ext_lamp_lens') { this.lensCol = new THREE.Color('#ffb466').multiplyScalar(2.2); o = this.lensMat = new THREE.MeshBasicMaterial({ color: this.lensCol.clone() }); }
+      else if (m.name === 'qh_ext_chainlink') {
+        // chain-link: mip-mapped + anisotropic alpha BLEND (not alpha-test) so the 64 px mesh fades to a soft haze with distance instead of shimmering
+        const tx = prep(m.map, true); tx.generateMipmaps = true; tx.minFilter = THREE.LinearMipmapLinearFilter; tx.magFilter = THREE.LinearFilter; tx.needsUpdate = true;
+        o = new THREE.MeshLambertMaterial({ map: tx, transparent: true, alphaTest: 0.02, depthWrite: false, side: THREE.DoubleSide });
+      } else {
+        o = new THREE.MeshLambertMaterial({ map: prep(m.map, true), normalMap: prep(m.normalMap, false), vertexColors: !!m.vertexColors });
+        if (m.emissiveMap) { o.emissiveMap = prep(m.emissiveMap, true); o.emissive = new THREE.Color('#ffffff'); o.emissiveIntensity = Math.max(1.6, m.emissiveIntensity || 1); }
+        // the GLB albedos are physically dark (facade avg 0.04 linear): lift them to the old stand-in brightness so the blue-hour read survives the unlit-ish Lambert path
+        const lift = { qh_ext_facade: 1.9, qh_ext_props: 1.35, qh_ext_ground_snow: 1.5, qh_ext_bark_frost: 1.2 }[m.name]; if (lift) o.color.setScalar(lift);
+      }
+      o.name = m.name; mats[m.name] = o; this.glbRes.push(o, o.map, o.normalMap, o.emissiveMap); return o;
+    };
+    // pull the gate leaf out so it can sway; everything else is baked into world space and merged by material
+    const leaf = G.fence_gate.getObjectByName('gate_leaf'); if (leaf) { leaf.parent.remove(leaf); }
+    const buckets = new Map(), M = new THREE.Matrix4(), IM = new THREE.Matrix4();
+    const take = (root, mtx) => { root.updateMatrixWorld(true); root.traverse((o) => {
+      if (!o.isMesh) return; const m = conv(o.material); const g = o.geometry.clone(); g.applyMatrix4(IM.multiplyMatrices(mtx, o.matrixWorld));
+      for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'uv', 'color'].includes(k)) g.deleteAttribute(k);
+      if (!buckets.has(m)) buckets.set(m, []); buckets.get(m).push(g); }); };
+    for (const n of SET_PIECES) take(G[n], M.identity());
+    for (const [n, x, z, ry, sc] of INSTANCES) take(G[n], new THREE.Matrix4().compose(new THREE.Vector3(x, 0, z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), ry), new THREE.Vector3(sc, sc, sc)));
+    const grp = this.glbGroup = new THREE.Group();
+    let tris = 0;
+    for (const [m, gs] of buckets) {
+      const anyCol = gs.some((g) => g.attributes.color), anyIdx = gs.every((g) => g.index);
+      for (let i = 0; i < gs.length; i++) { const g = gs[i], n = g.attributes.position.count;
+        if (anyCol && !g.attributes.color) g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 3).fill(1), 3));
+        if (!g.attributes.uv) g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(n * 2), 2));
+        if (!anyIdx && g.index) gs[i] = g.toNonIndexed(); }
+      if (anyCol) m.vertexColors = true;
+      const mg = mergeGeometries(gs); gs.forEach((g) => g.dispose()); if (!mg) continue; tris += (mg.index ? mg.index.count : mg.attributes.position.count) / 3;
+      const mesh = new THREE.Mesh(mg, m); if (m.name === 'qh_ext_chainlink') mesh.renderOrder = 2; grp.add(mesh); this.glbRes.push(mg);
+    }
+    if (leaf) { leaf.rotation.set(0, -1.05, 0); leaf.traverse((o) => { if (o.isMesh) { o.material = conv(o.material); o.renderOrder = 2; } }); grp.add(leaf); this.gateLeaf = leaf; }
+    // fake light pools (additive decals): sodium pool under the lamp, faint warm spill in front of the entrance
+    const mkPool = (x, z, r, rgb, inner, op, name) => { const tx = radialTex(rgb, inner, 1.6); const mat = new THREE.MeshBasicMaterial({ map: tx, transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(r * 2, r * 2), mat); m.rotation.x = -Math.PI / 2; m.position.set(x, 0.04, z); m.renderOrder = 1; grp.add(m); this.glbRes.push(tx, mat, m.geometry); return m; };
+    this.lampPool = mkPool(5.6, 34.4, 6.0, '255,170,90', 0.55, 0.5); this.doorPool = mkPool(2.0, 27.8, 5.0, '255,160,90', 0.35, 0.34);
+    // small additive halo on the lamp head (reads as a lit sodium lamp at distance); level follows the flicker
+    { const tx = radialTex('255,176,100', 0.9, 2.2); const mat = new THREE.SpriteMaterial({ map: tx, transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
+      const sp = new THREE.Sprite(mat); sp.scale.set(2.2, 2.2, 1); sp.position.set(5.6, 4.7, 34.1); sp.renderOrder = 3; grp.add(sp); this.lampHalo = sp; this.glbRes.push(tx, mat); }
+    this.scene.add(grp); this.glbTris = tris;
+    // drop the procedural stand-ins
+    this.scene.remove(this.fallback); for (const o of this.fbRes) { try { o.dispose(); } catch (e) {} } this.fbRes = [];
+    this.glbLoaded = true;
   }
   dispose() {
-    for (const o of this.disposables) { try { o.dispose(); } catch (e) {} }
+    this.disposed = true; for (const o of [...this.disposables, ...(this.fbRes || []), ...(this.glbRes || [])]) { try { if (!o) continue; o.dispose(); } catch (e) {} }
     this.disposables.length = 0; this.scene.clear(); this.scene.background = null;
   }
 }

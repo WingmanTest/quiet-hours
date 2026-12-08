@@ -1,8 +1,8 @@
 // Title cinematic (story/title_cinematic_storyboard.md DRAFT v2): PART 1 = 68 s narrated INTRO (plays once, no UI),
 // PART 2 = 60 s MAIN MENU b-roll loop with QUIET HOURS + New Game (+ Continue) overlaid. Interior shots are rendered
 // in-engine through the existing wing (baseline Loop-1 state, L1_intake, flashlight off); exterior shots use the
-// separate low-poly EXT set (exterior.js). Transitions: dip through dark (uFade), slow dissolve (frozen outgoing frame
-// over the live incoming shot: 1 extra full-screen quad), K0 hold at the hand-off / loop seam.
+// separate EXT set (exterior.js, Sculptor's GLB models merged by material). Transitions: every cut is the same smooth fade through black (uFade; the old dissolve (frozen outgoing frame
+// over the live incoming shot) is retired), K0 hold at the hand-off / loop seam.
 // Audio: everything runs on a private 'cine' bus into the game's master; it fades in over 1.0 s on the first tap
 // (iOS needs a gesture) from the current timeline position. Skip: hidden; 2+ taps within 1.5 s reveal it (§4.2).
 import * as THREE from 'three';
@@ -20,30 +20,47 @@ const L = (a, b, u) => a + (b - a) * u;
 // move(x0,y0,z0,yaw0,pitch0 -> x1,y1,z1,yaw1,pitch1) in degrees (yaw 0 = north/-Z, +90 = west, 180 = south)
 const mv = (a, b) => (u) => { const e = ease(u); return [L(a[0], b[0], e), L(a[1], b[1], e), L(a[2], b[2], e), L(a[3], b[3], e), L(a[4], b[4], e)]; };
 
-// out: transition into the NEXT shot. 'dip' 2.0 s (1.0 down + 1.0 up), 'dis' 1.5 s slow dissolve, 'hold' none.
+// out: transition into the NEXT shot. EVERY cut is now the same fade through black: 1.0 s smooth fade-out, 0.3 s hold on black
+// (0.15 s either side of the cut), 1.0 s smooth fade-in ('dip'); the old 1.5 s dissolve is no longer used. 'hold' = no cut at all
+// (I7 -> M1 hand-off and the M6 -> M1 loop seam are the same K0 frame, so the picture just carries on).
+export const FADE = { out: 1.0, hold: 0.3, inn: 1.0, introIn: 1.2 };
 const K0 = [3.0, 2.6, 47.5, 0, -4];
+// outdoor camera: full smoothstep (zero velocity at both ends) + a faint wind/handheld drift that dies away at the ends so K0 is still exact
+const sm = (u) => { u = clamp01(u); return u * u * (3 - 2 * u); };
+const mvE = (a, b, k = 0) => (u) => { const e = sm(u), env = Math.sin(Math.PI * u), dy = (0.5 * Math.sin(u * 5.1 + k) + 0.2 * Math.sin(u * 11.3 + k * 2)) * env, dp = 0.28 * Math.sin(u * 4.3 + k * 1.7) * env;
+  return [L(a[0], b[0], e), L(a[1], b[1], e), L(a[2], b[2], e), L(a[3], b[3], e) + dy, L(a[4], b[4], e) + dp]; };
+// outdoor light cues per shot (u = 0..1 through the shot): lamp 0..1 (0 = dead), flick = stutter amount, hl/hlU/hlDir = headlight sweep
+const bump = (x) => (x <= 0 || x >= 1 ? 0 : Math.pow(Math.sin(Math.PI * x), 1.4));
+const fxI1 = (u) => ({ lamp: u < 0.84 ? 1 : 0, flick: clamp01((u - 0.7) / 0.14), hl: bump((u - 0.22) / 0.4), hlU: clamp01((u - 0.22) / 0.4), hlDir: 1 });                 // car lights sweep in, then the lamp stutters and dies
+const fxI7 = (u) => ({ lamp: u < 0.14 ? 0 : 1, flick: u < 0.14 ? 1 : clamp01(1 - (u - 0.14) / 0.24), hl: 0, hlU: 0, hlDir: 1 });                                          // dead lamp stutters back on, steady by K0
+const fxM1 = (u) => ({ lamp: u < 0.84 ? 1 : 0, flick: Math.max(0.8 * bump((u - 0.5) / 0.2), clamp01((u - 0.72) / 0.12)), hl: 0, hlU: 0, hlDir: 1 });                      // steady at K0, a stutter mid-shot, dies before the cut
+const fxM6 = (u) => ({ lamp: u < 0.2 ? 0 : 1, flick: u < 0.2 ? 1 : clamp01(1 - (u - 0.2) / 0.3), hl: bump((u - 0.25) / 0.4), hlU: clamp01((u - 0.25) / 0.4), hlDir: -1 });  // lamp relights as headlights sweep the other way, steady by K0
 const INTRO = [
-  { id: 'I1', t0: 0, t1: 12, ext: true, cam: mv([4, 4.6, 58, -1.0, 6.0], [4, 3.0, 56.5, 0.5, 3.0]), out: 'dis', bed: 'ext' },
+  { id: 'I1', t0: 0, t1: 12, ext: true, cam: mvE([-7.5, 5.2, 57, -13, 2], [3.5, 2.7, 51.5, 1, -1], 0.3), fx: fxI1, out: 'dip', bed: 'ext' },       // crane down + truck right, counter-panning
   { id: 'I2', t0: 12, t1: 21, cam: mv([0.75, 1.57, 0.95, 180, -1], [-0.35, 1.57, 0.6, 180, -1]), out: 'dip', bed: 'int' },
   { id: 'I3', t0: 21, t1: 31, cam: mv([-0.75, 1.5, -1.75, -90, -6], [-0.75, 1.5, -3.05, -90, -6]), out: 'dip', bed: 'int' },
-  { id: 'I4', t0: 31, t1: 41, cam: mv([0, 1.57, 1.6, 0, 0], [0, 1.57, 0.2, 0, 0]), out: 'dis', bed: 'int' },
+  { id: 'I4', t0: 31, t1: 41, cam: mv([0, 1.57, 1.6, 0, 0], [0, 1.57, 0.2, 0, 0]), out: 'dip', bed: 'int' },
   { id: 'I5', t0: 41, t1: 49, cam: mv([0.75, 1.35, -6.75, 52, 4], [0.25, 1.35, -7.35, 56, 4]), out: 'dip', bed: 'int' },
-  { id: 'I6', t0: 49, t1: 56, cam: mv([0.35, 0.55, -2.55, 8, -25], [0.35, 0.55, -2.76, 8, -25]), out: 'dis', bed: 'int' },
-  { id: 'I7', t0: 56, t1: 68, ext: true, cam: mv([3, 2.6, 48.0, 0, -4], K0), out: 'hold', bed: 'ext' },
+  { id: 'I6', t0: 49, t1: 56, cam: mv([0.35, 0.55, -2.55, 8, -25], [0.35, 0.55, -2.76, 8, -25]), out: 'dip', bed: 'int' },
+  { id: 'I7', t0: 56, t1: 68, ext: true, cam: mvE([10.5, 2.1, 56, 11, -1], K0, 1.1), fx: fxI7, out: 'hold', bed: 'ext' },                              // truck left + push in to K0
 ];
 const MENU = [
-  { id: 'M1', t0: 0, t1: 14, ext: true, cam: mv(K0, [3, 2.6, 47.15, 0.5, -4]), out: 'dis', bed: 'ext' },
+  { id: 'M1', t0: 0, t1: 14, ext: true, cam: mvE(K0, [-5.5, 4.3, 54.5, -9.5, -1], 2.0), fx: fxM1, out: 'dip', bed: 'ext' },                          // from K0: slow crane up + pull back, arcing left
   { id: 'M2', t0: 14, t1: 24, cam: mv([0, 1.57, -3.0, 180, -8], [0, 1.57, -1.2, 180, -8]), out: 'dip', bed: 'int', doors: { V1: 88 } },
   { id: 'M3', t0: 24, t1: 33, cam: mv([-0.6, 1.45, -2.9, -52, 0], [-0.25, 1.45, -3.35, -56, 0]), out: 'dip', bed: 'int' },
   { id: 'M4', t0: 33, t1: 43, cam: mv([0.7, 1.42, -13.75, -148, -9], [1.0, 1.42, -13.45, -155, -9]), out: 'dip', bed: 'int', expMul: 3.0 },
-  { id: 'M5', t0: 43, t1: 52, cam: mv([0.3, 1.57, -8.6, 0, 0], [0.3, 1.57, -10.0, 0, 0]), out: 'dis', bed: 'int' },
-  { id: 'M6', t0: 52, t1: 60, ext: true, cam: mv([3, 2.6, 47.0, 0, -4], K0), out: 'hold', bed: 'ext' },
+  { id: 'M5', t0: 43, t1: 52, cam: mv([0.3, 1.57, -8.6, 0, 0], [0.3, 1.57, -10.0, 0, 0]), out: 'dip', bed: 'int' },
+  { id: 'M6', t0: 52, t1: 60, ext: true, cam: mvE([9.5, 5.4, 58, 11, 3], K0, 3.3), fx: fxM6, out: 'hold', bed: 'ext' },                              // crane down + truck left into K0
 ];
 // narration (§3): file start = line start - 0.10 s lead (every file has 0.10 s of silence before its first sound)
 const VO = [['INTRO-01', 3.5], ['INTRO-02', 7.1], ['INTRO-03', 12.0], ['INTRO-04', 16.4], ['INTRO-05', 23.3], ['INTRO-06', 30.1], ['INTRO-07', 33.7],
   ['INTRO-08', 40.5], ['INTRO-09', 46.3], ['INTRO-10', 51.5], ['INTRO-11', 58.1]].map(([id, t]) => ({ id, t: t - 0.10 }));
-const SPOT_INTRO = [[15.0, 'door_creak_1', -26], [34.0, 'drip_distant_2', -20], [44.0, 'settle_creak_2', -24]];
-const SPOT_MENU = [[18.0, 'door_creak_2', -27], [21.0, 'drip_distant_3', -21], [28.0, 'settle_creak_1', -24], [38.0, 'tape_transport_click', -24]];
+// [time s, cue, dB, playback rate]. Outdoor spots reuse existing cues as stand-ins (see Echoes brief): tree/building creaks (settle_creak, slowed), the gate (door_creak, slowed),
+// chain-link rattle (door_locked_rattle) and the lamp's dying / relighting buzz (buzz_*), all low and far under the wind beds
+const SPOT_INTRO = [[5.0, 'settle_creak_3', -29, 0.8], [8.6, 'door_locked_rattle_1', -32, 1.1], [9.4, 'buzz_bulb_dying_1', -27], [15.0, 'door_creak_1', -26], [34.0, 'drip_distant_2', -20], [44.0, 'settle_creak_2', -24],
+  [57.6, 'buzz_tube_flicker_1', -29], [60.6, 'door_creak_1', -29, 0.8], [64.0, 'settle_creak_4', -31, 0.75]];
+const SPOT_MENU = [[4.2, 'door_creak_2', -29, 0.85], [8.0, 'settle_creak_4', -30, 0.75], [10.9, 'buzz_bulb_dying_2', -28], [18.0, 'door_creak_2', -27], [21.0, 'drip_distant_3', -21], [28.0, 'settle_creak_1', -24], [38.0, 'tape_transport_click', -24],
+  [53.5, 'buzz_tube_flicker_2', -29], [55.2, 'door_locked_rattle_2', -33, 1.05], [57.4, 'settle_creak_2', -31, 0.8]];
 const LVL = { ext: -22, int: -20, music: -14 };
 
 const CSS = `
@@ -102,7 +119,7 @@ export class Cinematic {
     post.pass = (mat, target) => (this._capture && mat === post.comp && target === null) ? orig(this.snapMat, this.snapRT) : orig(mat, target);
     this._onResize = () => { this.ext.setAspect(eng.camera.aspect); this.snapRT.setSize(eng.bw, eng.bh); };
     window.addEventListener('resize', this._onResize);
-    this._precompile();
+    this._precompile(); this.ext.ready.then(() => { if (!this.disposed) this._precompile(); });
   }
   _precompile() { // compile the EXT programs + the snapshot variant up front so the first dissolve never hitches
     const e = this.eng; try { e.renderer.compile(this.ext.scene, this.ext.camera); this._render(MENU[0], 0, 0, true); this._render(MENU[1], 0, 0, true); } catch (err) { window.__errors && window.__errors.push('cine precompile: ' + (err && err.message || err)); }
@@ -151,8 +168,8 @@ export class Cinematic {
     if (!A.ctx) return; this.audioOn = true;
     const c = A.ctx; this.bus = c.createGain(); this.bus.gain.value = 0; this.bus.connect(A.master); A.bus.cine = this.bus;
     this.bus.gain.setValueAtTime(0, c.currentTime); this.bus.gain.linearRampToValueAtTime(1, c.currentTime + 1.0);
-    A.preload(['amb_wind_outside', 'corridor_dread_bed', 'title_theme', ...VO.map((v) => v.id)].filter((id) => A.cue(id)));
-    this.beds = { ext: A.play('amb_wind_outside', { bus: 'cine', loop: true, gain: -60 }), int: A.play('corridor_dread_bed', { bus: 'cine', loop: true, gain: -60 }) };
+    A.preload(['amb_wind_outside', 'amb_wind_near_window', 'corridor_dread_bed', 'title_theme', ...VO.map((v) => v.id), ...[...SPOT_INTRO, ...SPOT_MENU].map((x) => x[1])].filter((id, i, a) => A.cue(id) && a.indexOf(id) === i));
+    this.beds = { ext: A.play('amb_wind_outside', { bus: 'cine', loop: true, gain: -60 }), ext2: A.play('amb_wind_near_window', { bus: 'cine', loop: true, gain: -60 }), int: A.play('corridor_dread_bed', { bus: 'cine', loop: true, gain: -60 }) };
     if (this.mode === 'intro') { for (const v of VO) if (v.t < this.t - 0.05) this.voFired.add(v.id); for (const s of SPOT_INTRO) if (s[0] < this.t) this.spotsFired.add('i' + s[0]); this._music(this.t - 2.0); }
     else if (this.mode === 'menu') this._menuAudio(this.t);
     this.ev('audio');
@@ -167,6 +184,12 @@ export class Cinematic {
     g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(0.0001, t + sec);
     if (!kill) { g.setValueAtTime(0.0001, t + sec + 0.05); g.linearRampToValueAtTime(1, t + sec + 1.25); this._refireAfter = t + sec + 0.05; }
   }
+  // bed crossfade: smoothstep centred on each shot boundary (+-0.6 s), so the wind / room-tone swap happens under the black, not as a pop
+  _extWeight(shot, t) {
+    const list = this.mode === 'intro' ? INTRO : MENU; const ext = shot && shot.bed === 'ext' ? 1 : 0; let w = ext;
+    for (const s of list) { if (s.out === 'hold' || s === list[list.length - 1]) continue; const d = t - s.t1; if (Math.abs(d) < 0.6) { const a = s.bed === 'ext' ? 1 : 0, nx = list[list.indexOf(s) + 1], b = nx.bed === 'ext' ? 1 : 0; w = L(a, b, sm((d + 0.6) / 1.2)); } }
+    return w;
+  }
   _audioTick(shot) {
     if (!this.audioOn) return; const A = this.audio, c = A.ctx, t = this.t;
     let voOn = false;
@@ -176,18 +199,20 @@ export class Cinematic {
         if (t >= v.t - 0.1 && t < v.t + dur) voOn = true;
         if (!this.voFired.has(v.id) && t >= v.t - 0.35) { this.voFired.add(v.id); const h = A.play(v.id, { bus: 'cine', when: c.currentTime + Math.max(0, v.t - t) }); if (h) { (this.voHandles = this.voHandles || []).push(h); this.ev('vo:' + v.id); } }
       }
-      for (const [st, id, g] of SPOT_INTRO) if (!this.spotsFired.has('i' + st) && t >= st) { this.spotsFired.add('i' + st); A.play(id, { bus: 'cine', gain: g }); }
+      for (const [st, id, g, r] of SPOT_INTRO) if (!this.spotsFired.has('i' + st) && t >= st) { this.spotsFired.add('i' + st); A.play(id, { bus: 'cine', gain: g, rate: r || 1 }); }
       // tinnitus: faint from 0:30, +2 dB under N10, settles after (corrT 24 = inside the ring cycle's held stretch)
       const ring = t < 30 ? 0 : (t > 51.0 && t < 57.5 ? 0.27 : 0.21); A.setRing(ring, 0, 24);
     } else if (this.mode === 'menu') {
-      for (const [st, id, g] of SPOT_MENU) if (!this.spotsFired.has('m' + st) && t >= st) { this.spotsFired.add('m' + st); A.play(id, { bus: 'cine', gain: g }); }
+      for (const [st, id, g, r] of SPOT_MENU) if (!this.spotsFired.has('m' + st) && t >= st) { this.spotsFired.add('m' + st); A.play(id, { bus: 'cine', gain: g, rate: r || 1 }); }
       A.setRing(0.2, 0, 24);
     }
     const duck = voOn ? 1 : 0; if (duck !== this._duck) { this._duck = duck; this.ev('duck:' + duck); }
     const tc = duck ? 0.08 : 0.2;
-    const ext = shot && shot.bed === 'ext' ? 1 : 0; const xf = this.dis ? clamp01(this.dis.u) : 1; const extW = this.dis ? L(this.dis.from === 'ext' ? 1 : 0, ext, xf) : ext;
+    const extW = this._extWeight(shot, t);
     const w = (x) => (x < 0.001 ? -60 : 20 * Math.log10(x));
     if (this.beds.ext) this.beds.ext.setGain(LVL.ext - 3 * duck + w(extW), tc);
+    // second wind layer (brighter, with the gap moan, sample-locked to the first): swells and ebbs like gusts, so the outdoor bed isn't one flat loop
+    if (this.beds.ext2) { const gust = 0.5 + 0.5 * Math.sin(this.wall * 0.37) * Math.sin(this.wall * 0.11 + 1.0); this.beds.ext2.setGain(LVL.ext - 9 + 9 * gust - 3 * duck + w(extW), 0.6); }
     if (this.beds.int) this.beds.int.setGain(LVL.int - 3 * duck + w(1 - extW), tc);
     if (this.mus) this.mus.setGain(LVL.music - 4 * duck, tc);
   }
@@ -199,7 +224,7 @@ export class Cinematic {
     this._capture = capture;
     try {
       if (shot.ext) {
-        const ex = this.ext; this._pose(ex.camera, p); ex.update(this.snowT); e.post.setPreset(EXT_PRESET, false); e.renderer.info.reset(); e.post.render(ex.scene, ex.camera, time);
+        const ex = this.ext; this._pose(ex.camera, p); if (shot.fx) Object.assign(ex.fx, shot.fx(u)); ex.update(this.snowT); e.post.setPreset(EXT_PRESET, false); e.renderer.info.reset(); e.post.render(ex.scene, ex.camera, time);
       } else {
         this._pose(e.camera, p); e.post.setPreset(e.PS, !!e.PS.glass);
         if (shot.expMul) { e.post.comp.uniforms.uExposure.value *= shot.expMul; e.post.bright.uniforms.uExp.value = e.post.comp.uniforms.uExposure.value; }
@@ -218,12 +243,14 @@ export class Cinematic {
     this.wall += dt; this.snowT += dt; const e = this.eng, U = e.post.comp.uniforms;
     const nowS = performance.now() / 1000;
     if (this.skipEl.classList.contains('on') && nowS > this.skipHideAt) { this.skipEl.classList.add('off'); this.skipEl.classList.remove('on'); this.taps = []; }
+    // hold on black (max 8 s) until the exterior GLB set has loaded, so the stand-ins are never seen
+    if (this.ext && this.ext.pending && this.t === 0 && (this.mode === 'intro' || this.mode === 'menu') && !this.skipping) { this._gate0 = this._gate0 || nowW; if (nowW - this._gate0 < 8) { U.uFade.value = 0; this._render(this.mode === 'intro' ? INTRO[0] : MENU[0], 0, time); return; } }
     let list, len;
     if (this.mode === 'intro') {
       if (this.skipping) {
-        this.skipT += dt; U.uFade.value = Math.max(0.03, 1 - this.skipT / 0.8) * this.fade;
+        this.skipT += dt; U.uFade.value = sm(1 - this.skipT / FADE.out) * this.fade;
         const s = this.shot || INTRO[0]; this._render(s, this.t, time);
-        if (this.skipT >= 0.8) { this.skipping = false; this.playMenu(true); this.fadeUp = { t: 0, d: 1.2 }; }
+        if (this.skipT >= FADE.out) { this.skipping = false; this.playMenu(true); this.fadeUp = { t: -FADE.hold, d: FADE.inn }; }
         return;
       }
       this.t += dt; list = INTRO; len = INTRO_LEN;
@@ -240,13 +267,13 @@ export class Cinematic {
       this.ev('shot:' + shot.id);
     } else if (!this.shot) this.ev('shot:' + shot.id);
     const prev = this.shot; this.shot = shot;
-    // picture fade: dips through dark at 'dip' boundaries, fade up from black at the start of I1
-    let f = 1;
-    if (shot.out === 'dip') f = Math.min(f, Math.max(0.03, (shot.t1 - t) / 1.0));
+    // picture fade: every shot change is fade-out (FADE.out) -> hold on black (FADE.hold) -> fade-in (FADE.inn), eased, never a dissolve or a hard cut
+    let f = 1; const hh = FADE.hold / 2;
+    if (shot.out === 'dip') f = Math.min(f, sm((shot.t1 - hh - t) / FADE.out));
     const pi = list.indexOf(shot) - 1, pv = pi >= 0 ? list[pi] : null;
-    if (pv && pv.out === 'dip') f = Math.min(f, Math.max(0.03, (t - shot.t0) / 1.0));
-    if (list === INTRO && shot.id === 'I1') f = Math.min(f, clamp01(t / 2.5));
-    if (this.fadeUp) { this.fadeUp.t += dt; f *= clamp01(this.fadeUp.t / this.fadeUp.d); if (this.fadeUp.t >= this.fadeUp.d) this.fadeUp = null; }
+    if (pv && pv.out === 'dip') f = Math.min(f, sm((t - shot.t0 - hh) / FADE.inn));
+    if (list === INTRO && shot.id === 'I1') f = Math.min(f, sm((t - hh) / FADE.introIn));
+    if (this.fadeUp) { this.fadeUp.t += dt; f *= sm(this.fadeUp.t / this.fadeUp.d); if (this.fadeUp.t >= this.fadeUp.d) this.fadeUp = null; }
     if (this.mode === 'leaving') { this.leaveT += dt; f *= Math.max(0, 1 - this.leaveT / 1.2); }
     this.fade = f; U.uFade.value = f;
     this._render(shot, t, time);
@@ -268,7 +295,7 @@ export class Cinematic {
     delete this.eng.post.pass; // restore the prototype method
     if (this._v1) this.eng.world.setDoor('V1', 0, true);
     if (this.audioOn) {
-      const kill = () => { for (const h of [this.beds.ext, this.beds.int, this.mus, ...(this.voHandles || [])]) if (h) { try { h.stop(0.2); } catch (e) {} } try { this.bus.disconnect(); } catch (e) {} delete this.audio.bus.cine; };
+      const kill = () => { for (const h of [this.beds.ext, this.beds.ext2, this.beds.int, this.mus, ...(this.voHandles || [])]) if (h) { try { h.stop(0.2); } catch (e) {} } try { this.bus.disconnect(); } catch (e) {} delete this.audio.bus.cine; };
       setTimeout(kill, 1600);
     }
     this.ext.dispose(); this.snapRT.dispose(); this.snapMat.dispose(); this.ovMat.dispose(); this.ovQuad.geometry.dispose();
