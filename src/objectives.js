@@ -10,7 +10,7 @@ export function currentObjective(g) {
   const tape = (id) => !!f['f_tape_' + id + '_played'];
   const O = (id, text) => ({ id: 'o_' + n + '_' + id, text });
   if (n >= 8) return fdOpen ? O('down', 'Go down the stairs.') : O('fd', 'Open the fire door at the end of the corridor.');
-  if (RELEASED(S, n)) return fdOpen ? O('stairs', 'Go through the fire door.') : O('exit', 'The exit sign is lit. Reach the fire door at the end of the corridor.');
+  if (RELEASED(S, n)) return fdOpen ? O('stairs', 'Go through the fire door.') : O('exit', 'Reach the fire door at the end of the corridor.');
   switch (n) {
     case 1: {
       const t = tape('T-01'), c = !!f.f_cal_sample_taken;
