@@ -147,6 +147,10 @@ export class World {
       }
       if (d.id === 'D9') { this.anchors.d9_leaf_charred = this.assets.inst('hero_d9_leaf_charred', { cast: true }); this.anchors.d9_leaf_charred.scale.x = leaf.scale.x; piv.add(this.anchors.d9_leaf_charred); this.anchors.d9_leaf_charred.visible = false; }
       this.doors[d.id] = door; this.setDoor(d.id, 0, true);
+      if (d.id === 'TR9') { // level Rev 2.1: TR9 is SEALED in every loop (no leaf, no handle, collision blocked). The doorway reads black: unlit void card 0.03 m behind the frame.
+        leaf.visible = false;
+        const vc = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 2.15), new THREE.MeshBasicMaterial({ color: 0x000000, fog: false })); vc.position.set(-4.3, y + 1.075, -21.78); this.root.add(vc); this.anchors.tr9_void = vc;
+      }
     }
     // D9 exterior slide-bolt: corridor face of the leaf, bridging the latch edge and the south jamb.
     this._mountBolt();

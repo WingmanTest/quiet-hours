@@ -20,7 +20,7 @@ const AFTER = { 'T-02': 'L2-04', 'T-03': 'L2-07', 'T-04': 'L3-07', 'T-05': 'L3-0
 const WAKE = ['WU-01', 'WU-02', 'WU-03', 'WU-04'];
 export function presetFor(n) {
   if (n <= 7) return LOOP_LIGHTING_PRESETS[n];
-  const P = JSON.parse(JSON.stringify(LOOP_LIGHTING_PRESETS[7])); P.id = 'L8_epilogue'; P.hemi.intensity = (P.hemi.intensity || 0.05) * 3; P.hemi.sky = '#3a3c46'; P.background = '#101116'; P.glass = null; return P;
+  return LOOP_LIGHTING_PRESETS[8] || LOOP_LIGHTING_PRESETS[7]; // Loop 8 epilogue preset lives in data/presets.js (L8_morning)
 }
 // numbers lerp; colours lerp; other strings snap to B (Q6: snap strings, lerp numbers during the 1.6 s SD latch)
 function lerpPreset(A, B, t) {
@@ -213,7 +213,7 @@ export class Game {
     const n = this.loop, S = this.save, d = this.world.doors[id]; if (!d) return false; const open = d.angle > 20;
     switch (id) {
       case 'UT': case 'V1A': case 'S0': case 'D9': return false;
-      case 'TR9': return n >= 7 && !!S.f.f_bolt_open && !open;
+      case 'TR9': return false; // Rev 2.1: sealed in every loop, never usable
       case 'BTH': return n >= 4;
       case 'FD': return !open && (n >= 8 || !!S.f['f_release_L' + n]);
       case 'V1': case 'SD': return !open;
@@ -224,7 +224,8 @@ export class Game {
   read(lines, paper) { if (lines && lines[0]) addNote(this, String(lines[0]).split(':')[0], String(lines[0]).split(':')[0]); this.puzzles.open('read', { lines, paper }); if (!this.save.f.f_TH01) { this.save.f.f_TH01 = true; } }
   tapDoor(id) {
     const W = this.world, d = W.doors[id], S = this.save, n = this.loop; const p = this.doorCentre(id);
-    if (id === 'UT' || id === 'V1A' || (id === 'D9') || (id === 'TR9' && !(n >= 7 && S.f.f_bolt_open))) return this.rattle(p);
+    if (id === 'TR9') return; // sealed in every loop: no interaction, no rattle
+    if (id === 'UT' || id === 'V1A' || (id === 'D9')) return this.rattle(p);
     if (id === 'BTH' && n < 4) return this.rattle(p);
     if (n >= 7 && (id === 'NS' || id === 'AUD' || id === 'LIN')) return this.rattle(p);
     if (id === 'S0') { if (d.angle > 3) { W.setDoor('S0', 0); this.after(0.6, () => this.audio.play('door_latch', { pos: p, gain: -4, own: true })); return; } return this.rattle(p); }
@@ -482,10 +483,19 @@ export class Game {
     location.replace(u.pathname + u.search + u.hash);
   }
   // ------------------------------------------------------------------ frame
+  // Sculptor's recorder (SCU-13): the reels turn and the VU needle sways while the surveyor tape (T-01) plays. Nodes are pivoted at their centres in the GLB.
+  _recorderAnim(dt) {
+    const A = this.world.anchors.surveyor; if (!A || !A.visible) return;
+    const c = this._rec || (this._rec = { sup: A.getObjectByName('reel_supply'), tak: A.getObjectByName('reel_takeup'), nd: A.getObjectByName('vu_needle'), w: 0, t: 0, n0: 0 });
+    if (c.n0 === 0 && c.nd) c.n0 = c.nd.rotation.y || 1e-6;
+    const on = !!(this.puzzles.cur && this.puzzles.cur.kind === 'surveyor'); c.w += ((on ? 1 : 0) - c.w) * Math.min(1, dt * 3); if (c.w < 0.01 && !on) return;
+    c.t += dt * c.w; if (c.sup) c.sup.rotation.y -= dt * 2.2 * c.w; if (c.tak) c.tak.rotation.y -= dt * 3.1 * c.w;
+    if (c.nd) c.nd.rotation.y = c.n0 + c.w * (0.22 * Math.sin(c.t * 5.3) + 0.12 * Math.sin(c.t * 13.1 + 1.7) - 0.2);
+  }
   update(dt) {
     if (this.menuOpen) return; // Field Log open: the whole simulation (timers, AI, audio clock, input) is frozen
     if (this.mode === 'idle' || this.mode === 'credits') { if (this.mode === 'credits' && this.replay) this.replay.update(dt); return; }
-    this.runT += dt; this.loopT += dt; this.save.runT = this.runT;
+    this.runT += dt; this.loopT += dt; this.save.runT = this.runT; this._recorderAnim(dt);
     this._flushTimers();
     this._voTick();
     if (this.glide) this._tickGlide(dt);

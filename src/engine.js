@@ -9,7 +9,7 @@ import { Post } from './post.js';
 import { BURN, FLOOR, patchBurn, patchFloor, setBurnFromPreset, makeVctTextures, applyVctMaps, makeBaseboardMaterial, makeBaseAoMaterial } from './materials.js';
 import { Q, PLAYER, ATN } from './config.js';
 import { patchDetile, DETILE } from './detile.js';
-import { patchWorldGrime, WGRIME } from './worldgrime.js';
+import { patchWorldGrime, WGRIME, setWorldGrimeLoop } from './worldgrime.js';
 import { LUT } from './lut.js';
 
 export class Engine {
@@ -56,7 +56,7 @@ export class Engine {
     patchDetile(archMats.ceil, 'ceil'); patchDetile(archMats.paint, 'wall'); patchDetile(archMats.wainscot, 'wall');
     // overhaul step 1: world-space grime (chained after detile); ?grime=0 disables, ?lut=0 disables the LUT grade
     if (Q.get('grime') === '0') WGRIME.uWGrime.value = 0; if (Q.get('lut') === '0') { LUT.amt = 0; this.post.comp.uniforms.uLutAmt.value = 0; }
-    patchWorldGrime(archMats.ceil, 'ceil'); patchWorldGrime(archMats.paint, 'wall'); patchWorldGrime(archMats.wainscot, 'wall');
+    patchWorldGrime(archMats.ceil, 'ceil'); patchWorldGrime(archMats.paint, 'wall'); patchWorldGrime(archMats.wainscot, 'wall'); patchWorldGrime(archMats.floor, 'floor'); patchWorldGrime(archMats.quarry, 'floor');
     this.archMats = archMats;
     this.world = new World({ scene: this.scene, grid: this.grid, assets: A, layout: this.layout, archMats }); this.world.build();
     this.nav = new NavGrid(this.grid, ATN.forbidden);
@@ -73,7 +73,7 @@ export class Engine {
     this._fm = { cp: new THREE.Vector3(), d: new THREE.Vector3(), up: new THREE.Vector3(), q: new THREE.Quaternion(), bias: new THREE.Matrix4().set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1) };
   }
   applyPreset(PS, loop) {
-    this.PS = PS; this.lighting.apply(PS); this.post.setPreset(PS, !!PS.glass); this.post.setLoop(loop); setBurnFromPreset(PS, loop);
+    this.PS = PS; this.lighting.apply(PS); this.post.setPreset(PS, !!PS.glass); this.post.setLoop(loop); setBurnFromPreset(PS, loop); setWorldGrimeLoop(PS, loop);
     FLOOR.uFRI.value = this.planar ? this.T.floorReflection.strength * (PS.floor.wet ?? 1) : 0;
     for (const k of ['floor', 'quarry']) this.archMats[k].envMapIntensity = PS.floor.envIntensity;
   }

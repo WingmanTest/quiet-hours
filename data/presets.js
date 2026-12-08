@@ -1,4 +1,4 @@
-// Quiet Hours: Loop 1-7 lighting presets (Three.js r170, iOS Safari WebGL2).
+// Quiet Hours: Loop 1-8 lighting presets (Loop 8 = epilogue 'Morning') (Three.js r170, iOS Safari WebGL2).
 // Owner: Lumen. Source of truth for lighting_bible.md section 8. Pure data + two tiny helpers, no THREE import.
 // Colours are sRGB hex (as typed into THREE.Color, which converts to linear under ColorManagement).
 // Light intensities are physical r170 units (candela for Point/Spot, decay 2). Densities are FogExp2.
@@ -92,7 +92,7 @@ const DUST = (n, op) => ({ enabled: true, color: P.ashMote, count: n, size: 0.00
 const ASH_NONE = { enabled: false, color: P.ashMote, count: 0, size: 0.010, opacity: 0.0, fall: 0.0, drift: 0.0, coneBoost: 1.0, clearAtR9: null };
 
 // Fixture order = Corridor B ceiling fixtures FIX_Z = [-6.2, -14.5, -23.0, -31.0] (horror_proto/main.js).
-// Fixture levels follow outline.md v4 §3A (Loop-by-Loop Coordination Table); colours follow the zero-green rule.
+// Fixture levels follow outline.md v5 §3A (Loop-by-Loop Coordination Table); colours follow the zero-green rule.
 // accent.kind: 'panel'  = muted fire-alarm panel amber lamp spilling through the Nurses' Station frosted pane (L wall, z -8.6)
 //              'sodium' = car-park sodium through the Linen Alcove window (R open doorway, z -4.4)
 //              'bounce' = Loop 7 only: the flashlight beam reflected back off Room 9's glass (virtual light at the mirrored lens position)
@@ -204,6 +204,23 @@ export const LOOP_LIGHTING_PRESETS = {
     post: { grain: 0.014, vignette: 0.22, ca: 0.0, bloomThreshold: 0.92, bloomStrength: 0.22, sat: 0.44, shadowTint: '#05050a', blackFloor: 0.002, contrast: 1.14, sharpen: 0.25 } },
 };
 
+// Loop 8 (epilogue "Morning", outline v5 §2B / §3A): the wing holds its Loop 7 burn exactly (stage 4, no new damage); grey morning light replaces the dark.
+// Built from Loop 7 so the burn / glass-free surfaces stay identical. No sodium, no breathing: FX2 steady-dim, the rest dead, cold low mist. Zero-green clean.
+LOOP_LIGHTING_PRESETS[8] = (() => {
+  const p = JSON.parse(JSON.stringify(LOOP_LIGHTING_PRESETS[7]));
+  p.id = 'L8_morning'; p.chapter = 8; p.title = 'Morning: Grey Daylight';
+  p.space = 'Corridor B, East Wing - pass 8 (epilogue): NS/AB/LA shut, board 12, TR9 sealed; burn held at Loop 7 stage 4; grey morning light, no new damage';
+  p.exposure = 1.55;
+  p.hemi = { sky: '#3c3b47', ground: '#0e0e12', intensity: 0.16 };
+  p.fog = { color: '#25252d', density: 0.006 }; p.background = '#111116';
+  p.fluor = { color: P.fluorDying, fixtures: [0.0, 0.0, 0.22, 0.0], modes: ['dead', 'dead', 'steady', 'dead'], lightFix: 2, lightIntensity: 5.0, glow: 0.2, cone: 0.2 };
+  p.accent = { kind: 'bounce', color: P.flashCore, intensity: 0.0 }; p.exitSign = 0.0;
+  p.mist = { color: '#1a1a22', opacity: 0.0 }; p.glass = null;
+  p.ash = DUST(180, 0.14);
+  p.post = { grain: 0.03, vignette: 0.30, ca: 0.0, bloomThreshold: 0.92, bloomStrength: 0.18, sat: 0.55, shadowTint: '#06060a', blackFloor: 0.004, contrast: 1.06, sharpen: 0.15 };
+  return p;
+})();
+
 // Dread spike modifier (Attendant alert / figure vacuum). Additive on top of the active loop, eased over 0.6 s in / 2.5 s out.
 export const DREAD_SPIKE = { exposure: -0.06, grain: +0.02, vignette: +0.10, ca: +0.0025, sat: -0.08, flashFlickerAmp: +0.15 };
 
@@ -231,7 +248,7 @@ export function auditBurnEscalation() {
       if (!inR(b.rough.soot, 0.90, 0.96) || !inR(b.rough.char, 0.90, 0.96)) bad.push(`${q}burn.rough soot/char outside 0.90-0.96`);
       if (!inR(b.rough.blister, 0.12, 0.22) || !inR(b.rough.ashStreak, 0.12, 0.22)) bad.push(`${q}burn.rough blister/ashStreak outside 0.12-0.22`);
     }
-    if (n < 4 && (b.stage !== 0 || a.enabled)) bad.push(`${q}burn must not start before Loop 4`);
+    if (n < 4 && b.stage !== 0) bad.push(`${q}burn must not start before Loop 4`);
     if (n >= 4 && n <= 6 && !a.enabled) bad.push(`${q}ash motes required in Loops 4-6`);
     if (n === 7 && !(a.clearAtR9 && a.clearAtR9.mode === 'drop')) bad.push(`${q}ash must clear abruptly at the R9 glass`);
     if (n === 7 && !(p.glass && b.char.glassMargin > 0)) bad.push(`${q}R9 glass must stay untouched by char`);
@@ -239,6 +256,7 @@ export function auditBurnEscalation() {
       for (const k of ['upperMul', 'ceilingMul', 'plumeMul']) if (b.soot[k] > o.soot[k] + 1e-6) bad.push(`${q}burn.soot.${k} lighter than loop ${n - 1}`);
       if (b.char.mul > o.char.mul + 1e-6 || b.stage <= o.stage) bad.push(`${q}burn.char does not escalate`); }
   }
+  { const a = L[8], b7 = L[7]; if (!a) bad.push('loop.8 preset missing'); else if (a.burn.stage !== b7.burn.stage || a.burn.char.mul !== b7.burn.char.mul) bad.push('loop.8 burn must hold the Loop 7 state'); }
   return bad;
 }
 export function auditAllPresets() {

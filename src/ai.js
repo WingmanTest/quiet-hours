@@ -32,7 +32,8 @@ class Attendant {
   }
   // Stand calmly at the far exit / East-leg mouth, facing the vestibule, until she spots the player or hears a loud noise.
   arriveAtFarEnd() {
-    const posts = { 1: [0.62, -32.2], 2: [-0.58, -31.0], 3: [0.90, -33.05] };
+    // Loop 7 (held fix): the old far-end posts (z -31..-33) sit PAST Room 9 (z -18.5..-21.4), so the player walked toward them. L7 posts stay on the near side of Room 9 (south of D9 at z -18.55).
+    const posts = this.loop === 7 ? { 1: [0.70, -16.4], 2: [-0.55, -17.4], 3: [0.90, -14.6] } : { 1: [0.62, -32.2], 2: [-0.58, -31.0], 3: [0.90, -33.05] };
     const p = posts[this.n] || posts[1];
     this.pos.set(p[0], 0, p[1]); this.path = null; this.s = 0; this.linger = 0; this.lkp = null;
     this.exposure = 0; this.stimT = 0; this.giveT = 0; this.pauseT = 0; this.timer = 0; this.graceT = 0; this.speed = 0;
