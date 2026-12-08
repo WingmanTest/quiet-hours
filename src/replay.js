@@ -10,8 +10,6 @@ export class Replay {
       '',
       'Tess Lind  ·  19 November 1988',
       'Observation Nine  ·  Vane Institute',
-      '',
-      'Best with headphones',
     ];
     this.body.innerHTML = this.lines.map((l) => (l ? `<div>${l}</div>` : '<div style="height:18px"></div>')).join('');
     this.el.classList.remove('hidden'); this.body.style.opacity = '0';
