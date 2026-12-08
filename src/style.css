@@ -121,3 +121,12 @@ body { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; color: var(-
 #title h1 { color: rgba(225,220,214,.42); text-shadow: 0 0 1px rgba(255,255,255,.35), 0 0 10px rgba(200,205,210,.12); }
 #tNew { color: rgba(225,220,214,.5); opacity: 1; text-shadow: 0 0 1px rgba(255,255,255,.3), 0 0 8px rgba(200,205,210,.1); }
 #tChoices { gap: 18px; }
+/* build 39: frosted dripping title (Gemini mockup) + frosted, lower New Game */
+html #title h1, html #title.cine h1 { color: rgba(228,226,224,.55); text-shadow: 0 0 1px rgba(255,255,255,.45), 0 0 6px rgba(210,215,220,.18); }
+html #title:not(.cine) h1 { position: relative; }
+html #title h1::after { content: 'QUIET HOURS'; position: absolute; left: 0; right: 0; top: 0; text-align: inherit; letter-spacing: inherit; color: rgba(225,228,232,.5); transform: scaleY(1.9); transform-origin: 50% 35%; filter: blur(1.4px); opacity: .55; pointer-events: none;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, transparent 42%, #000 52%, rgba(0,0,0,.6) 70%, transparent 100%), repeating-linear-gradient(90deg, #000 0 2px, rgba(0,0,0,.25) 2px 5px, #000 5px 6px, transparent 6px 9px);
+  -webkit-mask-composite: source-in; mask-composite: intersect; }
+html #title #tNew, html #title.cine #tNew, html #title.cine.has-cont #tNew { color: rgba(228,226,224,.55); text-shadow: 0 0 1px rgba(255,255,255,.4), 0 0 6px rgba(210,215,220,.15); }
+html #title.cine #tChoices { top: 55%; }
+html #title.cine.has-cont #tChoices { top: 54.7%; }
