@@ -33,7 +33,7 @@ export const GLB_LIST = [
   'plaque_exit_pictogram', 'fountain_recessed', 'payphone_1988', 'electrical_panel_wall', 'janitor_set', 'sign_wet_floor', 'chart_rack_wall', 'trash_bin_steel', 'microcassette',
   'dictaphone_microcassette', 'polaroid_subj04', 'key_ring_obs', 'arch_acoustic_foam_panel_sooted',
 ];
-const DOOR_GLB = { S0: 'door_leaf_ext_pushbar', SD: 'door_leaf_ext_pushbar', V1: 'door_leaf_1p0_wired', V1A: 'door_leaf_1p0_wired', LIN: 'door_leaf_1p0_peeling', NS: 'door_leaf_1p0_frosted',
+const DOOR_GLB = { S0: 'door_leaf_1p0_peeling', SD: 'door_leaf_1p0_peeling', V1: 'door_leaf_1p0_wired', V1A: 'door_leaf_1p0_wired', LIN: 'door_leaf_1p0_peeling', NS: 'door_leaf_1p0_frosted',
   AUD: 'door_leaf_1p0_gasketed', BTH: 'door_leaf_booth_heavy', UT: 'door_leaf_1p0_blank', FD: 'door_leaf_fd', D9: 'door_leaf_r9', TR9: 'door_leaf_burnt' };
 
 export class World {
