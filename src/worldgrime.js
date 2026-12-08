@@ -31,6 +31,8 @@ float wgBurn(vec3 P){
   float d = length(P.xz - vec2(-2.6, -21.6)) + (wgFbm(P.xz * 0.35 + 5.0) - 0.5) * 6.0;
   return (1.0 - smoothstep(R * 0.12, R, d)) * clamp(st, 0.0, 1.0);
 }
+// M4: ceiling around every fixture stays cleaner (stains cluster away from the lamp), so the lit ceiling pool keeps its glow
+float wgFxClean(vec2 p){ float m = 0.0; m = max(m, 1.0 - smoothstep(0.5, 2.8, length(p - vec2(0.00, -6.20)))); m = max(m, 1.0 - smoothstep(0.5, 2.8, length(p - vec2(0.00, -14.50)))); m = max(m, 1.0 - smoothstep(0.5, 2.8, length(p - vec2(0.00, -23.00)))); m = max(m, 1.0 - smoothstep(0.5, 2.8, length(p - vec2(0.00, -31.00)))); m = max(m, 1.0 - smoothstep(0.5, 2.8, length(p - vec2(4.50, -35.50)))); m = max(m, 1.0 - smoothstep(0.5, 2.8, length(p - vec2(0.00, 1.40)))); m = max(m, 1.0 - smoothstep(0.5, 2.8, length(p - vec2(6.30, -40.90)))); m = max(m, 1.0 - smoothstep(0.5, 2.8, length(p - vec2(7.45, -38.10)))); m = max(m, 1.0 - smoothstep(0.5, 2.8, length(p - vec2(0.00, -35.50)))); m = max(m, 1.0 - smoothstep(0.5, 2.8, length(p - vec2(2.70, -2.40)))); return m; }
 float wgBurnI(){ return 0.40 + 0.60 * clamp((uWStage - 1.0) / 3.0, 0.0, 1.0); }
 `;
 
@@ -39,15 +41,16 @@ const CEIL = `
     vec3 P = vDTW; vec3 c = diffuseColor.rgb; float G = clamp(uWGrime, 0.0, 1.0);
     vec2 fe = min(fract(vMapUv), 1.0 - fract(vMapUv)); float inner = smoothstep(0.04, 0.07, min(fe.x, fe.y));
     float lum = dot(c, vec3(0.2126, 0.7152, 0.0722));
-    c *= mix(1.0, clamp(0.20 / max(lum, 1e-3), 0.55, 1.6), 0.6 * inner * G);      // flatten the baked per-tile stain; pores stay
+    c *= mix(1.0, clamp(0.26 / max(lum, 1e-3), 0.75, 1.5), 0.45 * inner * G);      // flatten the baked per-tile stain; pores stay
     float g1 = wgFbm(P.xz * vec2(0.20, 0.15) + 2.0);                              // 4-6 m blotches
     float g2 = wgFbm(P.xz * vec2(0.85, 0.50) + 11.0);                             // ~1 m patches
     float g3 = wgN2(P.xz * vec2(3.0, 1.1) + 4.0);
-    float stain = clamp(smoothstep(0.40, 0.70, g1) * 0.85 + smoothstep(0.56, 0.82, g2) * 0.30, 0.0, 1.0);
+    float fxc = wgFxClean(P.xz);
+    float stain = clamp(smoothstep(0.40, 0.70, g1) * 0.85 + smoothstep(0.56, 0.82, g2) * 0.30, 0.0, 1.0) * (1.0 - 0.75 * fxc);
     float ring = 1.0 - smoothstep(0.0, 0.03, abs(g1 - 0.56));                     // water ring at the edge of the big blotches
-    c *= mix(1.0, 0.45, stain * G);
-    c = mix(c, c * vec3(0.80, 0.46, 0.30) * 1.25, stain * 0.55 * G);              // rust tint, G/R 0.58
-    c *= 1.0 - 0.40 * ring * smoothstep(0.35, 0.70, g1) * G;
+    c *= mix(1.0, 0.68, stain * G);                                                // M4: was 0.45; stains no longer eat the light around a fixture
+    c = mix(c, c * vec3(0.80, 0.46, 0.30) * 1.35, stain * 0.50 * G);              // rust tint, G/R 0.58
+    c *= 1.0 - 0.28 * ring * smoothstep(0.35, 0.70, g1) * G;
     c *= mix(1.0, 0.88, g3 * 0.5 * G);
     float bf = wgBurn(P); if (bf > 0.001) { float sk = 0.35 + 0.65 * wgN2(vec2(P.x * 3.0, P.z * 0.5)); c *= 1.0 - 0.60 * bf * wgBurnI() * sk; }   // soot streaked along the corridor / vents
     { float inSp = step(abs(P.x), 1.45) * step(-34.0, P.z) * step(P.z, 0.0);                                    // cheap AO: ceiling darkens into the wall/ceiling corner of the spine

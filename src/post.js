@@ -49,7 +49,7 @@ export class Post {
     this.comp = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false,
       uniforms: { tScene: { value: this.rt.texture }, tBloom: { value: this.bA.texture }, uRes: { value: new THREE.Vector2(bw, bh) }, uTime: { value: 0 }, uExposure: { value: 1 }, uBloom: { value: 0.2 },
         uSat: { value: 0.5 }, uContrast: { value: 1.05 }, uShadowTint: { value: new THREE.Color('#08080e') }, uFloor: { value: 0.002 }, uGrain: { value: 0.04 }, uVig: { value: 0.4 }, uCA: { value: 0.001 },
-        tHalo: { value: this.hB ? this.hB.texture : this.bA.texture }, uHalo: { value: BL.halation ? BL.halationStrength : 0 }, uHaloTint: { value: new THREE.Color(BL.halationTint) }, uKnee: { value: BL.knee }, uBloomMul: { value: BL.strengthMul },
+        tHalo: { value: this.hB ? this.hB.texture : this.bA.texture }, uHalo: { value: BL.halation ? BL.halationStrength : 0 }, uHaloTint: { value: new THREE.Color(BL.halationTint) }, uKnee: { value: BL.knee }, uBloomMul: { value: BL.strengthMul * 1.6 },
         uContrastMul: { value: G.contrastMul }, uShadowCool: { value: G.shadowCool }, uWarmKeep: { value: G.warmKeep }, uLensVig: { value: G.lensVignette }, uPivot: { value: G.contrastPivot }, uGrainSize: { value: G.grainSize },
         tLut: { value: makeLutTexture(1) }, uLutAmt: { value: LUT.amt },
         uFade: { value: 1 }, uIris: { value: 0 }, uIrisC: { value: new THREE.Vector2(0.5, 0.5) }, uDread: { value: 0 }, uMono: { value: 0 } },
@@ -84,7 +84,8 @@ export class Post {
           float wm = smoothstep(0.06, 0.2, c.r - c.b) * smoothstep(0.02, 0.2, l); c = mix(c, c * vec3(1.0 + uWarmKeep, 1.0 - 0.5 * uWarmKeep, 1.0 - uWarmKeep), wm);
           c = uPivot * pow(max(c, 0.0) / uPivot, vec3(uContrast * uContrastMul));
           float hiM = smoothstep(0.35, 0.8, l);
-          if (uLutAmt > 0.0) c = mix(c, qhLut(c), uLutAmt);
+          // M4: the grade protects highlights - bright pixels (lamp cores, bloom halos, flashlight hotspot) bypass the LUT darkening, so glow survives the grade
+          if (uLutAmt > 0.0) c = mix(c, qhLut(c), uLutAmt * (1.0 - 0.90 * smoothstep(0.28, 0.75, max(c.r, max(c.g, c.b)))));
           c.g = min(c.g, max(c.r, c.b)); // neutral cap: never pull G down to R (that turned per-pixel noise purple/magenta)
           vec3 floorCol = uShadowTint / max(uShadowTint.b, 1e-5) * uFloor; c = mix(floorCol, vec3(1.0), c);
           float vg = smoothstep(0.75, 0.05, r2 * 1.7); c *= mix(1.0 - min(0.95, uVig + uDread * 0.15), 1.0, vg);

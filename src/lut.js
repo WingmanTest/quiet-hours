@@ -13,7 +13,7 @@ export const LUT_LOOP = {
 export const LUT = { amt: 1.0 }; // ?lut=0 disables
 
 export function makeLutData(p) {
-  const N = 16, d = new Uint8Array(N * N * N * 4), gam = 1.0 + 0.20 * p.dark, mul = 0.975 - 0.05 * p.dark;
+  const N = 16, d = new Uint8Array(N * N * N * 4), gam = 1.0 + 0.20 * p.dark, mul = 1.005 - 0.05 * p.dark; // M4: +0.03 overall lift (grade was a little too dark)
   for (let g = 0; g < N; g++) for (let b = 0; b < N; b++) for (let r = 0; r < N; r++) {
     let c = [r / (N - 1), g / (N - 1), b / (N - 1)];
     c = c.map((x) => Math.pow(x, gam) * mul);
