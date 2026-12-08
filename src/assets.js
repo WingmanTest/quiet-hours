@@ -8,7 +8,7 @@ import { patchGrime, GRIME_KINDS } from './grime.js';
 
 // enemy GLBs that ship as KTX2 (+ a *_jpg.glb twin for ?ktx2=0 / unsupported devices)
 const HD_KTX2_GLB = new Set(['attendant_01_clipboard', 'attendant_02_wrench', 'attendant_03_keys', 'figure_tessa']);
-const HD_ALBEDO_TRIM = 0.14, HD_HAIR_TRIM = 0.16;
+const HD_ALBEDO_TRIM = 0.14, HD_HAIR_TRIM = 0.008;
 const TEX_KEYS = ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'emissiveMap', 'alphaMap'];
 export class Assets {
   constructor(renderer) {
@@ -56,6 +56,21 @@ export class Assets {
     }
     for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'emissiveMap']) if (m[k]) m[k].anisotropy = this.aniso;
     if (m.isMeshStandardMaterial && /^qh_.*_hd_/.test(key) && m.color) m.color.multiplyScalar(/hair/.test(key) ? HD_HAIR_TRIM : HD_ALBEDO_TRIM); // baked HD albedo is a neutral mid-grey that the flashlight blows out; the old models were darkened by grime.js (x0.22 base), so trim to match
+    if (m.isMeshStandardMaterial && /^qh_hair_hd_/.test(key)) { // Tessa's hair: matte black, no sheen (user, Dec 7)
+      m.roughness = 1; m.roughnessMap = null; m.aoMap = null; m.metalness = 0; m.metalnessMap = null; m.envMapIntensity = 0;
+      if (m.normalScale) m.normalScale.multiplyScalar(0.35);
+      if ('specularIntensity' in m) m.specularIntensity = 0; if ('sheen' in m) m.sheen = 0; if ('clearcoat' in m) m.clearcoat = 0;
+      // The grey sheen was the 4% dielectric specular of MeshStandardMaterial (independent of albedo; the flashlight is ~100-230 cd),
+      // so darkening color / roughness=1 could not remove it. Zero the specular terms for this material only; alpha-cutout strands kept.
+      const prev = m.onBeforeCompile;
+      m.onBeforeCompile = (sh, r) => {
+        if (prev) prev(sh, r);
+        sh.fragmentShader = sh.fragmentShader.replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n  material.specularColor = vec3( 0.0 ); material.specularF90 = 0.0;');
+      };
+      const pk = m.customProgramCacheKey ? m.customProgramCacheKey.bind(m) : () => '';
+      m.customProgramCacheKey = () => pk() + '|hairnospec';
+      m.needsUpdate = true;
+    }
     if (m.isMeshStandardMaterial) {
       const kind = burnKindFor(key); if (kind >= 0) patchBurn(m, kind);
       // GGX blows up at roughness 0 (and iOS then blooms the NaN into RGB speckles). Skip truly polished glass/lenses.
