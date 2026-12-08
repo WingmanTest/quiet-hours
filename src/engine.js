@@ -8,6 +8,7 @@ import { Lighting } from './lighting.js';
 import { Post } from './post.js';
 import { BURN, FLOOR, patchBurn, patchFloor, setBurnFromPreset, makeVctTextures, applyVctMaps, makeBaseboardMaterial, makeBaseAoMaterial } from './materials.js';
 import { Q, PLAYER, ATN } from './config.js';
+import { patchDetile, DETILE } from './detile.js';
 
 export class Engine {
   constructor(stage) {
@@ -48,6 +49,9 @@ export class Engine {
     for (const [k, m] of Object.entries(archMats)) { if (k === 'baseboard' || k === 'baseAO') continue; patchBurn(m, k === 'floor' || k === 'quarry' ? 2 : (k === 'ceil' || k === 'plaster') ? 1 : 0); }
     for (const k of ['floor', 'quarry']) patchFloor(archMats[k], this.planar, this.T.floorReflection.puddleRoughMul);
     for (const m of Object.values(archMats)) for (const t of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap']) if (m[t]) { m[t].wrapS = m[t].wrapT = THREE.RepeatWrapping; if ((m === archMats.floor || m === archMats.quarry) && m[t].anisotropy < aniso) m[t].anisotropy = aniso; }
+    // de-tiling (detile.js): per-tile flips/offsets on ceiling tiles, horizontal warp + strip mirrors on wall paint; ?detile=0 disables
+    if (Q.get('detile') === '0') DETILE.uDetileAmt.value = 0;
+    patchDetile(archMats.ceil, 'ceil'); patchDetile(archMats.paint, 'wall'); patchDetile(archMats.wainscot, 'wall');
     this.archMats = archMats;
     this.world = new World({ scene: this.scene, grid: this.grid, assets: A, layout: this.layout, archMats }); this.world.build();
     this.nav = new NavGrid(this.grid, ATN.forbidden);

@@ -8,6 +8,7 @@ import { Hud } from './hud.js';
 import { Game, presetFor } from './game.js';
 import { Replay } from './replay.js';
 import { Q, QA } from './config.js';
+import { Cinematic, introSeen } from './cinematic.js';
 
 window.__errors = [];
 window.addEventListener('error', (e) => window.__errors.push('error: ' + (e.message || e)));
@@ -25,8 +26,11 @@ const fatalEl = document.getElementById('fatal');
 
 const eng = new Engine(stage);
 const audio = new Audio();
+let cine = null; // title cinematic (intro once, then the b-roll menu loop); null on the QA / fresh-boot paths
 let game = null, input = null, hud = null, started = false, paused = false, acc = 0, last = performance.now();
 
+// title cinematic path: hide the stock title / loading bar while the wing loads (black, zero chrome; the intro fades up from black)
+if (!(QA && Q.get('loop')) && Q.get('cine') !== '0') titleEl.classList.add('cine', 'cine-boot');
 try {
   await audio.init();
   await eng.load((p) => { barEl.style.width = (Math.max(2, p * 100)).toFixed(0) + '%'; });
@@ -59,7 +63,7 @@ function bootLoop(now) {
   const step = 1 / (eng.T.targetFps || 30);
   if (eng.cine && acc < step) return;
   const used = eng.cine ? step : Math.min(acc, 0.05); acc = eng.cine ? acc - step : 0; if (acc > step * 3) acc = 0;
-  clock.t += used; titleTick(clock.t);
+  clock.t += used; if (cine) cine.tick(used, clock.t); else titleTick(clock.t);
 }
 
 tapEl.textContent = 'Tap to Begin';
@@ -77,12 +81,14 @@ function makeGame() {
   window.__game = game;
 }
 
-async function begin(fresh) {
+async function begin(fresh, viaCine = false) {
   if (started) return; started = true;
+  if (cine) { cine.dispose(); cine = null; }
   audio.unlock();
   titleEl.classList.add('out');
   setTimeout(() => titleEl.classList.add('hidden'), 1500);
   makeGame();
+  if (viaCine) { game._fade = 0; eng.post.comp.uniforms.uFade.value = 0; } // cinematic New Game: start under black
   if (QA && Q.get('loop')) { game.wipeSave(); game.save.loop = +Q.get('loop') || 1; game.save.f.f_spawned = true; }
   else if (fresh || !saved) game.wipeSave();
   else game.save = saved;
@@ -91,6 +97,9 @@ async function begin(fresh) {
   audio.preload(['flashlight_on', 'flashlight_off', 'door_latch', 'maglock_release', 'footstep_walk_1', 'bay_room_tone', 'corridor_dread_bed', 'title_theme'].filter((id) => audio.cue(id)));
   last = performance.now(); acc = 0;
   requestAnimationFrame(playLoop);
+  if (viaCine) { // hold black (>= 1.5 s since the press incl. the 1.2 s fade), then fade into the level over 2.0 s
+    setTimeout(() => { const t0 = performance.now(); const ramp = () => { if (!game) return; const u = (performance.now() - t0) / 2000; if (u >= 1) { delete game._fade; return; } game._fade = Math.max(0, u); requestAnimationFrame(ramp); }; requestAnimationFrame(ramp); }, 1500);
+  }
 }
 
 function playLoop(now) {
@@ -146,6 +155,15 @@ if (freshBoot) {
 } else if (QA && Q.get('loop')) {
   titleEl.classList.add('hidden', 'out');
   begin(false);
+} else if (Q.get('cine') !== '0') {
+  // first launch: narrated intro once (no UI), then the menu loop; later launches go straight to the menu loop
+  const seen = introSeen() && Q.get('intro') !== '1';
+  cine = new Cinematic({ eng, audio, titleEl, hasContinue: resumeSave, onStart: (fresh) => begin(fresh, true) });
+  window.__cine = cine;
+  const pick = (fresh) => (ev) => { ev.preventDefault(); ev.stopPropagation(); if (cine) cine.startGame(fresh); };
+  if (contEl) contEl.addEventListener('pointerdown', pick(false));
+  if (newEl) newEl.addEventListener('pointerdown', pick(true));
+  if (seen) cine.playMenu(); else cine.playIntro();
 } else if (resumeSave) {
   if (contEl) contEl.addEventListener('pointerdown', onContinue);
   if (newEl) newEl.addEventListener('pointerdown', onNew);

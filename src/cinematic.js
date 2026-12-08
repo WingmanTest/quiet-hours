@@ -1,0 +1,279 @@
+// Title cinematic (story/title_cinematic_storyboard.md DRAFT v2): PART 1 = 68 s narrated INTRO (plays once, no UI),
+// PART 2 = 60 s MAIN MENU b-roll loop with QUIET HOURS + New Game (+ Continue) overlaid. Interior shots are rendered
+// in-engine through the existing wing (baseline Loop-1 state, L1_intake, flashlight off); exterior shots use the
+// separate low-poly EXT set (exterior.js). Transitions: dip through dark (uFade), slow dissolve (frozen outgoing frame
+// over the live incoming shot: 1 extra full-screen quad), K0 hold at the hand-off / loop seam.
+// Audio: everything runs on a private 'cine' bus into the game's master; it fades in over 1.0 s on the first tap
+// (iOS needs a gesture) from the current timeline position. Skip: hidden; 2+ taps within 1.5 s reveal it (§4.2).
+import * as THREE from 'three';
+import { Exterior, EXT_PRESET } from './exterior.js';
+
+export const INTRO_LEN = 68.0, MENU_LEN = 60.0;
+// 'seen' flag: deliberately NOT qh-prefixed, because Game.wipeSave() (New Game) clears every /^qh/i localStorage key
+export const SEEN_KEY = 'quiet_hours_intro_seen';
+export function introSeen() { try { return localStorage.getItem(SEEN_KEY) === '1' || localStorage.getItem('qh_intro_seen') === '1'; } catch (e) { return false; } }
+const D2R = Math.PI / 180;
+const dB = (d) => Math.pow(10, d / 20);
+const clamp01 = (x) => Math.max(0, Math.min(1, x));
+const ease = (u) => { u = clamp01(u); return 0.5 * u + 0.5 * u * u * (3 - 2 * u); }; // gentle in/out, never a hard start
+const L = (a, b, u) => a + (b - a) * u;
+// move(x0,y0,z0,yaw0,pitch0 -> x1,y1,z1,yaw1,pitch1) in degrees (yaw 0 = north/-Z, +90 = west, 180 = south)
+const mv = (a, b) => (u) => { const e = ease(u); return [L(a[0], b[0], e), L(a[1], b[1], e), L(a[2], b[2], e), L(a[3], b[3], e), L(a[4], b[4], e)]; };
+
+// out: transition into the NEXT shot. 'dip' 2.0 s (1.0 down + 1.0 up), 'dis' 1.5 s slow dissolve, 'hold' none.
+const K0 = [3.0, 2.6, 47.5, 0, -4];
+const INTRO = [
+  { id: 'I1', t0: 0, t1: 12, ext: true, cam: mv([4, 4.6, 58, -1.0, 6.0], [4, 3.0, 56.5, 0.5, 3.0]), out: 'dis', bed: 'ext' },
+  { id: 'I2', t0: 12, t1: 21, cam: mv([0.75, 1.57, 0.95, 180, -1], [-0.35, 1.57, 0.6, 180, -1]), out: 'dip', bed: 'int' },
+  { id: 'I3', t0: 21, t1: 31, cam: mv([-0.75, 1.5, -1.75, -90, -6], [-0.75, 1.5, -3.05, -90, -6]), out: 'dip', bed: 'int' },
+  { id: 'I4', t0: 31, t1: 41, cam: mv([0, 1.57, 1.6, 0, 0], [0, 1.57, 0.2, 0, 0]), out: 'dis', bed: 'int' },
+  { id: 'I5', t0: 41, t1: 49, cam: mv([0.75, 1.35, -6.75, 52, 4], [0.25, 1.35, -7.35, 56, 4]), out: 'dip', bed: 'int' },
+  { id: 'I6', t0: 49, t1: 56, cam: mv([0.35, 0.55, -2.55, 8, -25], [0.35, 0.55, -2.76, 8, -25]), out: 'dis', bed: 'int' },
+  { id: 'I7', t0: 56, t1: 68, ext: true, cam: mv([3, 2.6, 48.0, 0, -4], K0), out: 'hold', bed: 'ext' },
+];
+const MENU = [
+  { id: 'M1', t0: 0, t1: 14, ext: true, cam: mv(K0, [3, 2.6, 47.15, 0.5, -4]), out: 'dis', bed: 'ext' },
+  { id: 'M2', t0: 14, t1: 24, cam: mv([0, 1.57, -3.0, 180, -8], [0, 1.57, -1.2, 180, -8]), out: 'dip', bed: 'int', doors: { V1: 88 } },
+  { id: 'M3', t0: 24, t1: 33, cam: mv([-0.6, 1.45, -2.9, -52, 0], [-0.25, 1.45, -3.35, -56, 0]), out: 'dip', bed: 'int' },
+  { id: 'M4', t0: 33, t1: 43, cam: mv([0.7, 1.42, -13.75, -148, -9], [1.0, 1.42, -13.45, -155, -9]), out: 'dip', bed: 'int', expMul: 3.0 },
+  { id: 'M5', t0: 43, t1: 52, cam: mv([0.3, 1.57, -8.6, 0, 0], [0.3, 1.57, -10.0, 0, 0]), out: 'dis', bed: 'int' },
+  { id: 'M6', t0: 52, t1: 60, ext: true, cam: mv([3, 2.6, 47.0, 0, -4], K0), out: 'hold', bed: 'ext' },
+];
+// narration (§3): file start = line start - 0.10 s lead (every file has 0.10 s of silence before its first sound)
+const VO = [['INTRO-01', 3.5], ['INTRO-02', 7.1], ['INTRO-03', 12.0], ['INTRO-04', 16.4], ['INTRO-05', 23.3], ['INTRO-06', 30.1], ['INTRO-07', 33.7],
+  ['INTRO-08', 40.5], ['INTRO-09', 46.3], ['INTRO-10', 51.5], ['INTRO-11', 58.1]].map(([id, t]) => ({ id, t: t - 0.10 }));
+const SPOT_INTRO = [[15.0, 'door_creak_1', -26], [34.0, 'drip_distant_2', -20], [44.0, 'settle_creak_2', -24]];
+const SPOT_MENU = [[18.0, 'door_creak_2', -27], [21.0, 'drip_distant_3', -21], [28.0, 'settle_creak_1', -24], [38.0, 'tape_transport_click', -24]];
+const LVL = { ext: -22, int: -20, music: -14 };
+
+const CSS = `
+#title.cine { display: block; transition: opacity 1.4s; }
+#title.cine-boot h1, #title.cine-boot #tChoices, #title.cine-boot #tHead, #title.cine-boot::before { transition: none !important; }
+#title.cine #tWrap { margin: 0; position: absolute; inset: 0; pointer-events: none; }
+#title.cine #tTap, #title.cine #tLoad { display: none !important; }
+#title.cine h1 { position: absolute; left: 0; right: 0; top: 38%; transform: translateY(-50%); opacity: 0; transition: opacity 2s ease; }
+#title.cine #tChoices { position: absolute; left: 0; right: 0; top: 46%; transform: translateY(-50%); margin: 0; gap: 6px; opacity: 0; transition: opacity 2s ease; pointer-events: none; }
+#title.cine.has-cont #tChoices { top: 45.7%; }
+#title.cine #tNew { font-size: 12px; letter-spacing: .3em; color: #eeeae4; opacity: 1; animation: breathe 3.2s ease-in-out infinite; }
+#title.cine.has-cont #tNew { font-size: 11px; letter-spacing: .26em; color: #d8d3cc; animation: none; opacity: .82; }
+#title.cine #tHead { position: absolute; left: 0; right: 0; top: 56%; margin: 0; opacity: 0; transition: opacity 2s ease; }
+#title.cine::before { content: ""; position: absolute; left: -10%; right: -10%; top: 24%; height: 34%; background: radial-gradient(ellipse at 50% 50%, rgba(0,0,0,0.22), rgba(0,0,0,0) 68%); opacity: 0; transition: opacity 2s ease; pointer-events: none; }
+#title.cine.m-title h1, #title.cine.m-title::before { opacity: 1; }
+#title.cine.m-new #tChoices { opacity: 1; pointer-events: auto; }
+#title.cine.m-new #tWrap { pointer-events: auto; }
+#title.cine.m-head #tHead { opacity: 1; }
+#title.cine.m-quick h1, #title.cine.m-quick #tChoices, #title.cine.m-quick #tHead, #title.cine.m-quick::before { transition-duration: .6s; }
+#title.cine.m-gone h1, #title.cine.m-gone #tChoices, #title.cine.m-gone #tHead, #title.cine.m-gone::before { opacity: 0 !important; pointer-events: none !important; transition-duration: .6s; }
+#cSkip { position: fixed; right: calc(24px + var(--sar)); bottom: calc(28px + var(--sab)); min-width: 64px; min-height: 44px; padding: 0 0 0 .3em; border: 0; background: none;
+  font: 300 11px "Helvetica Neue", Helvetica, Arial, sans-serif; letter-spacing: .3em; color: #c9c4c0; text-shadow: 0 1px 1px #1a1a1c; opacity: 0; pointer-events: none;
+  transition: opacity .6s ease-out; z-index: 12; touch-action: none; -webkit-tap-highlight-color: transparent; }
+#cSkip.on { opacity: .6; pointer-events: auto; }
+#cSkip.off { transition: opacity 1s ease-in; }
+#cSkip.gone { transition: opacity .3s; opacity: 0 !important; pointer-events: none !important; }
+`;
+
+// inject the cinematic title CSS at import time, so main.js can hide the stock title (zero chrome) while the wing loads
+const styleEl = document.createElement('style'); styleEl.id = 'cineCss'; styleEl.textContent = CSS; document.head.appendChild(styleEl);
+
+export class Cinematic {
+  constructor({ eng, audio, titleEl, hasContinue, onStart }) {
+    Object.assign(this, { eng, audio, titleEl, hasContinue, onStart });
+    this.mode = 'idle'; this.t = 0; this.snowT = 0; this.fade = 1; this.extraFade = 1; this.shot = null; this.dis = null; this.audioOn = false; this.voFired = new Set(); this.spotsFired = new Set();
+    this.lastMenuT = 0; this.menuLoops = 0; this.taps = []; this.skipHideAt = 0; this.wall = 0; this.events = []; this.disposed = false;
+    this.styleEl = styleEl; titleEl.classList.add('cine'); requestAnimationFrame(() => requestAnimationFrame(() => titleEl.classList.remove('cine-boot'))); if (hasContinue) titleEl.classList.add('has-cont');
+    document.getElementById('tChoices').classList.remove('hidden');
+    const cont = document.getElementById('tContinue'); if (cont) cont.classList.toggle('hidden', !hasContinue);
+    const sk = document.createElement('button'); sk.id = 'cSkip'; sk.type = 'button'; sk.textContent = 'Skip'; sk.setAttribute('aria-label', 'Skip intro'); document.body.appendChild(sk); this.skipEl = sk;
+    sk.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); this._unlockAudio(); if (sk.classList.contains('on')) this.skip(); });
+    this._onTap = (e) => this._tap(e); document.addEventListener('pointerdown', this._onTap, true);
+    // EXT set + dissolve resources
+    const r = eng.renderer; this.ext = new Exterior({ renderer: r, aspect: eng.camera.aspect, bh: eng.bh });
+    this.snapRT = new THREE.WebGLRenderTarget(eng.bw, eng.bh, { type: THREE.UnsignedByteType, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });
+    const C = eng.post.comp;
+    this.snapMat = new THREE.ShaderMaterial({ uniforms: C.uniforms, vertexShader: C.vertexShader, defines: { ...(C.defines || {}) }, depthTest: false, depthWrite: false,
+      fragmentShader: C.fragmentShader.replace('#include <colorspace_fragment>', 'gl_FragColor = sRGBTransferOETF(gl_FragColor);') });
+    this.ovMat = new THREE.ShaderMaterial({ uniforms: { tSnap: { value: this.snapRT.texture }, uA: { value: 0 } }, transparent: true, depthTest: false, depthWrite: false,
+      vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`,
+      fragmentShader: `uniform sampler2D tSnap; uniform float uA; varying vec2 vUv; void main(){ gl_FragColor = vec4(texture2D(tSnap, vUv).rgb, uA); }` });
+    const qg = new THREE.BufferGeometry(); qg.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3)); qg.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 2, 0, 0, 2], 2));
+    this.ovQuad = new THREE.Mesh(qg, this.ovMat); this.ovQuad.frustumCulled = false; this.ovScene = new THREE.Scene(); this.ovScene.add(this.ovQuad); this.ovCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+    // Post.render() ends with pass(comp, null); redirect that one pass into the snapshot target while capturing
+    const post = eng.post, orig = post.pass.bind(post); this._origPass = orig;
+    post.pass = (mat, target) => (this._capture && mat === post.comp && target === null) ? orig(this.snapMat, this.snapRT) : orig(mat, target);
+    this._onResize = () => { this.ext.setAspect(eng.camera.aspect); this.snapRT.setSize(eng.bw, eng.bh); };
+    window.addEventListener('resize', this._onResize);
+    this._precompile();
+  }
+  _precompile() { // compile the EXT programs + the snapshot variant up front so the first dissolve never hitches
+    const e = this.eng; try { e.renderer.compile(this.ext.scene, this.ext.camera); this._render(MENU[0], 0, 0, true); this._render(MENU[1], 0, 0, true); } catch (err) { window.__errors && window.__errors.push('cine precompile: ' + (err && err.message || err)); }
+  }
+  // ------------------------------------------------------------------------------------------------ modes
+  playIntro() { this.mode = 'intro'; this.t = 0; this.shot = null; this.ev('intro'); }
+  playMenu(fromSkip = false) {
+    this.mode = 'menu'; this.t = 0; this.menuStart = this.wall; this.shot = null; this.dis = null;
+    try { localStorage.setItem(SEEN_KEY, '1'); } catch (e) {}
+    const T = this.titleEl; T.classList.remove('m-gone'); this.skipEl.classList.add('gone'); this.skipEl.classList.remove('on');
+    this._menuTimers(0.0);
+    if (this.audioOn) this._menuAudio(0);
+    this.ev('menu');
+  }
+  _menuTimers(delay) {
+    const T = this.titleEl; clearTimeout(this._mt1); clearTimeout(this._mt2); clearTimeout(this._mt3); clearTimeout(this._mt4);
+    this._mt1 = setTimeout(() => T.classList.add('m-title'), delay * 1000);
+    this._mt2 = setTimeout(() => T.classList.add('m-new', 'm-head'), (delay + 1.0) * 1000);
+    this._mt3 = setTimeout(() => T.classList.remove('m-head'), (delay + 1.0 + 8.0) * 1000);
+  }
+  skip() {
+    if (this.mode !== 'intro' || this.skipping) return; this.skipping = true; this.ev('skip');
+    this.skipEl.classList.add('gone'); this.skipEl.classList.remove('on');
+    if (this.audioOn) { if (this.mus) { try { this.mus.stop(0.8); } catch (e) {} this.mus = null; } this.audio.stopVo(0.5); for (const h of this.voHandles || []) { try { h.stop(0.5); } catch (e) {} } this.voHandles = []; this._fadeAll(0.8); }
+    this.skipT = 0; // 0..0.8 s fade to near-black, then menu at K0 fades up over 1.2 s
+  }
+  startGame(fresh) {
+    if (this.mode === 'leaving' || this.disposed) return; this.ev('newgame'); this._unlockAudio();
+    this.mode = 'leaving'; this.leaveT = 0; this.titleEl.classList.add('m-gone');
+    if (this.audioOn) this._fadeAll(1.5, true);
+    this.leaveFresh = fresh;
+  }
+  // ------------------------------------------------------------------------------------------------ input
+  _tap(e) {
+    if (this.disposed) return;
+    this._unlockAudio();
+    if (this.mode !== 'intro' || this.skipping || e.target === this.skipEl) return;
+    const now = performance.now() / 1000; this.taps = this.taps.filter((x) => now - x < 1.5); this.taps.push(now);
+    if (this.skipEl.classList.contains('on')) this.skipHideAt = now + 4.0;
+    else if (this.taps.length >= 2) { this.skipEl.classList.remove('off'); this.skipEl.classList.add('on'); this.skipHideAt = now + 4.0; this.ev('skipShown'); }
+  }
+  // ------------------------------------------------------------------------------------------------ audio
+  _unlockAudio() {
+    if (this.audioOn || this.disposed) return; const A = this.audio;
+    try { A.unlock(); } catch (e) { return; }
+    if (!A.ctx) return; this.audioOn = true;
+    const c = A.ctx; this.bus = c.createGain(); this.bus.gain.value = 0; this.bus.connect(A.master); A.bus.cine = this.bus;
+    this.bus.gain.setValueAtTime(0, c.currentTime); this.bus.gain.linearRampToValueAtTime(1, c.currentTime + 1.0);
+    A.preload(['amb_wind_outside', 'corridor_dread_bed', 'title_theme', ...VO.map((v) => v.id)].filter((id) => A.cue(id)));
+    this.beds = { ext: A.play('amb_wind_outside', { bus: 'cine', loop: true, gain: -60 }), int: A.play('corridor_dread_bed', { bus: 'cine', loop: true, gain: -60 }) };
+    if (this.mode === 'intro') { for (const v of VO) if (v.t < this.t - 0.05) this.voFired.add(v.id); for (const s of SPOT_INTRO) if (s[0] < this.t) this.spotsFired.add('i' + s[0]); this._music(this.t - 2.0); }
+    else if (this.mode === 'menu') this._menuAudio(this.t);
+    this.ev('audio');
+  }
+  _music(off) {
+    if (!this.audioOn || off >= 41.5) return; if (this.mus) { try { this.mus.stop(0.5); } catch (e) {} }
+    const A = this.audio, c = A.ctx; this.mus = A.play('title_theme', { bus: 'cine', gain: LVL.music, when: c.currentTime + Math.max(0, -off), offset: Math.max(0, off) });
+  }
+  _menuAudio(tm) { this.spotsFired.clear(); this._music(tm - 6.0); }
+  _fadeAll(sec, kill = false) {
+    if (!this.audioOn) return; const c = this.audio.ctx, g = this.bus.gain, t = c.currentTime;
+    g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(0.0001, t + sec);
+    if (!kill) { g.setValueAtTime(0.0001, t + sec + 0.05); g.linearRampToValueAtTime(1, t + sec + 1.25); this._refireAfter = t + sec + 0.05; }
+  }
+  _audioTick(shot) {
+    if (!this.audioOn) return; const A = this.audio, c = A.ctx, t = this.t;
+    let voOn = false;
+    if (this.mode === 'intro' && !this.skipping) {
+      for (const v of VO) {
+        const cue = A.cue(v.id); const dur = cue ? cue.duration_sec : 4;
+        if (t >= v.t - 0.1 && t < v.t + dur) voOn = true;
+        if (!this.voFired.has(v.id) && t >= v.t - 0.35) { this.voFired.add(v.id); const h = A.play(v.id, { bus: 'cine', when: c.currentTime + Math.max(0, v.t - t) }); if (h) { (this.voHandles = this.voHandles || []).push(h); this.ev('vo:' + v.id); } }
+      }
+      for (const [st, id, g] of SPOT_INTRO) if (!this.spotsFired.has('i' + st) && t >= st) { this.spotsFired.add('i' + st); A.play(id, { bus: 'cine', gain: g }); }
+      // tinnitus: faint from 0:30, +2 dB under N10, settles after (corrT 24 = inside the ring cycle's held stretch)
+      const ring = t < 30 ? 0 : (t > 51.0 && t < 57.5 ? 0.27 : 0.21); A.setRing(ring, 0, 24);
+    } else if (this.mode === 'menu') {
+      for (const [st, id, g] of SPOT_MENU) if (!this.spotsFired.has('m' + st) && t >= st) { this.spotsFired.add('m' + st); A.play(id, { bus: 'cine', gain: g }); }
+      A.setRing(0.2, 0, 24);
+    }
+    const duck = voOn ? 1 : 0; if (duck !== this._duck) { this._duck = duck; this.ev('duck:' + duck); }
+    const tc = duck ? 0.08 : 0.2;
+    const ext = shot && shot.bed === 'ext' ? 1 : 0; const xf = this.dis ? clamp01(this.dis.u) : 1; const extW = this.dis ? L(this.dis.from === 'ext' ? 1 : 0, ext, xf) : ext;
+    const w = (x) => (x < 0.001 ? -60 : 20 * Math.log10(x));
+    if (this.beds.ext) this.beds.ext.setGain(LVL.ext - 3 * duck + w(extW), tc);
+    if (this.beds.int) this.beds.int.setGain(LVL.int - 3 * duck + w(1 - extW), tc);
+    if (this.mus) this.mus.setGain(LVL.music - 4 * duck, tc);
+  }
+  // ------------------------------------------------------------------------------------------------ frame
+  _shotAt(list, t) { for (const s of list) if (t < s.t1) return s; return list[list.length - 1]; }
+  _pose(cam, p) { cam.position.set(p[0], p[1], p[2]); cam.rotation.set(p[4] * D2R, p[3] * D2R, 0); }
+  _render(shot, t, time, capture = false) {
+    const e = this.eng, u = clamp01((t - shot.t0) / (shot.t1 - shot.t0)), p = shot.cam(u);
+    this._capture = capture;
+    try {
+      if (shot.ext) {
+        const ex = this.ext; this._pose(ex.camera, p); ex.update(this.snowT); e.post.setPreset(EXT_PRESET, false); e.renderer.info.reset(); e.post.render(ex.scene, ex.camera, time);
+      } else {
+        this._pose(e.camera, p); e.post.setPreset(e.PS, !!e.PS.glass);
+        if (shot.expMul) { e.post.comp.uniforms.uExposure.value *= shot.expMul; e.post.bright.uniforms.uExp.value = e.post.comp.uniforms.uExposure.value; }
+        const v1 = (shot.doors && shot.doors.V1) || 0; if (this._v1 !== v1) { this._v1 = v1; e.world.setDoor('V1', v1, true); }
+        e.world.update(0.033);
+        e.lighting.update(0.033, time, { room: e.grid.roomRectAt(p[0], p[2]) || 'SPINE', v1Open: true, sdOpen: false, camZ: p[2] });
+        e.renderFrame(time);
+      }
+      if (!capture) { const I = e.renderer.info.render; this.stats = { calls: I.calls, tris: I.triangles }; }
+    } finally { this._capture = false; }
+  }
+  tick(_step, time) {
+    if (this.disposed) return;
+    // the timeline runs on real elapsed time (not the fixed render step) so picture stays locked to the audio clock if frames drop
+    const nowW = performance.now() / 1000; const dt = this._lastW ? Math.min(0.25, Math.max(0, nowW - this._lastW)) : 1 / 30; this._lastW = nowW;
+    this.wall += dt; this.snowT += dt; const e = this.eng, U = e.post.comp.uniforms;
+    const nowS = performance.now() / 1000;
+    if (this.skipEl.classList.contains('on') && nowS > this.skipHideAt) { this.skipEl.classList.add('off'); this.skipEl.classList.remove('on'); this.taps = []; }
+    let list, len;
+    if (this.mode === 'intro') {
+      if (this.skipping) {
+        this.skipT += dt; U.uFade.value = Math.max(0.03, 1 - this.skipT / 0.8) * this.fade;
+        const s = this.shot || INTRO[0]; this._render(s, this.t, time);
+        if (this.skipT >= 0.8) { this.skipping = false; this.playMenu(true); this.fadeUp = { t: 0, d: 1.2 }; }
+        return;
+      }
+      this.t += dt; list = INTRO; len = INTRO_LEN;
+      if (this.t >= INTRO_LEN) { this.playMenu(false); list = MENU; len = MENU_LEN; }
+    } else if (this.mode === 'menu' || this.mode === 'leaving') {
+      this.t += dt; list = MENU; len = MENU_LEN;
+      if (this.t >= MENU_LEN) { this.t -= MENU_LEN; this.menuLoops++; this.shot = null; if (this.audioOn && this.mode === 'menu') this._menuAudio(this.t); }
+    } else return;
+    const t = this.t, shot = this._shotAt(list, t);
+    // shot change: slow dissolve = capture the outgoing frame, overlay it fading 1 -> 0 over 1.5 s
+    if (this.shot && shot !== this.shot) {
+      if (this.shot.out === 'dis') { this._render(this.shot, this.shot.t1 - 0.001, time, true); this.dis = { u: 0, d: 1.5, from: this.shot.bed }; }
+      else this.dis = null;
+      this.ev('shot:' + shot.id);
+    } else if (!this.shot) this.ev('shot:' + shot.id);
+    const prev = this.shot; this.shot = shot;
+    // picture fade: dips through dark at 'dip' boundaries, fade up from black at the start of I1
+    let f = 1;
+    if (shot.out === 'dip') f = Math.min(f, Math.max(0.03, (shot.t1 - t) / 1.0));
+    const pi = list.indexOf(shot) - 1, pv = pi >= 0 ? list[pi] : null;
+    if (pv && pv.out === 'dip') f = Math.min(f, Math.max(0.03, (t - shot.t0) / 1.0));
+    if (list === INTRO && shot.id === 'I1') f = Math.min(f, clamp01(t / 2.5));
+    if (this.fadeUp) { this.fadeUp.t += dt; f *= clamp01(this.fadeUp.t / this.fadeUp.d); if (this.fadeUp.t >= this.fadeUp.d) this.fadeUp = null; }
+    if (this.mode === 'leaving') { this.leaveT += dt; f *= Math.max(0, 1 - this.leaveT / 1.2); }
+    this.fade = f; U.uFade.value = f;
+    this._render(shot, t, time);
+    if (this.dis) {
+      this.dis.u += dt / this.dis.d; const a = 1 - ease(this.dis.u);
+      if (a <= 0.001) this.dis = null;
+      else { const r = e.renderer, ac = r.autoClear; r.autoClear = false; this.ovMat.uniforms.uA.value = a * (this.mode === 'leaving' ? f : 1); r.setRenderTarget(null); r.render(this.ovScene, this.ovCam); r.autoClear = ac; }
+    }
+    this._audioTick(shot);
+    // New Game: 1.2 s to black, hold under black (>= 1.5 s total) while the game is created, then the caller fades the level in
+    if (this.mode === 'leaving' && this.leaveT >= 1.2 && !this.started) { this.started = true; U.uFade.value = 0; const fresh = this.leaveFresh; setTimeout(() => this.onStart && this.onStart(fresh), 0); }
+  }
+  ev(s) { this.events.push([+this.wall.toFixed(2), s]); if (this.events.length > 200) this.events.shift(); }
+  qa() { return { mode: this.mode, t: +this.t.toFixed(2), shot: this.shot && this.shot.id, skipVisible: this.skipEl.classList.contains('on'), audio: this.audioOn, fade: +this.fade.toFixed(3), events: this.events.slice(-40), dis: !!this.dis, stats: this.stats, menuLoops: this.menuLoops }; }
+  dispose() {
+    if (this.disposed) return; this.disposed = true;
+    document.removeEventListener('pointerdown', this._onTap, true); window.removeEventListener('resize', this._onResize);
+    clearTimeout(this._mt1); clearTimeout(this._mt2); clearTimeout(this._mt3);
+    delete this.eng.post.pass; // restore the prototype method
+    if (this._v1) this.eng.world.setDoor('V1', 0, true);
+    if (this.audioOn) {
+      const kill = () => { for (const h of [this.beds.ext, this.beds.int, this.mus, ...(this.voHandles || [])]) if (h) { try { h.stop(0.2); } catch (e) {} } try { this.bus.disconnect(); } catch (e) {} delete this.audio.bus.cine; };
+      setTimeout(kill, 1600);
+    }
+    this.ext.dispose(); this.snapRT.dispose(); this.snapMat.dispose(); this.ovMat.dispose(); this.ovQuad.geometry.dispose();
+    this.skipEl.remove(); this.ext = null;
+    // keep the cine title styling until the title has faded out (main.js hides it after 1.5 s), then restore the stock title
+    setTimeout(() => { this.styleEl.remove(); this.titleEl.classList.remove('cine', 'has-cont', 'm-title', 'm-new', 'm-head', 'm-gone'); }, 2000);
+  }
+}

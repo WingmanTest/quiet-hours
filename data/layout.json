@@ -1,5 +1,5 @@
 {
- "rev": 2,
+ "rev": "2.1",
  "units": "m",
  "axes": "right-handed, Y up, North=-Z, East=+X",
  "eye_height": 1.57,
@@ -133,7 +133,7 @@
   },
   {
    "id": "TR9",
-   "label": "TAPE ROOM (BURNT)",
+   "label": "TAPE ROOM (BURNT, SEALED)",
    "rect": [
     -6.8,
     -25.6,
@@ -566,7 +566,7 @@
   },
   {
    "id": "TR9",
-   "label": "Burnt tape room (from Room 9)",
+   "label": "Burnt tape room (from Room 9): SEALED in every loop, never opens, no interaction",
    "cut": [
     -4.8,
     -21.75,
@@ -586,8 +586,8 @@
     0,
     -1
    ],
-   "unlock": "L7",
-   "kind": "door"
+   "unlock": "SEALED",
+   "kind": "sealed"
   }
  ],
  "sealed_doors": [
@@ -1495,6 +1495,19 @@
    12.0,
    20.0
   ]
+ },
+ "tr9_sealed": {
+  "door": "TR9",
+  "state": "sealed in every loop (L1-L7 and epilogue)",
+  "interaction": false,
+  "present_all_loops": true,
+  "role": "sealed burn source",
+  "loop7_doorway": {
+   "reads": "black",
+   "look": "cracked / charred frame, no door leaf, no handle on the Room 9 side",
+   "behind": "black void card, single-sided, unlit, at z = -21.78 (0.03 m north of the frame's north face)"
+  },
+  "interior": "none built: no dressing, no ceiling or floor detail; collision blocked at the doorway"
  },
  "head_count_board": [
   -1.4,

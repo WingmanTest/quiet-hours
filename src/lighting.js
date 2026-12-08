@@ -67,6 +67,19 @@ vec4 qhOut(vec3 c, float a){ if (qhBad(c.r) || qhBad(c.g) || qhBad(c.b) || qhBad
 const N3 = `float h(vec3 p){ vec3 p3 = fract(p * 0.1031); p3 += dot(p3, p3.zyx + 31.32); return fract((p3.x + p3.y) * p3.z); }
 float n3(vec3 p){ vec3 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f); return mix(mix(mix(h(i),h(i+vec3(1,0,0)),f.x),mix(h(i+vec3(0,1,0)),h(i+vec3(1,1,0)),f.x),f.y),mix(mix(h(i+vec3(0,0,1)),h(i+vec3(1,0,1)),f.x),mix(h(i+vec3(0,1,1)),h(i+vec3(1,1,1)),f.x),f.y),f.z); }`;
 
+// Per-fixture tone (deterministic, keyed by fixture id): each ceiling fixture gets its own colour temperature and brightness so the
+// abandoned wing never reads as one uniform install. tint multiplies the loop's fluor.color (linear), iMul scales its output (all <= 1:
+// the wing only gets dimmer). Zero-green rule holds: cool tones stay B >= R >= G, the faded warm one is R > G > B (#e4d8cc-ish).
+// 'burnout' = the faded warm tube in Loops 1-2: slight sag plus a rare, slow dip (~every 8-17 s), never a strobe.
+export const FIXTURE_TONES = {
+  FX0: { tone: 'cool', tint: [1.0, 1.0, 1.0], iMul: 0.9 },             // healthy cool fluorescent (#e4e3ee)
+  FX1: { tone: 'warm', tint: [1.0, 0.894, 0.706], iMul: 0.68, burnout: true }, // faded warm white, burning out
+  FX2: { tone: 'cold', tint: [0.85, 0.85, 0.96], iMul: 0.8 },          // old blue-ish tube, dimmer
+  FX3: { tone: 'cool_dim', tint: [0.92, 0.92, 1.02], iMul: 0.78 },     // tired cool white
+  FXL: { tone: 'cold', tint: [0.88, 0.88, 0.96], iMul: 0.72 },         // east-leg troffer, dim cold
+};
+const CAGE_TONE = { tone: 'cage', tint: [1, 1, 1], iMul: 1 };
+const WARM_ABS = COL('#e4d8cc'); // faded warm white, zero-green compliant (R > G > B, r - g = 12)
 const SIDE_FILL = new Set(['LIN', 'NS', 'AUD', 'AUDC', 'UT', 'BAY', 'LEG', 'JAN']); const FILL_I = 1.1;
 export class Lighting {
   constructor({ scene, camera, world, tier, tierName, pr, bh }) {
@@ -76,6 +89,9 @@ export class Lighting {
     this.pool = []; for (let k = 0; k < POOL; k++) { const l = new THREE.PointLight(0xffffff, 0, 9, 2); l.position.set(0, -50, 0); scene.add(l); this.pool.push({ l, fix: null }); }
     this.accent = new THREE.PointLight(0xffffff, 0, 8, 2); this.accent.position.set(0, -50, 0); scene.add(this.accent);
     this.key = null;
+    // Audio hook: called every frame for every ceiling fixture. Default no-op; audio sets lighting.onFixtureIntensity = (id, v, pos, tone) => {}.
+    this.onFixtureIntensity = null;
+    for (const f of world.fixtures) { const T0 = f.kind === 'cage' ? CAGE_TONE : (FIXTURE_TONES[f.id] || FIXTURE_TONES.FX0); f.fixtureId = f.id; f.tone = T0.tone; f.toneTint = T0.tint; f.iMul = T0.iMul; f.burnout = !!T0.burnout; f.seed = hash([...f.id].reduce((a, c) => a * 31 + c.charCodeAt(0), 7) % 9973); f.tc = new THREE.Color(); }
     if (this.cine && tier.keyShadow) { const k = new THREE.SpotLight(0xffffff, 0, 14, 1.3, 0.85, 2); k.castShadow = true; k.shadow.mapSize.set(tier.keyShadow, tier.keyShadow); k.shadow.camera.near = 0.1; k.shadow.camera.far = 14; k.shadow.bias = -0.0008; k.shadow.normalBias = 0.03; k.shadow.radius = tier.shadowRadius.key; k.position.set(0, -50, 0); scene.add(k); scene.add(k.target); this.key = k; }
     // flashlight
     const fl = new THREE.SpotLight(0xecebf6, 0, 24, 0.46, 0.55, 2); fl.map = makeCookie(tier.flash.crispCookie);
@@ -202,6 +218,7 @@ export class Lighting {
     if (f.kind === 'cage') return 1;
     if (f.id === 'FXL') return PS.fluor.fixtures.some((x) => x > 0) ? 0.8 * (0.95 + 0.05 * Math.sin(t * 100)) : 0;
     const k = f.fixIndex; const base = PS.fluor.fixtures[k] || 0, mode = PS.fluor.modes[k]; if (base <= 0 || mode === 'dead') return 0;
+    if (f.burnout && (this.world.loop || 1) <= 2) return base * this._burnout(f, t);
     const sl = Math.floor(t * 16 + k * 3.7), r = hash(sl + k * 11);
     if (mode === 'steady') return base;
     if (mode === 'breath') return base * (1 + (PS.fluor.breathAmp || 0.15) * Math.sin(t * 6.2832 * (PS.fluor.breathHz || 0.3)));
@@ -211,7 +228,26 @@ export class Lighting {
     if (mode === 'strobe') { const ph = (t * 1.7 + k) % 4.0; return base * (ph < 0.35 ? (hash(sl * 7.3) > 0.45 ? 1.0 : 0.0) : (ph < 2.2 ? 0.0 : 0.55 + 0.1 * Math.sin(t * 100))); }
     return base;
   }
+  // faded warm tube on its way out: steady slight sag + faint 100 Hz ripple; in ~half of each ~8-17 s window, one slow dip (0.6 s) with a
+  // single weak catch before it recovers. Deterministic per fixture seed. Returns a 0..1 multiplier.
+  _burnout(f, t) {
+    const P = 10 + 8 * f.seed, c = Math.floor(t / P), ph = t - c * P, h1 = hash(c * 7.13 + f.seed * 101);
+    let v = 0.9 + 0.05 * Math.sin(t * 0.7 + f.seed * 6.0) + 0.015 * Math.sin(t * 100);
+    if (h1 > 0.5) { const d0 = 1 + (P - 3.5) * hash(c * 3.7 + f.seed * 13), u = ph - d0;
+      if (u > 0 && u < 1.1) { const e = (x) => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }; // smooth steps only
+        const dip = u < 0.35 ? e(u / 0.35) : u < 0.55 ? 1 : u < 0.64 ? 1 - 0.4 * e((u - 0.55) / 0.09) : u < 0.74 ? 0.6 + 0.4 * e((u - 0.64) / 0.1) : 1 - e((u - 0.74) / 0.36);
+        v *= 1 - 0.45 * dip; } }
+    return v;
+  }
   fixtureCd(f) { const PS = this.PS; if (f.kind === 'cage') return CAGE_I[f.id] || 1.5; const lf = PS.fluor.lightFix, ref = Math.max(0.05, PS.fluor.fixtures[lf] || 0.5); return PS.fluor.lightIntensity / ref; }
+  _fixCol(f) { // loop fluor colour x fixture tint (cached Color per fixture, no per-frame alloc)
+    const c = f.tc || (f.tc = new THREE.Color()); if (f.kind === 'cage') return c.set(CAGE_COL);
+    const tt = f.toneTint || [1, 1, 1]; c.set(this.PS.fluor.color);
+    if (f.tone === 'warm') { // faded warm white as an absolute colour (#e4d8cc), scaled down to the loop's own tube brightness so dying-tube loops
+      // (L3/L4/L6, fluor #b4b3c8) never get a brighter or pink-leaning warm (tint x dying failed zeroGreenAudit); identical to tint x fresh in L1/L2/L5/L7
+      const k = Math.min(1, c.r / WARM_ABS.r, c.g / WARM_ABS.g, c.b / WARM_ABS.b); return c.copy(WARM_ABS).multiplyScalar(k); }
+    c.r *= tt[0]; c.g *= tt[1]; c.b *= tt[2]; return c;
+  }
   // seam rule: inside a seam cell with its doors shut, only the cell's own cage lights it (identical on both sides)
   _allowed(f, ctx) {
     if (ctx.room === 'VEST' && !ctx.v1Open) return f.id === 'CGB';
@@ -238,11 +274,11 @@ export class Lighting {
       if (!p.fix) { p.l.intensity = 0; continue; }
       const f = p.fix, lv = this.fixtureLevel(f, t); const isKey = f === this.keyFix;
       p.l.position.set(f.pos.x, f.pos.y - (f.kind === 'troffer' ? 0.6 : 0.15), f.pos.z + (f.kind === 'troffer' ? 0.3 : 0));
-      p.l.color.set(f.kind === 'cage' ? CAGE_COL : PS.fluor.color); p.l.intensity = this.fixtureCd(f) * lv * (isKey ? 0.5 : 1); p.l.distance = f.kind === 'cage' ? 6 : 10;
+      p.l.color.copy(this._fixCol(f)); p.l.intensity = this.fixtureCd(f) * lv * (isKey ? 0.5 : 1) * (f.iMul ?? 1); p.l.distance = f.kind === 'cage' ? 6 : 10;
       if (isKey) keyLevel = lv;
     }
     if (this.key) {
-      if (this.keyFix) { const f = this.keyFix; this.key.color.set(PS.fluor.color); this.key.position.set(f.pos.x + 0.05, f.pos.y - 0.16, f.pos.z + 0.3); this.key.target.position.set(f.pos.x, 0, f.pos.z + 0.6); this.key.target.updateMatrixWorld(); this.key.intensity = this.fixtureCd(f) * keyLevel * 1.1; }
+      if (this.keyFix) { const f = this.keyFix; this.key.color.copy(this._fixCol(f)); this.key.position.set(f.pos.x + 0.05, f.pos.y - 0.16, f.pos.z + 0.3); this.key.target.position.set(f.pos.x, 0, f.pos.z + 0.6); this.key.target.updateMatrixWorld(); this.key.intensity = this.fixtureCd(f) * keyLevel * 1.1 * (f.iMul ?? 1); }
       else this.key.intensity = 0;
     }
     // accent (fire-panel amber / sodium / R9 bounce)
@@ -251,14 +287,15 @@ export class Lighting {
     this.paneLA.material.color.copy(COL(PS.accent.color)).multiplyScalar(PS.accent.kind === 'sodium' ? 0.35 * PS.accent.intensity * this.T.practicals.paneEmissiveMul * 0.5 : 0);
     if (this.accShaft.visible) this.accShaft.material.uniforms.uTime.value = t;
     // tubes + glows + shafts
-    const FC = COL(PS.fluor.color); let fi = [0, 0, 0, 0];
+    let fi = [0, 0, 0, 0];
     for (const f of this.world.fixtures) {
-      const lv = this.fixtureLevel(f, t); if (f.fixIndex >= 0) fi[f.fixIndex] = lv;
-      if (f.tubeMats) for (const m of f.tubeMats) { m.emissive.copy(FC); m.emissiveIntensity = Math.min(2.2, (0.02 + lv * 2.2 * this.T.practicals.tubeEmissiveMul) * (/lens/.test(m.name) ? 0.12 : 1)); }
+      const lv = this.fixtureLevel(f, t), lm = lv * (f.iMul ?? 1); if (f.fixIndex >= 0) fi[f.fixIndex] = lm;
+      if (this.onFixtureIntensity && f.fixtureId) { try { this.onFixtureIntensity(f.fixtureId, Math.max(0, Math.min(1, lm)), f.pos, f.tone); } catch (e) { /* listener must never break the frame */ } }
+      if (f.tubeMats) for (const m of f.tubeMats) { m.emissive.copy(this._fixCol(f)); m.emissiveIntensity = Math.min(2.2, (0.02 + lm * 2.2 * this.T.practicals.tubeEmissiveMul) * (/lens/.test(m.name) ? 0.12 : 1)); }
     }
     FLOOR.uFixI.value.set(...fi);
-    for (const { sp, f } of this.glows) { const lv = this.fixtureLevel(f, t); const allowed = this._allowed(f, ctx); const gI = f.kind === 'cage' ? 0.08 * (allowed ? 1 : 0.0) : lv * PS.fluor.glow * this.T.practicals.glowMul * 0.7; sp.material.color.copy(f.kind === 'cage' ? COL(CAGE_COL) : FC).multiplyScalar(gI); sp.visible = gI > 0.001; }
-    for (const { m, f } of this.shafts) { const lv = this.fixtureLevel(f, t); const u = m.material.uniforms; u.uColor.value.copy(FC).multiplyScalar(0.55 * PS.fluor.cone * this.T.practicals.shaftGain); u.uI.value = (0.5 + 0.5 * lv) * (lv > 0 ? 1 : 0); u.uTime.value = t; m.visible = lv > 0; }
+    for (const { sp, f } of this.glows) { const lv = this.fixtureLevel(f, t); const allowed = this._allowed(f, ctx); const gI = f.kind === 'cage' ? 0.08 * (allowed ? 1 : 0.0) : lv * (f.iMul ?? 1) * PS.fluor.glow * this.T.practicals.glowMul * 0.7; sp.material.color.copy(f.kind === 'cage' ? COL(CAGE_COL) : this._fixCol(f)).multiplyScalar(gI); sp.visible = gI > 0.001; }
+    for (const { m, f } of this.shafts) { const lv = this.fixtureLevel(f, t); const u = m.material.uniforms; u.uColor.value.copy(this._fixCol(f)).multiplyScalar(0.55 * PS.fluor.cone * this.T.practicals.shaftGain * (f.iMul ?? 1)); u.uI.value = (0.5 + 0.5 * lv) * (lv > 0 ? 1 : 0); u.uTime.value = t; m.visible = lv > 0; }
     // flashlight (80 ms kill, flicker, battery)
     const F = PS.flash; const target = this.flashOn ? 1 : 0; const rate = this.flashOn ? 1 / 0.06 : 1 / 0.08; this.flashLevel += Math.max(-rate * dt, Math.min(rate * dt, target - this.flashLevel));
     let bf = 1; if (F.flickerAmp > 0) bf = hash(Math.floor(t * 24)) > 0.97 ? 1 - F.flickerAmp * 3 : 1 - F.flickerAmp * 0.2 * hash(Math.floor(t * 30));
@@ -276,7 +313,7 @@ export class Lighting {
   // analytic illuminance-ish value at a point (no GPU readback): fixtures (inverse square, exp2 fog) + accent + flashlight cone
   lumAt(p, t = this.t, withFlash = true) {
     const PS = this.PS; if (!PS) return 0; let L = 0; const fd = PS.fog.density;
-    for (const f of this.world.fixtures) { const lv = this.fixtureLevel(f, t); if (lv <= 0) continue; const d2 = f.pos.distanceToSquared(p); if (d2 > 144) continue; const d = Math.sqrt(d2); L += this.fixtureCd(f) * lv / (d2 + 0.3) * Math.exp(-(fd * d) * (fd * d)); }
+    for (const f of this.world.fixtures) { const lv = this.fixtureLevel(f, t); if (lv <= 0) continue; const d2 = f.pos.distanceToSquared(p); if (d2 > 144) continue; const d = Math.sqrt(d2); L += this.fixtureCd(f) * lv * (f.iMul ?? 1) / (d2 + 0.3) * Math.exp(-(fd * d) * (fd * d)); }
     { const d2 = this.accent.position.distanceToSquared(p); L += this.accent.intensity / (d2 + 0.3); }
     if (withFlash && this.flashLevel > 0.05) {
       const fp = this._fp || (this._fp = new THREE.Vector3()), tp = this._tp || (this._tp = new THREE.Vector3()), v = this._lv || (this._lv = new THREE.Vector3());

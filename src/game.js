@@ -13,6 +13,7 @@ import { currentObjective, findingsList, syncFindings, addNote } from './objecti
 import { QuestGlow } from './questglow.js';
 import { Beats } from './beats.js';
 import { Ghost } from './ghost.js';
+import { dropAFor } from './dropa.js'; // Drop A audio: room reverb, surface footsteps, ambience layers
 const D2R = Math.PI / 180;
 const SEAM = new THREE.Vector3(6.3, -0.34, -42.3);
 const AFTER = { 'T-02': 'L2-04', 'T-03': 'L2-07', 'T-04': 'L3-07', 'T-05': 'L3-06', 'T-06': 'L5-05', 'T-07': 'L6-04' };
@@ -34,7 +35,7 @@ export class Game {
     Object.assign(this, { eng, audio, hud, input }); this.scene = eng.scene; this.camera = eng.camera; this.grid = eng.grid; this.world = eng.world; this.lighting = eng.lighting; this.assets = eng.assets; this.layout = eng.layout; this.nav = eng.nav; this.navL4 = eng.navL4; this.navBy = eng.navBy; this.LOOPS = LOOPS;
     this.player = new Player(this); this.ai = new AI(this); this.figures = new Figures(this); this.decals = new Decals(this.world, this.assets); this.puzzles = new Puzzles(this); this.questGlow = new QuestGlow(this);
     this.beats = new Beats(this); this.ghost = new Ghost(this); this.vacUntil = 0; // escalation v2: loop 2-4 environment beats, loop 4 translucent nurse
-    this.onGhostGone = (why) => { this.beats.ghostGone(); this.after(0.9, () => this.say('L4-04', { pri: 2 })); };
+    this.onGhostGone = (why) => { this.beats.ghostGone(); if (why === 'look' || why === 'beam' || why === 'near') this.after(0.9, () => this.say('L4-04', { pri: 2, onended: () => this.say('L4-05', { pri: 2 }) })); }; // L4-04 "...She was right there." only right after a real sighting flicker-out; L4-05 "Her eyes. ...They're crying ink." follows it (never from the key-ring lift)
     this.decks = { AB: new TapeDeck(audio, { pos: [2.0, 0.9, -11.3] }), NS: new TapeDeck(audio, { pos: [-2.05, 0.9, -9.3] }), dict: new TapeDeck(audio, {}) };
     this.ctxFlags = {}; this.voQ = []; this.ambQ = []; this.voCur = null; this.voSeen = new Set(); this.voLastById = {}; this.voLastEnd = -99; this.voNextAt = 0; this.lastAmbT = -99; this.entered = false; this.corrT = 0; this.runT = 0; this.loopT = 0; this.mode = 'idle'; this.vu = -20; this.vuT = -20; this.inOverlay = false; this.interactLockUntil = 0; this.timers = [];
     this._frustum = new THREE.Frustum(); this._pm = new THREE.Matrix4();
@@ -46,6 +47,7 @@ export class Game {
     this.figures.g = this; this.onFigure = (ev, f, seen) => this.figureEvent(ev, f, seen);
     this.inter = []; this._buildInteractables(); this.ringMesh = null; this.proxMap = [null, null, null, null]; this.proxHold = null; this.ringHold = 0; hud.onProx = (i, ph) => this.onProx(i, ph);
     this.menuOpen = false; this.objArmed = false; this.objPend = null; this.objPendT = 0; this.objSeen = null; hud.onMenu = (open) => (open ? this.openMenu() : this.closeMenu()); hud.onNewGame = () => this.restartFromBeginning();
+    dropAFor(this); // Drop A audio (created up front so the first footstep already uses its floor surface)
   }
   freshSave() { return { v: 1, loop: 1, f: {}, inv: {}, puz: { deck_AB: { ips: 15, vari: 0, drift: -(0.01 + Math.random() * 0.02), head: 0, reel: 'DEMO-HB' }, deck_NS: { ips: 7.5, route: 'speaker', reel: null, head: 0, swapped: false } }, samples: [], sightings: [], sub4k: false, catches: 0, wake: 0, runT: 0, ng: false, doors: {} }; }
   get loop() { return this.save.loop; }
@@ -581,6 +583,7 @@ export class Game {
     this.vuT += (-20 - this.vuT) * Math.min(1, dt * 1.2); this.vu += (this.vuT - this.vu) * Math.min(1, dt * 8);
     this.hud.setVu(!!pl.mic, this.vu);
     this.hud.setGlyph('light', this.lighting.flashOn); this.hud.setGlyph('mic', pl.mic); this.hud.setGlyph('crouch', pl.crouch || !!pl.hide);
+    dropAFor(this).update(dt); // Drop A audio fidelity (reverb / surfaces / ambience / one-shot scheduler)
     if (this.releaseT != null && this.loop < 8) {
       const k = Math.min(1, (this.runT - this.releaseT) / 1.2); const st = (Math.sin(this.runT * 17) > 0.25 || k >= 1) ? k * 0.9 : k * 0.2; this._exitSign(st);
     }
@@ -812,7 +815,7 @@ export class Game {
     this.save.inv.itm_key_ring_obs = true; this.setBoardRing(false); this.ringHold = 0;
     this.audio.play('keyring_pickup', { pos: [-5.13, 1.42, -8.6], gain: -4, own: true }); this.noise('nz_ring_clink', -5.13, -8.6);
     for (const a of this.ai.list) if (a.n === 3) a.ringTakenByPlayer = true;
-    if (this.loop === 4) this.after(1.2, () => this.say('L4-05', { pri: 2 })); // the eyes: she was seen on the translucent nurse
+    if (this.loop === 4) this.after(1.2, () => this.say('L4-08', { pri: 2 })); // approved keys line B: "So this is where they went. The hook was still swinging." [pause] "Somebody wanted me to have them."
     this.checkRelease(); this.persist();
   }
   // ------------------------------------------------------------------ L1 crossing + QA
@@ -849,6 +852,7 @@ export class Game {
         figActive: g.figures.list.filter((f) => f.loop === g.loop && f.state === 'active').length, figConsumed: g.figures.list.filter((f) => f.loop === g.loop && f.state === 'consumed').length, figMeshes: g.figures.root.children.filter((m) => m.visible).length,
         ghost: g.ghost.state, ghostVisible: g.ghost.visible, ghostPos: g.ghost.mesh ? [g.ghost.mesh.position.x, g.ghost.mesh.position.z] : null, ringOnBoard: !!g.ringOnBoard, vac: g.runT < g.vacUntil, heldBreath: !!g.ctxFlags.heldBreath,
         beats: Object.fromEntries(Object.entries(g.beats.s).filter(([k, v]) => typeof v !== 'object' || v === null)), knocked: Object.keys(g.beats.s.knocked || {}), fixMul: g.lighting.overrides.fixMul.slice(), fixForce: g.lighting.overrides.fixForce.slice() }; },
+      get dropA() { return g.dropA && g.dropA.state ? g.dropA.state() : null; }, // Drop A audio QA
       restartFromBeginning() { return g.restartFromBeginning(); },
       wipeSave() { return g.wipeSave(); },
     };

@@ -1,10 +1,12 @@
 // escalation v2 §4.4: the Loop 4 translucent nurse. Not an Attendant (no AI, no collider, no perception) and not a figure
 // (she is lit, and she is a nurse). One scripted apparition at the far end (the old fig_bg_corrB_4_3 mark), facing south:
-// pager chirp -> FX3 blinks off 0.25 s -> she is there -> seen (centre 30 % for 0.4 s, beam 0.6 s, or within 10 m) ->
+// pager chirp -> FX3 blinks off 0.25 s -> she is there -> seen (in frustum + unoccluded + centre 30 % for 0.4 s, beam 0.6 s, or within 10 m;
+// no 120 s timeout any more: an unseen nurse never flickers out and Tessa never comments) ->
 // three pulses over 0.5 s, one receding clog -> gone for good (f_L4_nurse_seen, saved). She never moves and never chases.
 import * as THREE from 'three';
 import { applyGrime } from './grime.js';
 const POS = new THREE.Vector3(0.0, 0, -32.5);
+const NEAR_M = 10; // proximity sighting radius (escalation v2 §4.4 "within 10 m")
 export class Ghost {
   constructor(g) { this.g = g; this.mesh = null; this.st = 'off'; this.t = 0; this._v = new THREE.Vector3(); }
   _build() {
@@ -46,18 +48,21 @@ outgoingLight += vec3(0.42, 0.45, 0.52) * fr * 0.85; diffuseColor.a *= (0.55 + 0
     else m.position.set(0, -100, 0);
     for (const mm of m.userData.ghostMats || []) { mm.opacity = 0.35 * alpha; if (mm.userData.sh) mm.userData.sh.uniforms.uGhostA.value = alpha; }
   }
-  // is she seen this frame? (centre 30 %, in front, line of sight from the eye)
+  // is she seen this frame? A real sighting = inside the camera frustum, not hidden by walls / doors (grid LOS raycast), the torso near
+  // screen centre (central 30 %), held for 0.4 s; OR the flashlight beam on her (also unoccluded, on screen) for 0.6 s; OR the player
+  // within NEAR_M of her. No timer can count as a sighting.
   _seen(dt) {
     const g = this.g, cam = g.camera; const c = cam.position; const d = Math.hypot(c.x - POS.x, c.z - POS.z);
-    if (d < 10) return 'near';
+    if (d < NEAR_M) return 'near';
+    cam.updateMatrixWorld(); // the camera transform was set by player.update this frame; refresh before projecting
     const p = this._v.set(POS.x, 1.15, POS.z); const los = g.grid.los(c.x, c.y, c.z, p.x, p.y, p.z, 'shape');
-    const ndc = p.clone().project(cam); const front = ndc.z < 1 && ndc.z > -1;
-    if (los && front && Math.abs(ndc.x) <= 0.30 && Math.abs(ndc.y) <= 0.30) this.seenT += dt; else this.seenT = Math.max(0, this.seenT - dt * 0.5);
-    if (los && g.lighting.flashOn && g.lighting.flashLinger(p) > 0) this.beamT += dt; else this.beamT = Math.max(0, this.beamT - dt * 0.5);
+    const ndc = p.clone().project(cam); const onScreen = ndc.z > -1 && ndc.z < 1 && Math.abs(ndc.x) <= 1 && Math.abs(ndc.y) <= 1;
+    const centred = onScreen && Math.abs(ndc.x) <= 0.30 && Math.abs(ndc.y) <= 0.30;
+    if (los && centred) this.seenT += dt; else this.seenT = Math.max(0, this.seenT - dt * 0.5);
+    if (los && onScreen && g.lighting.flashOn && g.lighting.flashLinger(p) > 0) this.beamT += dt; else this.beamT = Math.max(0, this.beamT - dt * 0.5);
     if (this.seenT >= 0.4) return 'look'; if (this.beamT >= 0.6) return 'beam';
     return null;
   }
-  inView() { const g = this.g; const p = this._v.set(POS.x, 1.0, POS.z); return g._frustum && g._frustum.containsPoint(p) && g.grid.los(g.camera.position.x, g.camera.position.y, g.camera.position.z, p.x, p.y, p.z, 'shape'); }
   update(dt) {
     if (!this.active) return; const g = this.g, pl = g.player, O = g.lighting.overrides; this.t += dt;
     if (g.mode !== 'play') return;
@@ -69,7 +74,8 @@ outgoingLight += vec3(0.42, 0.45, 0.52) * fr * 0.85; diffuseColor.a *= (0.55 + 0
       case 'blink': if (this.t >= 0.25) { this.st = 'there'; this.t = 0; this.seenT = 0; this.beamT = 0; this._show(true); O.fixForce[3] = 0.22; this.appearT = g.runT; } break; // FX3 comes back low: she is backlit by the exit pane
       case 'there': {
         const why = this._seen(dt);
-        if (why || (this.t > 120 && !this.inView())) { this.why = why || 'timeout'; this.st = 'out'; this.t = 0; g.audio.play('nurse_flicker_out', { pos: [POS.x, 2.6, POS.z], gain: -6 });
+        if (why) { this.why = why; this.st = 'out'; this.t = 0; // only a real sighting (look / beam / near) makes her flicker out: she waits, however long, until then
+          g.audio.play('nurse_flicker_out', { pos: [POS.x, 2.6, POS.z], gain: -6 });
           for (let k = 0; k < 3; k++) g.after(0.55 + k * 0.9, () => g.audio.play(g.audio.fromPool('attendant_clog'), { pos: [POS.x + 0.2 * k, 0.1, POS.z - 1.0 - 1.4 * k], gain: -10 - 6 * k, occluded: true })); }
         break;
       }

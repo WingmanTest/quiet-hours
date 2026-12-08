@@ -55,7 +55,11 @@ export class Player {
     else if (s <= PLAYER.creepMax) { nz = 'nz_step_creep'; pool = 'footstep_creep'; }
     else { nz = 'nz_step_walk'; pool = 'footstep_walk'; }
     const room = this.room; if (room === 'R9' || room === 'TR9') gain -= 2;
-    const sid = this.g.audio.fromPool(pool); this.g.audio.play(sid, { gain: gain - 3, bus: 'sfx_3d', own: true });
+    // Drop A: per-surface footstep pool (wetlino / concrete / metal / mat; lino = approved set) + random cloth/gear foley
+    let bus = 'sfx_3d'; const FS = this.g.dropA && this.g.dropA.feet;
+    if (FS) { try { const r = FS.resolve(pool.replace('footstep_', '')); pool = r.pool; bus = r.bus; } catch (e) {} }
+    const sid = this.g.audio.fromPool(pool); this.g.audio.play(sid, { gain: gain - 3, bus, own: true });
+    if (FS) { try { FS.onStep(pool.includes('hurry') ? 'hurry' : pool.includes('creep') ? 'creep' : 'walk', gain); } catch (e) {} }
     if (this.g.beats) this.g.beats.onStep(sid); // escalation v2 echo rules (E2-4 / E3-10)
     this.g.noise(nz, this.pos.x, this.pos.y);
   }
