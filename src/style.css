@@ -130,3 +130,7 @@ html #title h1::after { content: 'QUIET HOURS'; position: absolute; left: 0; rig
 html #title #tNew, html #title.cine #tNew, html #title.cine.has-cont #tNew { color: rgba(228,226,224,.55); text-shadow: 0 0 1px rgba(255,255,255,.4), 0 0 6px rgba(210,215,220,.15); }
 html #title.cine #tChoices { top: 55%; }
 html #title.cine.has-cont #tChoices { top: 54.7%; }
+/* build 40: centered title, no menu buttons, tap anywhere to play */
+html #title.cine h1 { top: 50%; }
+html #title.cine #tChoices { display: none !important; }
+html #title.cine.m-new { pointer-events: auto; cursor: pointer; }

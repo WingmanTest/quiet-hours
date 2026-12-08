@@ -172,6 +172,9 @@ if (freshBoot) {
   const pick = (fresh) => (ev) => { ev.preventDefault(); ev.stopPropagation(); if (cine) cine.startGame(fresh); };
   if (contEl) contEl.addEventListener('pointerdown', pick(false));
   if (newEl) newEl.addEventListener('pointerdown', pick(true));
+  // build 40: no menu buttons; once the menu is up, tap anywhere to play (continue if a save exists, else a fresh game)
+  let tapPlayed = false;
+  titleEl.addEventListener('pointerdown', (ev) => { if (tapPlayed || !cine || !titleEl.classList.contains('m-new') || titleEl.classList.contains('m-gone')) return; tapPlayed = true; ev.preventDefault(); ev.stopPropagation(); cine.startGame(!resumeSave); });
   // tap gate before the cinematic: iOS only starts Web Audio from a user-activation gesture, so wait for one, unlock inside it, then run the intro / menu loop
   cine.showGate(seen ? 'menu' : 'intro'); // ?intro=1 forces the full intro even when it was seen (read-only: never touches the save)
 } else if (resumeSave) {
