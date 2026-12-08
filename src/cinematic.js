@@ -7,6 +7,7 @@
 // (iOS needs a gesture) from the current timeline position. Skip: hidden; 2+ taps within 1.5 s reveal it (§4.2).
 import * as THREE from 'three';
 import { Exterior, EXT_PRESET } from './exterior.js';
+import { Q } from './config.js';
 
 export const INTRO_LEN = 68.0, MENU_LEN = 60.0;
 // 'seen' flag: deliberately NOT qh-prefixed, because Game.wipeSave() (New Game) clears every /^qh/i localStorage key
@@ -57,11 +58,31 @@ const VO = [['INTRO-01', 3.5], ['INTRO-02', 7.1], ['INTRO-03', 12.0], ['INTRO-04
   ['INTRO-08', 40.5], ['INTRO-09', 46.3], ['INTRO-10', 51.5], ['INTRO-11', 58.1]].map(([id, t]) => ({ id, t: t - 0.10 }));
 // [time s, cue, dB, playback rate]. Outdoor spots reuse existing cues as stand-ins (see Echoes brief): tree/building creaks (settle_creak, slowed), the gate (door_creak, slowed),
 // chain-link rattle (door_locked_rattle) and the lamp's dying / relighting buzz (buzz_*), all low and far under the wind beds
-const SPOT_INTRO = [[5.0, 'settle_creak_3', -29, 0.8], [8.6, 'door_locked_rattle_1', -32, 1.1], [9.4, 'buzz_bulb_dying_1', -27], [15.0, 'door_creak_1', -26], [34.0, 'drip_distant_2', -20], [44.0, 'settle_creak_2', -24],
-  [57.6, 'buzz_tube_flicker_1', -29], [60.6, 'door_creak_1', -29, 0.8], [64.0, 'settle_creak_4', -31, 0.75]];
-const SPOT_MENU = [[4.2, 'door_creak_2', -29, 0.85], [8.0, 'settle_creak_4', -30, 0.75], [10.9, 'buzz_bulb_dying_2', -28], [18.0, 'door_creak_2', -27], [21.0, 'drip_distant_3', -21], [28.0, 'settle_creak_1', -24], [38.0, 'tape_transport_click', -24],
-  [53.5, 'buzz_tube_flicker_2', -29], [55.2, 'door_locked_rattle_2', -33, 1.05], [57.4, 'settle_creak_2', -31, 0.8]];
-const LVL = { ext: -22, int: -20, music: -14 };
+// Echoes' exterior SFX set (audio/exterior_sfx): [time s, cue, dB, playback rate, loop?]. Branch creaks / ice cracks, gate hinges and fence rattles
+// play at rate 1.0 (already heavy); gate hinges +2 dB (they read 2.5-4 dB lower than door_creak); the wind-driven fence rattle -3 dB.
+// Lamp die-offs: ext_lamp_dieoff_1 pops at 8.4 s into the clip, ext_lamp_dieoff_2 at 7.7 s. Lamp buzz loops are played once (loop: false).
+const SPOT_INTRO = [[5.0, 'ext_branch_creak_3', -29], [8.6, 'ext_fence_rattle_wind_1', -35], [9.4, 'ext_lamp_dieoff_1', -27], [15.0, 'ext_gate_hinge_long_1', -24], [34.0, 'drip_distant_2', -20], [44.0, 'ext_ice_crack_1', -24],
+  [57.6, 'ext_lamp_buzz_loop_1', -29, 1, false], [60.6, 'ext_gate_hinge_short_1', -27], [64.0, 'ext_branch_creak_4', -31]];
+const SPOT_MENU = [[4.2, 'ext_gate_hinge_short_2', -27], [8.0, 'ext_branch_creak_1', -30], [10.9, 'ext_lamp_dieoff_2', -28], [18.0, 'ext_gate_hinge_long_2', -25], [21.0, 'drip_distant_3', -21], [28.0, 'ext_ice_crack_2', -24], [38.0, 'tape_transport_click', -24],
+  [53.5, 'ext_lamp_buzz_loop_2', -29, 1, false], [55.2, 'ext_fence_rattle_hit_1', -33], [57.4, 'ext_branch_creak_2', -31]];
+// one far car pass per cinematic, on an exterior shot, never under narration: intro I1 at 0.2 s (ends ~1 s before N1 at 3.5 s, faded out 2.5-3.4 s), menu M1 at 0.5 s
+const CAR = { intro: [0.2, 'ext_car_pass_2', -20], menu: [0.5, 'ext_car_pass_1', -20] };
+const LVL = { ext: -22, int: -20, music: -14, snow: -22 };
+// story/title_cinematic_storyboard.md §3 (N1..N11), split at the clip's own phrase segments (audio_manifest.json INTRO-xx.segments)
+const SUBS = [
+  [3.80, 5.59, 'The county hired me.'],
+  [7.10, 8.57, 'To inspect the'], [9.37, 10.95, '...Vane Institute...'],
+  [12.00, 13.79, '...before they tear it down.'],
+  [16.40, 18.47, 'Forensic audiologist.'], [18.79, 20.84, 'I authenticate recordings.'], [21.14, 22.72, 'For courts, mostly.'],
+  [23.30, 27.46, "The county's surveyor left a recorder running overnight..."], [27.76, 29.55, 'in the sealed east wing.'],
+  [30.10, 31.70, 'It picked up knocking.'],
+  [33.70, 34.81, 'On glass.'], [35.26, 38.16, 'From inside a room with no power...'], [38.51, 39.75, 'and no way in.'],
+  [40.50, 43.38, "They'd like me to sign off on 'pipes'."],
+  [46.30, 49.31, "That wing's been sealed since the eighties."],
+  [51.80, 53.19, "And there's the ringing."], [53.99, 55.20, 'Ignore it.'], [55.50, 56.74, "That's me."],
+  [58.10, 58.95, 'So.'], [59.75, 61.44, "Let's go and listen."],
+];
+const SUBS_ON = Q.get('subs') !== '0';
 
 const CSS = `
 #title.cine { display: block; transition: opacity 1.4s; }
@@ -87,6 +108,16 @@ const CSS = `
 #cSkip.on { opacity: .6; pointer-events: auto; }
 #cSkip.off { transition: opacity 1s ease-in; }
 #cSkip.gone { transition: opacity .3s; opacity: 0 !important; pointer-events: none !important; }
+/* tap gate: black, one faint line, no buttons (iOS needs a real user-activation gesture before Web Audio can start) */
+#cGate { position: fixed; inset: 0; z-index: 40; background: #000; display: flex; align-items: center; justify-content: center; touch-action: none; -webkit-tap-highlight-color: transparent; cursor: default; }
+#cGate span { font: 400 13px Georgia, "Times New Roman", "Iowan Old Style", serif; letter-spacing: .34em; padding-left: .34em; color: rgba(214,209,203,.34); text-transform: lowercase; opacity: 0; transition: opacity 1.6s ease; }
+#cGate.ready span { opacity: 1; }
+#cGate.out { transition: opacity .7s ease; opacity: 0; }
+/* intro narration subtitles: small serif white ~70%, soft shadow, lower third above the home bar, no box */
+#cSubs { position: fixed; left: 9%; right: 9%; bottom: calc(104px + var(--sab)); z-index: 11; pointer-events: none; text-align: center;
+  font: 400 15px/1.38 Georgia, "Times New Roman", "Iowan Old Style", serif; letter-spacing: .012em; color: rgba(255,255,255,.7);
+  text-shadow: 0 1px 3px rgba(0,0,0,.95), 0 0 12px rgba(0,0,0,.85); opacity: 0; transition: opacity .3s ease; }
+#cSubs.on { opacity: 1; }
 `;
 
 // inject the cinematic title CSS at import time, so main.js can hide the stock title (zero chrome) while the wing loads
@@ -103,6 +134,14 @@ export class Cinematic {
     const sk = document.createElement('button'); sk.id = 'cSkip'; sk.type = 'button'; sk.textContent = 'Skip'; sk.setAttribute('aria-label', 'Skip intro'); document.body.appendChild(sk); this.skipEl = sk;
     sk.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); this._unlockAudio(); if (sk.classList.contains('on')) this.skip(); });
     this._onTap = (e) => this._tap(e); document.addEventListener('pointerdown', this._onTap, true);
+    // activation listeners: iOS grants user activation on touch pointerup / touchend / click (NOT touch pointerdown), so the unlock listens to those
+    this._onUp = (e) => this._activate(e);
+    for (const ev of ['pointerup', 'touchend', 'click']) document.addEventListener(ev, this._onUp, true);
+    this._onKey = (e) => { if (e.code === 'Enter' || e.code === 'Space') this._activate(e); }; window.addEventListener('keydown', this._onKey, true);
+    this._onVis = () => { if (!document.hidden && this.audioOn && !this.disposed) { const A = this.audio; try { A.unlock(); } catch (e) {} } };
+    document.addEventListener('visibilitychange', this._onVis);
+    this.gated = false; this.want = null;
+    if (SUBS_ON) { const sb = document.createElement('div'); sb.id = 'cSubs'; sb.setAttribute('aria-live', 'polite'); document.body.appendChild(sb); this.subsEl = sb; }
     // EXT set + dissolve resources
     const r = eng.renderer; this.ext = new Exterior({ renderer: r, aspect: eng.camera.aspect, bh: eng.bh });
     this.snapRT = new THREE.WebGLRenderTarget(eng.bw, eng.bh, { type: THREE.UnsignedByteType, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });
@@ -125,7 +164,27 @@ export class Cinematic {
     const e = this.eng; try { e.renderer.compile(this.ext.scene, this.ext.camera); this._render(MENU[0], 0, 0, true); this._render(MENU[1], 0, 0, true); } catch (err) { window.__errors && window.__errors.push('cine precompile: ' + (err && err.message || err)); }
   }
   // ------------------------------------------------------------------------------------------------ modes
-  playIntro() { this.mode = 'intro'; this.t = 0; this.shot = null; this.ev('intro'); }
+  // tap gate: hold black with "tap to begin" until the first user-activation gesture, then unlock audio and start the intro / menu loop from t = 0
+  showGate(want) {
+    if (this.disposed) return; this.want = want; this.gated = true; this.mode = 'gate';
+    const g = document.createElement('div'); g.id = 'cGate'; const sp = document.createElement('span'); sp.textContent = 'tap to begin'; g.appendChild(sp); document.body.appendChild(g); this.gateEl = g;
+    requestAnimationFrame(() => requestAnimationFrame(() => g.classList.add('ready')));
+    this.ev('gate');
+  }
+  _activate(e) {
+    if (this.disposed) return;
+    if (e && e.type === 'pointerup' && e.pointerType === 'mouse' && e.button !== 0) return;
+    this._unlockAudio();
+    if (!this.gated) return;
+    this.gated = false; this.ev('gateTap:' + (e ? e.type : 'key'));
+    const g = this.gateEl; this.gateEl = null;
+    if (g) { // keep the (invisible) gate on top briefly so the trailing synthetic click can't land on Continue / New Game
+      g.classList.add('out'); for (const ev of ['pointerdown', 'pointerup', 'touchstart', 'touchend', 'click']) g.addEventListener(ev, (x) => { x.stopPropagation(); if (x.cancelable) x.preventDefault(); }, { passive: false });
+      setTimeout(() => g.remove(), 800);
+    }
+    if (this.want === 'menu') this.playMenu(); else this.playIntro();
+  }
+  playIntro() { this.mode = 'intro'; this.t = 0; this.shot = null; this._lastW = 0; this.ev('intro'); }
   playMenu(fromSkip = false) {
     this.mode = 'menu'; this.t = 0; this.menuStart = this.wall; this.shot = null; this.dis = null;
     try { localStorage.setItem(SEEN_KEY, '1'); } catch (e) {}
@@ -154,8 +213,8 @@ export class Cinematic {
   }
   // ------------------------------------------------------------------------------------------------ input
   _tap(e) {
-    if (this.disposed) return;
-    this._unlockAudio();
+    if (this.disposed || this.gated) return;
+    if (!e || e.pointerType === 'mouse') this._unlockAudio(); // touch pointerdown is not user activation on iOS; the pointerup/touchend listener handles it
     if (this.mode !== 'intro' || this.skipping || e.target === this.skipEl) return;
     const now = performance.now() / 1000; this.taps = this.taps.filter((x) => now - x < 1.5); this.taps.push(now);
     if (this.skipEl.classList.contains('on')) this.skipHideAt = now + 4.0;
@@ -163,13 +222,25 @@ export class Cinematic {
   }
   // ------------------------------------------------------------------------------------------------ audio
   _unlockAudio() {
-    if (this.audioOn || this.disposed) return; const A = this.audio;
+    if (this.disposed) return; const A = this.audio;
+    if (this.audioOn) { // already wired: a later activation gesture (e.g. after an iOS interruption / app switch) just makes sure the context is running again
+      if (A.ctx && A.ctx.state !== 'running') { try { A.unlock(); } catch (e) {} this.ev('audioResume:' + A.ctx.state); }
+      return;
+    }
     try { A.unlock(); } catch (e) { return; }
     if (!A.ctx) return; this.audioOn = true;
     const c = A.ctx; this.bus = c.createGain(); this.bus.gain.value = 0; this.bus.connect(A.master); A.bus.cine = this.bus;
     this.bus.gain.setValueAtTime(0, c.currentTime); this.bus.gain.linearRampToValueAtTime(1, c.currentTime + 1.0);
-    A.preload(['amb_wind_outside', 'amb_wind_near_window', 'corridor_dread_bed', 'title_theme', ...VO.map((v) => v.id), ...[...SPOT_INTRO, ...SPOT_MENU].map((x) => x[1])].filter((id, i, a) => A.cue(id) && a.indexOf(id) === i));
-    this.beds = { ext: A.play('amb_wind_outside', { bus: 'cine', loop: true, gain: -60 }), ext2: A.play('amb_wind_near_window', { bus: 'cine', loop: true, gain: -60 }), int: A.play('corridor_dread_bed', { bus: 'cine', loop: true, gain: -60 }) };
+    A.preload(['ext_wind_loop', 'ext_wind_close_loop', 'ext_snowfall_loop', 'corridor_dread_bed', 'title_theme', ...VO.map((v) => v.id), ...[...SPOT_INTRO, ...SPOT_MENU].map((x) => x[1]), ...Object.values(CAR).map((x) => x[1])].filter((id, i, a) => A.cue(id) && a.indexOf(id) === i));
+    this.beds = { int: A.play('corridor_dread_bed', { bus: 'cine', loop: true, gain: -60 }) };
+    // the two wind beds share one gust timeline: start them together, once both are decoded, at one common audio-clock time (sample-locked)
+    A.preload(['ext_wind_loop', 'ext_wind_close_loop']).then(() => {
+      if (this.disposed || !this.audioOn) return; const when = c.currentTime + 0.05;
+      this.beds.ext = A.play('ext_wind_loop', { bus: 'cine', loop: true, gain: -60, when });
+      this.beds.ext2 = A.play('ext_wind_close_loop', { bus: 'cine', loop: true, gain: -60, when });
+      this.windLockAt = when; this.ev('windLock');
+    });
+    this.beds.snow = A.play('ext_snowfall_loop', { bus: 'cine', loop: true, gain: -60 });
     if (this.mode === 'intro') { for (const v of VO) if (v.t < this.t - 0.05) this.voFired.add(v.id); for (const s of SPOT_INTRO) if (s[0] < this.t) this.spotsFired.add('i' + s[0]); this._music(this.t - 2.0); }
     else if (this.mode === 'menu') this._menuAudio(this.t);
     this.ev('audio');
@@ -199,11 +270,13 @@ export class Cinematic {
         if (t >= v.t - 0.1 && t < v.t + dur) voOn = true;
         if (!this.voFired.has(v.id) && t >= v.t - 0.35) { this.voFired.add(v.id); const h = A.play(v.id, { bus: 'cine', when: c.currentTime + Math.max(0, v.t - t) }); if (h) { (this.voHandles = this.voHandles || []).push(h); this.ev('vo:' + v.id); } }
       }
-      for (const [st, id, g, r] of SPOT_INTRO) if (!this.spotsFired.has('i' + st) && t >= st) { this.spotsFired.add('i' + st); A.play(id, { bus: 'cine', gain: g, rate: r || 1 }); }
+      for (const [st, id, g, r, lp] of SPOT_INTRO) if (!this.spotsFired.has('i' + st) && t >= st) { this.spotsFired.add('i' + st); const o = { bus: 'cine', gain: g, rate: r || 1 }; if (lp === false) o.loop = false; A.play(id, o); }
+      this._carTick('intro', t);
       // tinnitus: faint from 0:30, +2 dB under N10, settles after (corrT 24 = inside the ring cycle's held stretch)
       const ring = t < 30 ? 0 : (t > 51.0 && t < 57.5 ? 0.27 : 0.21); A.setRing(ring, 0, 24);
     } else if (this.mode === 'menu') {
-      for (const [st, id, g, r] of SPOT_MENU) if (!this.spotsFired.has('m' + st) && t >= st) { this.spotsFired.add('m' + st); A.play(id, { bus: 'cine', gain: g, rate: r || 1 }); }
+      for (const [st, id, g, r, lp] of SPOT_MENU) if (!this.spotsFired.has('m' + st) && t >= st) { this.spotsFired.add('m' + st); const o = { bus: 'cine', gain: g, rate: r || 1 }; if (lp === false) o.loop = false; A.play(id, o); }
+      this._carTick('menu', t);
       A.setRing(0.2, 0, 24);
     }
     const duck = voOn ? 1 : 0; if (duck !== this._duck) { this._duck = duck; this.ev('duck:' + duck); }
@@ -213,8 +286,20 @@ export class Cinematic {
     if (this.beds.ext) this.beds.ext.setGain(LVL.ext - 3 * duck + w(extW), tc);
     // second wind layer (brighter, with the gap moan, sample-locked to the first): swells and ebbs like gusts, so the outdoor bed isn't one flat loop
     if (this.beds.ext2) { const gust = 0.5 + 0.5 * Math.sin(this.wall * 0.37) * Math.sin(this.wall * 0.11 + 1.0); this.beds.ext2.setGain(LVL.ext - 9 + 9 * gust - 3 * duck + w(extW), 0.6); }
+    if (this.beds.snow) this.beds.snow.setGain(LVL.snow - 3 * duck + w(extW), tc); // snowfall hush: same exterior weighting / fades as the wind beds
+    if (this.carIntro && !this.carIntro.faded && t >= 2.5) { this.carIntro.faded = true; this.carIntro.h.stop(0.9); } // intro car pass gone before N1 (3.5 s)
     if (this.beds.int) this.beds.int.setGain(LVL.int - 3 * duck + w(1 - extW), tc);
     if (this.mus) this.mus.setGain(LVL.music - 4 * duck, tc);
+  }
+  _carTick(which, t) { // one distant car pass per cinematic (not per menu loop); the intro pass fades out before the first narration line (3.5 s)
+    this.carDone = this.carDone || {}; if (this.carDone[which]) return; const [st, id, g] = CAR[which]; if (t < st) return; this.carDone[which] = true;
+    const h = this.audio.play(id, { bus: 'cine', gain: g, loop: false }); if (h) { (this.spotHandles = this.spotHandles || []).push(h); if (which === 'intro') this.carIntro = { h, t0: t }; this.ev('car:' + which); }
+  }
+  _subsTick() {
+    const el = this.subsEl; if (!el) return;
+    let txt = '';
+    if (this.mode === 'intro' && !this.skipping) { const t = this.t; for (const [a, b, s] of SUBS) if (t >= a && t <= b + 0.3) { txt = s; break; } }
+    if (txt !== this._subTxt) { this._subTxt = txt; if (txt) el.textContent = txt; el.classList.toggle('on', !!txt); }
   }
   // ------------------------------------------------------------------------------------------------ frame
   _shotAt(list, t) { for (const s of list) if (t < s.t1) return s; return list[list.length - 1]; }
@@ -240,6 +325,7 @@ export class Cinematic {
     if (this.disposed) return;
     // the timeline runs on real elapsed time (not the fixed render step) so picture stays locked to the audio clock if frames drop
     const nowW = performance.now() / 1000; const dt = this._lastW ? Math.min(0.25, Math.max(0, nowW - this._lastW)) : 1 / 30; this._lastW = nowW;
+    if (this.gated) { this._lastW = nowW; this.eng.post.comp.uniforms.uFade.value = 0; this.eng.renderFrame(time); return; }
     this.wall += dt; this.snowT += dt; const e = this.eng, U = e.post.comp.uniforms;
     const nowS = performance.now() / 1000;
     if (this.skipEl.classList.contains('on') && nowS > this.skipHideAt) { this.skipEl.classList.add('off'); this.skipEl.classList.remove('on'); this.taps = []; }
@@ -282,20 +368,23 @@ export class Cinematic {
       if (a <= 0.001) this.dis = null;
       else { const r = e.renderer, ac = r.autoClear; r.autoClear = false; this.ovMat.uniforms.uA.value = a * (this.mode === 'leaving' ? f : 1); r.setRenderTarget(null); r.render(this.ovScene, this.ovCam); r.autoClear = ac; }
     }
-    this._audioTick(shot);
+    this._audioTick(shot); this._subsTick();
     // New Game: 1.2 s to black, hold under black (>= 1.5 s total) while the game is created, then the caller fades the level in
     if (this.mode === 'leaving' && this.leaveT >= 1.2 && !this.started) { this.started = true; U.uFade.value = 0; const fresh = this.leaveFresh; setTimeout(() => this.onStart && this.onStart(fresh), 0); }
   }
   ev(s) { this.events.push([+this.wall.toFixed(2), s]); if (this.events.length > 200) this.events.shift(); }
-  qa() { return { mode: this.mode, t: +this.t.toFixed(2), shot: this.shot && this.shot.id, skipVisible: this.skipEl.classList.contains('on'), audio: this.audioOn, fade: +this.fade.toFixed(3), events: this.events.slice(-40), dis: !!this.dis, stats: this.stats, menuLoops: this.menuLoops }; }
+  qa() { return { gated: this.gated, want: this.want, subs: this._subTxt || '', ctx: this.audio.ctx ? this.audio.ctx.state : null, mode: this.mode, t: +this.t.toFixed(2), shot: this.shot && this.shot.id, skipVisible: this.skipEl.classList.contains('on'), audio: this.audioOn, fade: +this.fade.toFixed(3), events: this.events.slice(-40), dis: !!this.dis, stats: this.stats, menuLoops: this.menuLoops }; }
   dispose() {
     if (this.disposed) return; this.disposed = true;
     document.removeEventListener('pointerdown', this._onTap, true); window.removeEventListener('resize', this._onResize);
+    for (const ev of ['pointerup', 'touchend', 'click']) document.removeEventListener(ev, this._onUp, true);
+    window.removeEventListener('keydown', this._onKey, true); document.removeEventListener('visibilitychange', this._onVis);
+    if (this.gateEl) { this.gateEl.remove(); this.gateEl = null; } if (this.subsEl) { this.subsEl.remove(); this.subsEl = null; }
     clearTimeout(this._mt1); clearTimeout(this._mt2); clearTimeout(this._mt3);
     delete this.eng.post.pass; // restore the prototype method
     if (this._v1) this.eng.world.setDoor('V1', 0, true);
     if (this.audioOn) {
-      const kill = () => { for (const h of [this.beds.ext, this.beds.ext2, this.beds.int, this.mus, ...(this.voHandles || [])]) if (h) { try { h.stop(0.2); } catch (e) {} } try { this.bus.disconnect(); } catch (e) {} delete this.audio.bus.cine; };
+      const kill = () => { for (const h of [this.beds.ext, this.beds.ext2, this.beds.int, this.beds.snow, this.mus, ...(this.voHandles || []), ...(this.spotHandles || [])]) if (h) { try { h.stop(0.2); } catch (e) {} } try { this.bus.disconnect(); } catch (e) {} delete this.audio.bus.cine; };
       setTimeout(kill, 1600);
     }
     this.ext.dispose(); this.snapRT.dispose(); this.snapMat.dispose(); this.ovMat.dispose(); this.ovQuad.geometry.dispose();

@@ -100,9 +100,14 @@ body { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; color: var(-
 /* DEV (temporary, remove before release): loop-jump row in the Field Log */
 .fl-dev { margin: 14px 0 0; padding-top: 10px; border-top: 1px dashed rgba(185,180,176,.18); text-align: center; }
 .fl-dev span { display: block; font: 300 9px "Helvetica Neue", Helvetica, Arial, sans-serif; letter-spacing: .3em; color: rgba(185,180,176,.5); margin-bottom: 6px; }
-.fl-dev-row { display: grid; grid-template-columns: repeat(8, 30px); justify-content: center; gap: 5px; } /* one row of 8: fits short Safari viewports */
+.fl-dev-row { display: flex; flex-wrap: nowrap; justify-content: center; gap: 5px; overflow-x: auto; scrollbar-width: none; } /* one row (8 loops + DEV FPS toggle): scrolls sideways if the viewport is narrow */
+.fl-dev-row::-webkit-scrollbar { display: none; }
+.fl-dev-row button { flex: 0 0 30px; }
 .fl-dev-row button { width: 30px; height: 30px; padding: 0; border: 1px solid rgba(185,180,176,.3); border-radius: 15px; pointer-events: auto; background: rgba(255,255,255,.02); color: rgba(205,200,196,.8); font: 300 12px "Helvetica Neue", Helvetica, Arial, sans-serif; touch-action: none; -webkit-tap-highlight-color: transparent; }
 .fl-dev-row button.cur { border-color: rgba(228,223,217,.8); color: rgba(240,236,230,.95); }
+/* DEV FPS toggle (temporary, remove before release) */
+.fl-dev-row button.fl-dev-fps { font-size: 8.5px; letter-spacing: .04em; }
+.fl-dev-row button.fl-dev-fps.on { border-color: rgba(228,223,217,.8); color: rgba(240,236,230,.95); background: rgba(255,255,255,.07); }
 .fl-dev-row button:active { background: rgba(255,255,255,.1); }
 
 /* FR-88 3D recorder interface: full-frame, transparent canvas over the WebGL view (the model is the UI); X stays put */

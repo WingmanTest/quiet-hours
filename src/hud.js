@@ -1,4 +1,5 @@
 // Zero-chrome HUD: reticle dot, three near-invisible glyphs, VU needle (mic raised), thin subtitles, overlay host.
+import { fps } from './fpsmeter.js'; // DEV FPS (temporary, remove before release)
 import { INPUT } from './config.js';
 const NAMES = { ray: 'RAY OKAFOR', vane: 'DR. VANE', young_tessa: 'TESSA, 11', julian: 'JULIAN', marsh: 'NURSE MARSH', brennan: 'DR. BRENNAN', young_tessa_breath: '' };
 export class Subs {
@@ -68,6 +69,8 @@ export class Hud {
     // DEV (temporary, remove before release): loop-jump buttons 1..8
     this.onDevLoop = null; const devRow = document.getElementById('flDevLoops');
     if (devRow) for (let n = 1; n <= 8; n++) { const b = document.createElement('button'); b.type = 'button'; b.textContent = String(n); b.dataset.loop = String(n); bindBtn(b, () => this.onDevLoop && this.onDevLoop(n)); devRow.appendChild(b); }
+    // DEV FPS (temporary, remove before release): on/off toggle for the FPS counter, same 30 px style, end of the dev row
+    if (devRow) { const b = document.createElement('button'); b.type = 'button'; b.textContent = 'FPS'; b.className = 'fl-dev-fps'; b.setAttribute('aria-label', 'FPS counter'); const sync = () => { b.classList.toggle('on', fps.on); b.setAttribute('aria-pressed', fps.on ? 'true' : 'false'); }; bindBtn(b, () => { fps.toggle(); sync(); }); sync(); devRow.appendChild(b); }
     this.objEl.addEventListener('animationend', () => this.objEl.classList.remove('show'));
     this.overlay = document.getElementById('overlay'); this.ovBody = document.getElementById('ovBody'); this.ovClose = document.getElementById('ovClose'); this.vuVal = -20; this.lastInput = performance.now();
   }

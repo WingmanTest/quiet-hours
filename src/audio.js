@@ -10,13 +10,24 @@ export class Audio {
     const a = document.createElement('audio'); this.fmt = a.canPlayType && a.canPlayType('audio/mp4; codecs="mp4a.40.2"') ? 'm4a' : 'ogg';
     for (const [k, p] of Object.entries(this.M.pools || {})) this.pools[k] = { cues: p.cues, mode: p.mode, i: 0, last: -1 };
   }
-  unlock() { // must run inside a user gesture
+  unlock() { // must run SYNCHRONOUSLY inside a user-activation gesture (iOS: touch pointerup / touchend / click, or mouse pointerdown)
+    // iOS ring/silent switch mutes Web Audio (session 'auto' starts as 'ambient'); 'playback' (Safari 16.4+/17+) plays through it
+    try { if (navigator.audioSession && navigator.audioSession.type !== 'playback') navigator.audioSession.type = 'playback'; } catch (e) {}
     if (!this.ctx) {
       const AC = window.AudioContext || window.webkitAudioContext; this.ctx = new AC({ latencyHint: 'interactive' }); this._graph();
     }
     if (this.ctx.state !== 'running') this.ctx.resume();
     const b = this.ctx.createBuffer(1, 1, 22050); const s = this.ctx.createBufferSource(); s.buffer = b; s.connect(this.ctx.destination); s.start(0);
+    this._silentTag();
     this.ready = true;
+  }
+  _silentTag() { // fallback for iOS without the Audio Session API: a looping silent <audio> element started in the gesture puts the session in the playback category
+    if (navigator.audioSession || this._sil) return;
+    try {
+      const a = document.createElement('audio'); a.setAttribute('playsinline', ''); a.setAttribute('aria-hidden', 'true'); a.loop = true; a.preload = 'auto';
+      a.src = 'data:audio/wav;base64,UklGRjQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YRAAAAAAAAAAAAAAAAAAAAAAAAAA'; // 1 ms of 8 kHz mono 16-bit silence
+      a.style.display = 'none'; document.body.appendChild(a); const p = a.play(); if (p && p.catch) p.catch(() => {}); this._sil = a;
+    } catch (e) {}
   }
   _graph() {
     const c = this.ctx; this.sr = c.sampleRate;
@@ -81,7 +92,11 @@ export class Audio {
       const g = ctx.createGain(); g.gain.value = dB((opts.gain || 0) + cueTrimDb); s.connect(g);
       let out = g; if (opts.pos) { const p = this._panner(opts.hrtf !== false && this.hrtfCount < 6); if (p.panningModel === 'HRTF') { this.hrtfCount++; h.hrtf = true; } p.positionX.value = opts.pos[0]; p.positionY.value = opts.pos[1]; p.positionZ.value = opts.pos[2]; g.connect(p); out = p; h.p = p; h.lp = ctx.createBiquadFilter(); h.lp.type = 'lowpass'; h.lp.frequency.value = opts.occluded ? 1100 : 18000; p.disconnect(); g.disconnect(); g.connect(h.lp); h.lp.connect(p); }
       out.connect(opts.bed ? this.bedDuckIn : (this.bus[opts.bus || c.bus] || this.bus.sfx_3d));
-      const when = opts.when || ctx.currentTime; const off = opts.offset ?? (c.loop && c.loop_start_sec != null ? c.loop_start_sec : 0);
+      let when = opts.when || ctx.currentTime, off = opts.offset ?? (c.loop && c.loop_start_sec != null ? c.loop_start_sec : 0);
+      if (when < ctx.currentTime) { // decoded late (scheduled before the buffer arrived): skip into the cue instead of replaying it from the top, out of sync
+        const late = ctx.currentTime - when; when = ctx.currentTime;
+        if (!(opts.loop ?? c.loop)) { if (off + late >= buf.duration) { h.ended = true; opts.onended && opts.onended(h); return; } off += late; }
+      }
       s.start(when, off); h.startedAt = when - off / h.rate; h.src = s; h.g = g; this.voices.add(h);
       s.onended = () => { this.voices.delete(h); if (h.hrtf) this.hrtfCount--; h.ended = true; opts.onended && opts.onended(h); };
       if (opts.own) this._own(id, buf, opts);

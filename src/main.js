@@ -9,6 +9,7 @@ import { Game, presetFor } from './game.js';
 import { Replay } from './replay.js';
 import { Q, QA } from './config.js';
 import { Cinematic, introSeen } from './cinematic.js';
+import { fps } from './fpsmeter.js'; // DEV FPS (temporary, remove before release)
 
 window.__errors = [];
 window.addEventListener('error', (e) => window.__errors.push('error: ' + (e.message || e)));
@@ -64,6 +65,7 @@ function bootLoop(now) {
   if (eng.cine && acc < step) return;
   const used = eng.cine ? step : Math.min(acc, 0.05); acc = eng.cine ? acc - step : 0; if (acc > step * 3) acc = 0;
   clock.t += used; if (cine) cine.tick(used, clock.t); else titleTick(clock.t);
+  fps.rendered(); // DEV FPS (temporary, remove before release)
 }
 
 tapEl.textContent = 'Tap to Begin';
@@ -114,6 +116,7 @@ function playLoop(now) {
   clock.t += dt;
   if (!window.__qaManual) { try { game.update(dt); } catch (e) { window.__errors.push('tick: ' + (e && e.message || e)); console.error(e); } }
   if (game.rec3d && game.rec3d.on) game.rec3d.render(); else eng.renderFrame(clock.t); // FR-88 open: only the recorder scene renders
+  fps.rendered(); // DEV FPS (temporary, remove before release)
 }
 
 function unbindTitle() {
@@ -169,7 +172,8 @@ if (freshBoot) {
   const pick = (fresh) => (ev) => { ev.preventDefault(); ev.stopPropagation(); if (cine) cine.startGame(fresh); };
   if (contEl) contEl.addEventListener('pointerdown', pick(false));
   if (newEl) newEl.addEventListener('pointerdown', pick(true));
-  if (seen) cine.playMenu(); else cine.playIntro();
+  // tap gate before the cinematic: iOS only starts Web Audio from a user-activation gesture, so wait for one, unlock inside it, then run the intro / menu loop
+  cine.showGate(seen ? 'menu' : 'intro'); // ?intro=1 forces the full intro even when it was seen (read-only: never touches the save)
 } else if (resumeSave) {
   if (contEl) contEl.addEventListener('pointerdown', onContinue);
   if (newEl) newEl.addEventListener('pointerdown', onNew);

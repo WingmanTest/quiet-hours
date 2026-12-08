@@ -12731,6 +12731,583 @@
     "m4a": 64,
     "ogg": 32
    }
+  },
+  "ext_wind_loop": {
+   "path": "amb/ext_wind_loop",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "amb",
+   "bus": "ambience",
+   "duration_sec": 40.2,
+   "channels": 1,
+   "loop": true,
+   "spatial": false,
+   "loop_start_sec": 0.1,
+   "loop_end_sec": 40.1,
+   "loop_length_sec": 40.0,
+   "loop_samples_44k1": 1764000,
+   "loop_pad_sec": 0.1,
+   "source": "Echoes exterior SFX set (audio/exterior_sfx, 7 Dec 2026), title cinematic",
+   "note": "Winter wind, open air: slow gusts (periodic), distant low roar 60-170 Hz felt under it, faint bare-branch howl in the strongest gusts. Same gust timeline + length as ext_wind_close_loop (sample-lock them like the stand-ins).",
+   "bytes": {
+    "m4a": 333188,
+    "ogg": 204373
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 48
+   }
+  },
+  "ext_wind_close_loop": {
+   "path": "amb/ext_wind_close_loop",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "amb",
+   "bus": "ambience",
+   "duration_sec": 40.2,
+   "channels": 1,
+   "loop": true,
+   "spatial": false,
+   "loop_start_sec": 0.1,
+   "loop_end_sec": 40.1,
+   "loop_length_sec": 40.0,
+   "loop_samples_44k1": 1764000,
+   "loop_pad_sec": 0.1,
+   "source": "Echoes exterior SFX set (audio/exterior_sfx, 7 Dec 2026), title cinematic",
+   "note": "Same storm as ext_wind_loop, brighter / closer (still < 2.6 kHz), stronger howl. Cross-fade with ext_wind_loop exactly like the amb_wind_outside / amb_wind_near_window pair.",
+   "bytes": {
+    "m4a": 332851,
+    "ogg": 212936
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 48
+   }
+  },
+  "ext_snowfall_loop": {
+   "path": "amb/ext_snowfall_loop",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "amb",
+   "bus": "ambience",
+   "duration_sec": 32.2,
+   "channels": 1,
+   "loop": true,
+   "spatial": false,
+   "loop_start_sec": 0.1,
+   "loop_end_sec": 32.1,
+   "loop_length_sec": 32.0,
+   "loop_samples_44k1": 1411200,
+   "loop_pad_sec": 0.1,
+   "source": "Echoes exterior SFX set (audio/exterior_sfx, 7 Dec 2026), title cinematic",
+   "note": "Very soft airy snowfall hush: dark 'air' band peaking ~1.4-2.3 kHz, nothing above ~4 kHz, sparse dull flake-settle ticks. NEW (no stand-in).",
+   "bytes": {
+    "m4a": 264829,
+    "ogg": 182088
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 48
+   }
+  },
+  "ext_lamp_buzz_loop_1": {
+   "path": "amb/ext_lamp_buzz_loop_1",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "amb",
+   "bus": "ambience",
+   "duration_sec": 12.2,
+   "channels": 1,
+   "loop": true,
+   "spatial": false,
+   "loop_start_sec": 0.1,
+   "loop_end_sec": 12.1,
+   "loop_length_sec": 12.0,
+   "loop_samples_44k1": 529200,
+   "loop_pad_sec": 0.1,
+   "source": "Echoes exterior SFX set (audio/exterior_sfx, 7 Dec 2026), title cinematic",
+   "note": "Sodium street-lamp ballast hum: 120 Hz mains + harmonics (strongest 240-480 Hz), faint 1.2 kHz whine, arc micro-crackle, two or three soft sag/stutter dips per loop. Peaks stay < 3 kHz.",
+   "bytes": {
+    "m4a": 103438,
+    "ogg": 80521
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 48
+   }
+  },
+  "ext_lamp_buzz_loop_2": {
+   "path": "amb/ext_lamp_buzz_loop_2",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "amb",
+   "bus": "ambience",
+   "duration_sec": 12.2,
+   "channels": 1,
+   "loop": true,
+   "spatial": false,
+   "loop_start_sec": 0.1,
+   "loop_end_sec": 12.1,
+   "loop_length_sec": 12.0,
+   "loop_samples_44k1": 529200,
+   "loop_pad_sec": 0.1,
+   "source": "Echoes exterior SFX set (audio/exterior_sfx, 7 Dec 2026), title cinematic",
+   "note": "Sodium street-lamp ballast hum: 120 Hz mains + harmonics (strongest 240-480 Hz), faint 1.2 kHz whine, arc micro-crackle, two or three soft sag/stutter dips per loop. Peaks stay < 3 kHz.",
+   "bytes": {
+    "m4a": 103607,
+    "ogg": 81114
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 48
+   }
+  },
+  "ext_lamp_dieoff_1": {
+   "path": "amb/ext_lamp_dieoff_1",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "amb",
+   "bus": "ambience",
+   "duration_sec": 11.5,
+   "channels": 1,
+   "loop": false,
+   "spatial": true,
+   "source": "Echoes exterior SFX set (audio/exterior_sfx, 7 Dec 2026), title cinematic",
+   "note": "Lamp dies: the buzz sags flat and stutters out with re-strikes, then a ballast/filament pop (at ~8.4 s), a short 240 Hz ring-down and silence with two or three barely-there cooling ticks.",
+   "bytes": {
+    "m4a": 78346,
+    "ogg": 57530
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 48
+   }
+  },
+  "ext_lamp_dieoff_2": {
+   "path": "amb/ext_lamp_dieoff_2",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "amb",
+   "bus": "ambience",
+   "duration_sec": 10.8,
+   "channels": 1,
+   "loop": false,
+   "spatial": true,
+   "source": "Echoes exterior SFX set (audio/exterior_sfx, 7 Dec 2026), title cinematic",
+   "note": "Lamp dies: the buzz sags flat and stutters out with re-strikes, then a ballast/filament pop (at ~7.7 s), a short 240 Hz ring-down and silence with two or three barely-there cooling ticks.",
+   "bytes": {
+    "m4a": 67540,
+    "ogg": 54144
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 48
+   }
+  },
+  "ext_branch_creak_1": {
+   "path": "sfx/ext_branch_creak_1",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "sfx",
+   "bus": "ambience",
+   "duration_sec": 2.2,
+   "channels": 1,
+   "loop": false,
+   "spatial": true,
+   "source": "Echoes exterior SFX set (audio/exterior_sfx, 7 Dec 2026), title cinematic",
+   "note": "Bare branch creaking in the wind: slow wood stick-slip, 250-1150 Hz modes, dark, wind-sway amplitude.",
+   "bytes": {
+    "m4a": 15915,
+    "ogg": 14623
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 48
+   }
+  },
+  "ext_branch_creak_2": {
+   "path": "sfx/ext_branch_creak_2",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "sfx",
+   "bus": "ambience",
+   "duration_sec": 1.8,
+   "channels": 1,
+   "loop": false,
+   "spatial": true,
+   "source": "Echoes exterior SFX set (audio/exterior_sfx, 7 Dec 2026), title cinematic",
+   "note": "Bare branch creaking in the wind: slow wood stick-slip, 250-1150 Hz modes, dark, wind-sway amplitude.",
+   "bytes": {
+    "m4a": 14386,
+    "ogg": 11924
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 48
+   }
+  },
+  "ext_branch_creak_3": {
+   "path": "sfx/ext_branch_creak_3",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "sfx",
+   "bus": "ambience",
+   "duration_sec": 3.0,
+   "channels": 1,
+   "loop": false,
+   "spatial": true,
+   "source": "Echoes exterior SFX set (audio/exterior_sfx, 7 Dec 2026), title cinematic",
+   "note": "Bare branch creaking in the wind: slow wood stick-slip, 250-1150 Hz modes, dark, wind-sway amplitude.",
+   "bytes": {
+    "m4a": 22180,
+    "ogg": 22819
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 48
+   }
+  },
+  "ext_branch_creak_4": {
+   "path": "sfx/ext_branch_creak_4",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "sfx",
+   "bus": "ambience",
+   "duration_sec": 2.5,
+   "channels": 1,
+   "loop": false,
+   "spatial": true,
+   "source": "Echoes exterior SFX set (audio/exterior_sfx, 7 Dec 2026), title cinematic",
+   "note": "Bare branch creaking in the wind: slow wood stick-slip, 250-1150 Hz modes, dark, wind-sway amplitude.",
+   "bytes": {
+    "m4a": 20518,
+    "ogg": 16337
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 48
+   }
+  },
+  "ext_ice_crack_1": {
+   "path": "sfx/ext_ice_crack_1",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "sfx",
+   "bus": "ambience",
+   "duration_sec": 1.7,
+   "channels": 1,
+   "loop": false,
+   "spatial": true,
+   "source": "Echoes exterior SFX set (audio/exterior_sfx, 7 Dec 2026), title cinematic",
+   "note": "Single sharp-but-dark crack with a falling 2.8 kHz -> 650 Hz 'zing' and a low thud.",
+   "bytes": {
+    "m4a": 7552,
+    "ogg": 7249
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 48
+   }
+  },
+  "ext_ice_crack_2": {
+   "path": "sfx/ext_ice_crack_2",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "sfx",
+   "bus": "ambience",
+   "duration_sec": 2.3,
+   "channels": 1,
+   "loop": false,
+   "spatial": true,
+   "source": "Echoes exterior SFX set (audio/exterior_sfx, 7 Dec 2026), title cinematic",
+   "note": "Running fracture: six cracks across 1 s, each with its own falling zing.",
+   "bytes": {
+    "m4a": 15152,
+    "ogg": 13800
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 48
+   }
+  },
+  "ext_ice_crack_3": {
+   "path": "sfx/ext_ice_crack_3",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "sfx",
+   "bus": "ambience",
+   "duration_sec": 2.0,
+   "channels": 1,
+   "loop": false,
+   "spatial": true,
+   "source": "Echoes exterior SFX set (audio/exterior_sfx, 7 Dec 2026), title cinematic",
+   "note": "Deep ice boom (88/133 Hz body) plus two lighter cracks.",
+   "bytes": {
+    "m4a": 12141,
+    "ogg": 10613
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 48
+   }
+  },
+  "ext_gate_hinge_long_1": {
+   "path": "sfx/ext_gate_hinge_long_1",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "sfx",
+   "bus": "ambience",
+   "duration_sec": 3.6,
+   "channels": 1,
+   "loop": false,
+   "spatial": true,
+   "source": "Echoes exterior SFX set (audio/exterior_sfx, 7 Dec 2026), title cinematic",
+   "note": "Heavy rusty gate: slow 5-17 Hz stick-slip groan (400-1900 Hz modes + 100-200 Hz body), ends in a soft iron clunk.",
+   "bytes": {
+    "m4a": 31962,
+    "ogg": 33208
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 48
+   }
+  },
+  "ext_gate_hinge_long_2": {
+   "path": "sfx/ext_gate_hinge_long_2",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "sfx",
+   "bus": "ambience",
+   "duration_sec": 4.2,
+   "channels": 1,
+   "loop": false,
+   "spatial": true,
+   "source": "Echoes exterior SFX set (audio/exterior_sfx, 7 Dec 2026), title cinematic",
+   "note": "Heavy rusty gate: slow 5-17 Hz stick-slip groan (400-1900 Hz modes + 100-200 Hz body), ends in a soft iron clunk.",
+   "bytes": {
+    "m4a": 38444,
+    "ogg": 38515
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 48
+   }
+  },
+  "ext_gate_hinge_short_1": {
+   "path": "sfx/ext_gate_hinge_short_1",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "sfx",
+   "bus": "ambience",
+   "duration_sec": 1.7,
+   "channels": 1,
+   "loop": false,
+   "spatial": true,
+   "source": "Echoes exterior SFX set (audio/exterior_sfx, 7 Dec 2026), title cinematic",
+   "note": "Shorter, higher rusty hinge squeal with a soft clunk.",
+   "bytes": {
+    "m4a": 14608,
+    "ogg": 16502
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 48
+   }
+  },
+  "ext_gate_hinge_short_2": {
+   "path": "sfx/ext_gate_hinge_short_2",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "sfx",
+   "bus": "ambience",
+   "duration_sec": 2.0,
+   "channels": 1,
+   "loop": false,
+   "spatial": true,
+   "source": "Echoes exterior SFX set (audio/exterior_sfx, 7 Dec 2026), title cinematic",
+   "note": "Shorter, higher rusty hinge squeal with a soft clunk.",
+   "bytes": {
+    "m4a": 17822,
+    "ogg": 18737
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 48
+   }
+  },
+  "ext_fence_rattle_wind_1": {
+   "path": "sfx/ext_fence_rattle_wind_1",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "sfx",
+   "bus": "ambience",
+   "duration_sec": 2.8,
+   "channels": 1,
+   "loop": false,
+   "spatial": true,
+   "source": "Echoes exterior SFX set (audio/exterior_sfx, 7 Dec 2026), title cinematic",
+   "note": "Wind-driven chain-link rattle: jostling metal micro-pings (650-3000 Hz) swelling and fading with two or three gusts.",
+   "bytes": {
+    "m4a": 22908,
+    "ogg": 20047
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 48
+   }
+  },
+  "ext_fence_rattle_wind_2": {
+   "path": "sfx/ext_fence_rattle_wind_2",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "sfx",
+   "bus": "ambience",
+   "duration_sec": 3.4,
+   "channels": 1,
+   "loop": false,
+   "spatial": true,
+   "source": "Echoes exterior SFX set (audio/exterior_sfx, 7 Dec 2026), title cinematic",
+   "note": "Wind-driven chain-link rattle: jostling metal micro-pings (650-3000 Hz) swelling and fading with two or three gusts.",
+   "bytes": {
+    "m4a": 24336,
+    "ogg": 19363
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 48
+   }
+  },
+  "ext_fence_rattle_hit_1": {
+   "path": "sfx/ext_fence_rattle_hit_1",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "sfx",
+   "bus": "ambience",
+   "duration_sec": 1.6,
+   "channels": 1,
+   "loop": false,
+   "spatial": true,
+   "source": "Echoes exterior SFX set (audio/exterior_sfx, 7 Dec 2026), title cinematic",
+   "note": "Impact on the fence: post/rail thump then a decaying shower of chain-link pings.",
+   "bytes": {
+    "m4a": 12351,
+    "ogg": 8894
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 48
+   }
+  },
+  "ext_fence_rattle_hit_2": {
+   "path": "sfx/ext_fence_rattle_hit_2",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "sfx",
+   "bus": "ambience",
+   "duration_sec": 1.9,
+   "channels": 1,
+   "loop": false,
+   "spatial": true,
+   "source": "Echoes exterior SFX set (audio/exterior_sfx, 7 Dec 2026), title cinematic",
+   "note": "Impact on the fence: post/rail thump then a decaying shower of chain-link pings.",
+   "bytes": {
+    "m4a": 14184,
+    "ogg": 11626
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 48
+   }
+  },
+  "ext_car_pass_1": {
+   "path": "sfx/ext_car_pass_1",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "sfx",
+   "bus": "ambience",
+   "duration_sec": 16.0,
+   "channels": 1,
+   "loop": false,
+   "spatial": true,
+   "source": "Echoes exterior SFX set (audio/exterior_sfx, 7 Dec 2026), title cinematic",
+   "note": "Far car pass on packed snow, 60 m offset at 43 km/h (~16 s): muffled firing-order engine harmonics with true Doppler glide, soft crunchy tyre hiss.",
+   "bytes": {
+    "m4a": 133359,
+    "ogg": 84697
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 48
+   }
+  },
+  "ext_car_pass_2": {
+   "path": "sfx/ext_car_pass_2",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "sfx",
+   "bus": "ambience",
+   "duration_sec": 14.0,
+   "channels": 1,
+   "loop": false,
+   "spatial": true,
+   "source": "Echoes exterior SFX set (audio/exterior_sfx, 7 Dec 2026), title cinematic",
+   "note": "Slower, farther second pass (85 m offset, 32 km/h, ~14 s), lower engine, drier snow hiss.",
+   "bytes": {
+    "m4a": 116497,
+    "ogg": 74283
+   },
+   "kbps": {
+    "m4a": 64,
+    "ogg": 48
+   }
   }
  },
  "tts": {
