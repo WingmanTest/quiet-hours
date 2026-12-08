@@ -53,21 +53,22 @@ const MENU = [
   { id: 'M5', t0: 43, t1: 52, cam: mv([0.3, 1.57, -8.6, 0, 0], [0.3, 1.57, -10.0, 0, 0]), out: 'dip', bed: 'int' },
   { id: 'M6', t0: 52, t1: 60, ext: true, cam: mvE([9.5, 5.4, 58, 11, 3], K0, 3.3), fx: fxM6, out: 'hold', bed: 'ext' },                              // crane down + truck left into K0
 ];
-// narration (§3): file start = line start - 0.10 s lead (every file has 0.10 s of silence before its first sound)
+// narration (§3; N10 cut by the user in build 30: 0:51.5-0:56.1 is silent, INTRO-10 is unused): file start = line start - 0.10 s lead (every file has 0.10 s of silence before its first sound)
 const VO = [['INTRO-01', 3.5], ['INTRO-02', 7.1], ['INTRO-03', 12.0], ['INTRO-04', 16.4], ['INTRO-05', 23.3], ['INTRO-06', 30.1], ['INTRO-07', 33.7],
-  ['INTRO-08', 40.5], ['INTRO-09', 46.3], ['INTRO-10', 51.5], ['INTRO-11', 58.1]].map(([id, t]) => ({ id, t: t - 0.10 }));
+  ['INTRO-08', 40.5], ['INTRO-09', 46.3], ['INTRO-11', 58.1]].map(([id, t]) => ({ id, t: t - 0.10 }));
 // [time s, cue, dB, playback rate]. Outdoor spots reuse existing cues as stand-ins (see Echoes brief): tree/building creaks (settle_creak, slowed), the gate (door_creak, slowed),
 // chain-link rattle (door_locked_rattle) and the lamp's dying / relighting buzz (buzz_*), all low and far under the wind beds
 // Echoes' exterior SFX set (audio/exterior_sfx): [time s, cue, dB, playback rate, loop?]. Branch creaks / ice cracks, gate hinges and fence rattles
 // play at rate 1.0 (already heavy); gate hinges +2 dB (they read 2.5-4 dB lower than door_creak); the wind-driven fence rattle -3 dB.
-// Lamp die-offs: ext_lamp_dieoff_1 pops at 8.4 s into the clip, ext_lamp_dieoff_2 at 7.7 s. Lamp buzz loops are played once (loop: false).
-const SPOT_INTRO = [[5.0, 'ext_branch_creak_3', -29], [8.6, 'ext_fence_rattle_wind_1', -35], [9.4, 'ext_lamp_dieoff_1', -27], [15.0, 'ext_gate_hinge_long_1', -24], [34.0, 'drip_distant_2', -20], [44.0, 'ext_ice_crack_1', -24],
+// Lamp die-offs: ext_lamp_dieoff_1 pops at 8.408 s into the clip, ext_lamp_dieoff_2 at 7.705 s (measured). They start so the pop lands on the visual dropout (lamp 0 at u = 0.84):
+// intro I1 0.84 * 12 = 10.08 s -> start 1.67 s; menu M1 0.84 * 14 = 11.76 s -> start 4.05 s. Lamp buzz loops are played once (loop: false).
+const SPOT_INTRO = [[1.67, 'ext_lamp_dieoff_1', -27], [5.0, 'ext_branch_creak_3', -29], [8.6, 'ext_fence_rattle_wind_1', -35], [15.0, 'ext_gate_hinge_long_1', -24], [34.0, 'drip_distant_2', -20], [44.0, 'ext_ice_crack_1', -24],
   [57.6, 'ext_lamp_buzz_loop_1', -29, 1, false], [60.6, 'ext_gate_hinge_short_1', -27], [64.0, 'ext_branch_creak_4', -31]];
-const SPOT_MENU = [[4.2, 'ext_gate_hinge_short_2', -27], [8.0, 'ext_branch_creak_1', -30], [10.9, 'ext_lamp_dieoff_2', -28], [18.0, 'ext_gate_hinge_long_2', -25], [21.0, 'drip_distant_3', -21], [28.0, 'ext_ice_crack_2', -24], [38.0, 'tape_transport_click', -24],
+const SPOT_MENU = [[4.05, 'ext_lamp_dieoff_2', -28], [4.2, 'ext_gate_hinge_short_2', -27], [8.0, 'ext_branch_creak_1', -30], [18.0, 'ext_gate_hinge_long_2', -25], [21.0, 'drip_distant_3', -21], [28.0, 'ext_ice_crack_2', -24], [38.0, 'tape_transport_click', -24],
   [53.5, 'ext_lamp_buzz_loop_2', -29, 1, false], [55.2, 'ext_fence_rattle_hit_1', -33], [57.4, 'ext_branch_creak_2', -31]];
 // one far car pass per cinematic, on an exterior shot, never under narration: intro I1 at 0.2 s (ends ~1 s before N1 at 3.5 s, faded out 2.5-3.4 s), menu M1 at 0.5 s
 const CAR = { intro: [0.2, 'ext_car_pass_2', -20], menu: [0.5, 'ext_car_pass_1', -20] };
-const LVL = { ext: -22, int: -20, music: -14, snow: -22 };
+const LVL = { ext: -22, int: -20, music: -10, snow: -22 };
 // story/title_cinematic_storyboard.md §3 (N1..N11), split at the clip's own phrase segments (audio_manifest.json INTRO-xx.segments)
 const SUBS = [
   [3.80, 5.59, 'The county hired me.'],
@@ -79,8 +80,7 @@ const SUBS = [
   [33.70, 34.81, 'On glass.'], [35.26, 38.16, 'From inside a room with no power...'], [38.51, 39.75, 'and no way in.'],
   [40.50, 43.38, "They'd like me to sign off on 'pipes'."],
   [46.30, 49.31, "That wing's been sealed since the eighties."],
-  [51.80, 53.19, "And there's the ringing."], [53.99, 55.20, 'Ignore it.'], [55.50, 56.74, "That's me."],
-  [58.10, 58.95, 'So.'], [59.75, 61.44, "Let's go and listen."],
+  [58.10, 60.15, 'Someone wanted to be heard.'],
 ];
 const SUBS_ON = Q.get('subs') !== '0';
 
@@ -184,7 +184,7 @@ export class Cinematic {
     }
     if (this.want === 'menu') this.playMenu(); else this.playIntro();
   }
-  playIntro() { this.mode = 'intro'; this.t = 0; this.shot = null; this._lastW = 0; this.ev('intro'); }
+  playIntro() { this.mode = 'intro'; this.t = 0; this.shot = null; this._lastW = 0; if (this.audioOn) this._music(0); this.ev('intro'); } // the tap gate unlocks audio BEFORE the mode is 'intro', so _unlockAudio's own intro branch never ran: start the score here (build 30)
   playMenu(fromSkip = false) {
     this.mode = 'menu'; this.t = 0; this.menuStart = this.wall; this.shot = null; this.dis = null;
     try { localStorage.setItem(SEEN_KEY, '1'); } catch (e) {}
@@ -231,7 +231,7 @@ export class Cinematic {
     if (!A.ctx) return; this.audioOn = true;
     const c = A.ctx; this.bus = c.createGain(); this.bus.gain.value = 0; this.bus.connect(A.master); A.bus.cine = this.bus;
     this.bus.gain.setValueAtTime(0, c.currentTime); this.bus.gain.linearRampToValueAtTime(1, c.currentTime + 1.0);
-    A.preload(['ext_wind_loop', 'ext_wind_close_loop', 'ext_snowfall_loop', 'corridor_dread_bed', 'title_theme', ...VO.map((v) => v.id), ...[...SPOT_INTRO, ...SPOT_MENU].map((x) => x[1]), ...Object.values(CAR).map((x) => x[1])].filter((id, i, a) => A.cue(id) && a.indexOf(id) === i));
+    A.preload(['ext_wind_loop', 'ext_wind_close_loop', 'ext_snowfall_loop', 'corridor_dread_bed', 'intro_score_full', 'title_theme_noring', ...VO.map((v) => v.id), ...[...SPOT_INTRO, ...SPOT_MENU].map((x) => x[1]), ...Object.values(CAR).map((x) => x[1])].filter((id, i, a) => A.cue(id) && a.indexOf(id) === i));
     this.beds = { int: A.play('corridor_dread_bed', { bus: 'cine', loop: true, gain: -60 }) };
     // the two wind beds share one gust timeline: start them together, once both are decoded, at one common audio-clock time (sample-locked)
     A.preload(['ext_wind_loop', 'ext_wind_close_loop']).then(() => {
@@ -241,15 +241,15 @@ export class Cinematic {
       this.windLockAt = when; this.ev('windLock');
     });
     this.beds.snow = A.play('ext_snowfall_loop', { bus: 'cine', loop: true, gain: -60 });
-    if (this.mode === 'intro') { for (const v of VO) if (v.t < this.t - 0.05) this.voFired.add(v.id); for (const s of SPOT_INTRO) if (s[0] < this.t) this.spotsFired.add('i' + s[0]); this._music(this.t - 2.0); }
+    if (this.mode === 'intro') { for (const v of VO) if (v.t < this.t - 0.05) this.voFired.add(v.id); for (const s of SPOT_INTRO) if (s[0] < this.t) this.spotsFired.add('i' + s[0]); this._music(this.t); }
     else if (this.mode === 'menu') this._menuAudio(this.t);
     this.ev('audio');
   }
-  _music(off) {
-    if (!this.audioOn || off >= 41.5) return; if (this.mus) { try { this.mus.stop(0.5); } catch (e) {} }
-    const A = this.audio, c = A.ctx; this.mus = A.play('title_theme', { bus: 'cine', gain: LVL.music, when: c.currentTime + Math.max(0, -off), offset: Math.max(0, off) });
+  _music(off, cue = 'intro_score_full', len = 67.5) { // intro: the 68 s score, file time = intro time (starts at t = 0, fades itself in); menu: the ring-free title theme (42 s)
+    if (!this.audioOn || off >= len) return; if (this.mus) { try { this.mus.stop(0.5); } catch (e) {} }
+    const A = this.audio, c = A.ctx; this.mus = A.play(cue, { bus: 'cine', gain: LVL.music, when: c.currentTime + Math.max(0, -off), offset: Math.max(0, off) });
   }
-  _menuAudio(tm) { this.spotsFired.clear(); this._music(tm - 6.0); }
+  _menuAudio(tm) { this.spotsFired.clear(); this._music(tm - 6.0, 'title_theme_noring', 41.5); }
   _fadeAll(sec, kill = false) {
     if (!this.audioOn) return; const c = this.audio.ctx, g = this.bus.gain, t = c.currentTime;
     g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(0.0001, t + sec);
@@ -272,12 +272,11 @@ export class Cinematic {
       }
       for (const [st, id, g, r, lp] of SPOT_INTRO) if (!this.spotsFired.has('i' + st) && t >= st) { this.spotsFired.add('i' + st); const o = { bus: 'cine', gain: g, rate: r || 1 }; if (lp === false) o.loop = false; A.play(id, o); }
       this._carTick('intro', t);
-      // tinnitus: faint from 0:30, +2 dB under N10, settles after (corrT 24 = inside the ring cycle's held stretch)
-      const ring = t < 30 ? 0 : (t > 51.0 && t < 57.5 ? 0.27 : 0.21); A.setRing(ring, 0, 24);
+      A.setRing(0, 0, -1); // no tinnitus in the intro (build 30): the ringing first arrives in-game (game.js drives setRing every frame once play starts)
     } else if (this.mode === 'menu') {
       for (const [st, id, g, r, lp] of SPOT_MENU) if (!this.spotsFired.has('m' + st) && t >= st) { this.spotsFired.add('m' + st); const o = { bus: 'cine', gain: g, rate: r || 1 }; if (lp === false) o.loop = false; A.play(id, o); }
       this._carTick('menu', t);
-      A.setRing(0.2, 0, 24);
+      A.setRing(0, 0, -1); // and none in the menu
     }
     const duck = voOn ? 1 : 0; if (duck !== this._duck) { this._duck = duck; this.ev('duck:' + duck); }
     const tc = duck ? 0.08 : 0.2;

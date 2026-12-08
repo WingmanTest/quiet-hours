@@ -4310,32 +4310,27 @@
    ],
    "category": "vo",
    "bus": "vo",
-   "duration_sec": 4.8544,
+   "duration_sec": 2.725,
    "channels": 1,
    "loop": false,
    "spatial": false,
    "speaker": "tessa",
    "loop_num": 1,
    "chapter": "loop_1",
-   "text": "Exit's live. Let's see what's out there.",
+   "text": "Let's see what's out there.",
    "segments": [
     {
      "start_sec": 0.1,
-     "end_sec": 1.401,
-     "text": "Exit's live."
-    },
-    {
-     "start_sec": 2.251,
-     "end_sec": 3.851,
+     "end_sec": 1.7,
      "text": "Let's see what's out there."
     }
    ],
-   "context": "far exit door releases",
+   "context": "far exit door releases (build 30: 'Exit's live.' cut per the user; file trimmed to the second segment, 20 ms fade-in)",
    "whisper": false,
    "lufs_target": -18.0,
    "bytes": {
-    "m4a": 41625,
-    "ogg": 17729
+    "m4a": 23255,
+    "ogg": 9945
    },
    "kbps": {
     "m4a": 64,
@@ -12643,53 +12638,6 @@
     "ogg": 32
    }
   },
-  "INTRO-10": {
-   "path": "vo/intro/INTRO-10",
-   "formats": [
-    "m4a",
-    "ogg"
-   ],
-   "category": "vo",
-   "bus": "vo",
-   "duration_sec": 6.3732,
-   "channels": 1,
-   "loop": false,
-   "spatial": false,
-   "speaker": "tessa",
-   "chapter": "title_intro",
-   "text": "And there's the ringing. Ignore it. That's me.",
-   "segments": [
-    {
-     "start_sec": 0.4,
-     "end_sec": 1.787,
-     "text": "And there's the ringing."
-    },
-    {
-     "start_sec": 2.587,
-     "end_sec": 3.803,
-     "text": "Ignore it."
-    },
-    {
-     "start_sec": 4.103,
-     "end_sec": 5.34,
-     "text": "That's me."
-    }
-   ],
-   "context": "title cinematic intro narration (storyboard N10, starts 51.5 s)",
-   "whisper": false,
-   "voice": "02 Hushed & Breathy",
-   "intro_start_sec": 51.5,
-   "true_peak_dbtp": -5.7,
-   "lufs_target": -19.0,
-   "bytes": {
-    "m4a": 52970,
-    "ogg": 23152
-   },
-   "kbps": {
-    "m4a": 64,
-    "ogg": 32
-   }
-  },
   "INTRO-11": {
    "path": "vo/intro/INTRO-11",
    "formats": [
@@ -12698,34 +12646,29 @@
    ],
    "category": "vo",
    "bus": "vo",
-   "duration_sec": 4.5687,
+   "duration_sec": 3.2039,
    "channels": 1,
    "loop": false,
    "spatial": false,
    "speaker": "tessa",
    "chapter": "title_intro",
-   "text": "So. Let's go and listen.",
+   "text": "Someone wanted to be heard.",
    "segments": [
     {
      "start_sec": 0.1,
-     "end_sec": 0.953,
-     "text": "So."
-    },
-    {
-     "start_sec": 1.753,
-     "end_sec": 3.439,
-     "text": "Let's go and listen."
+     "end_sec": 2.148,
+     "text": "Someone wanted to be heard."
     }
    ],
-   "context": "title cinematic intro narration (storyboard N11, starts 58.1 s)",
+   "context": "title cinematic intro narration (storyboard N11, starts 58.1 s; replaces 'So. Let's go and listen.' in build 30; N10 cut)",
    "whisper": false,
    "voice": "02 Hushed & Breathy",
    "intro_start_sec": 58.1,
-   "true_peak_dbtp": -6.2,
+   "true_peak_dbtp": -5.5,
    "lufs_target": -19.0,
    "bytes": {
-    "m4a": 37586,
-    "ogg": 16363
+    "m4a": 27257,
+    "ogg": 11944
    },
    "kbps": {
     "m4a": 64,
@@ -13307,6 +13250,52 @@
    "kbps": {
     "m4a": 64,
     "ogg": 48
+   }
+  },
+  "title_theme_noring": {
+   "path": "music_noring/title_theme_noring",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "music",
+   "bus": "music",
+   "duration_sec": 42.0,
+   "channels": 2,
+   "loop": false,
+   "spatial": false,
+   "source": "Echoes ring-free re-render of title_theme (audio/music_noring, NOTES.md): only the 4.1 kHz ring removed; menu cue (build 30). title_theme itself stays for the epilogue credits.",
+   "note": "Menu music (ring-free). Tone contract: no music on threat.",
+   "bytes": {
+    "m4a": 684878,
+    "ogg": 613975
+   },
+   "kbps": {
+    "m4a": 128,
+    "ogg": 96
+   }
+  },
+  "intro_score_full": {
+   "path": "intro_score/intro_score_full",
+   "formats": [
+    "m4a",
+    "ogg"
+   ],
+   "category": "music",
+   "bus": "music",
+   "duration_sec": 68.0,
+   "channels": 2,
+   "loop": false,
+   "spatial": false,
+   "source": "Echoes, intro score 'Cold Quartet' full piece (audio/intro_score, FULL_PIECE.md), D minor, no ring",
+   "note": "Intro cinematic score only. Tone contract: no music on threat.",
+   "bytes": {
+    "m4a": 1094586,
+    "ogg": 935640
+   },
+   "kbps": {
+    "m4a": 128,
+    "ogg": 96
    }
   }
  },
