@@ -7,7 +7,7 @@ import { patchBurn, patchSafeRough, patchCeiling, CEILING_MATS, burnKindFor } fr
 import { patchGrime, GRIME_KINDS } from './grime.js';
 
 // enemy GLBs that ship as KTX2 (+ a *_jpg.glb twin for ?ktx2=0 / unsupported devices)
-const HD_KTX2_GLB = new Set(['attendant_01_clipboard', 'attendant_02_wrench', 'attendant_03_keys', 'figure_tessa']);
+const HD_KTX2_GLB = new Set(['attendant_01_clipboard', 'attendant_02_wrench', 'attendant_03_keys', 'figure_tessa', 'deck_ns']); // deck_ns: the B-40 hero deck (3D overlay interface, deck3d.js)
 const HD_ALBEDO_TRIM = 0.14, HD_HAIR_TRIM = 0.008;
 const TEX_KEYS = ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'emissiveMap', 'alphaMap'];
 export class Assets {

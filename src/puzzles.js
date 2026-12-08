@@ -14,7 +14,7 @@ class Ov {
   constructor(P, o = {}) { this.P = P; this.g = P.g; Object.assign(this, o); this.btn = []; this.t = 0; }
   open() {} close() {} update() {} draw() {} down() {} move() {} up() {}
   B(id, x, y, w, h) { this.btn.push({ id, x, y, w, h }); return { x, y, w, h }; }
-  hit(x, y) { if (this.P.r3dOn) { const p = this.P.g.rec3d.pick(x, y); return p && this.r3dId ? this.r3dId(p) : null; } for (let i = this.btn.length - 1; i >= 0; i--) { const b = this.btn[i]; if (x >= b.x - 8 && x <= b.x + b.w + 8 && y >= b.y - 8 && y <= b.y + b.h + 8) return b.id; } return null; }
+  hit(x, y) { if (this.P.r3dOn) { const p = this.P.dev.pick(x, y); return p && this.r3dId ? this.r3dId(p) : null; } for (let i = this.btn.length - 1; i >= 0; i--) { const b = this.btn[i]; if (x >= b.x - 8 && x <= b.x + b.w + 8 && y >= b.y - 8 && y <= b.y + b.h + 8) return b.id; } return null; }
   face(c, x, y, w, h, r = 10) { c.save(); c.fillStyle = 'rgba(16,16,19,0.92)'; c.strokeStyle = 'rgba(185,180,176,0.16)'; c.lineWidth = 1; rr(c, x, y, w, h, r); c.fill(); c.stroke(); c.restore(); }
   label(c, s, x, y, sz = 10, col = DIM, al = 'left') { c.font = `${sz}px "Helvetica Neue",Helvetica,Arial,sans-serif`; c.fillStyle = col; c.textAlign = al; c.textBaseline = 'middle'; c.fillText(s, x, y); }
   button(c, id, s, x, y, w, h, lit = false, dim = false) { this.B(id, x, y, w, h); c.save(); c.strokeStyle = lit ? 'rgba(200,74,50,0.85)' : dim ? FAINT : 'rgba(185,180,176,0.4)'; c.fillStyle = lit ? 'rgba(200,74,50,0.14)' : 'rgba(255,255,255,0.02)'; rr(c, x, y, w, h, 6); c.fill(); c.stroke(); c.restore(); this.label(c, s, x + w / 2, y + h / 2, 11, lit ? '#e7c8bf' : dim ? FAINT : BONE, 'center'); }
@@ -214,6 +214,23 @@ class DeckOv extends Ov {
       if (d.head >= d.dur - 0.05) { if (st.reel === 'JL-11' && !st.swapped) { st.revPlays = (st.revPlays || 0) + 1; } st.head = 0; d.stop(true); this.playing = false; this.g.audio.play('deck_transport_stop', { gain: -8 }); }
     } else this.playing = false;
   }
+  _specLines() { // recorder spectrogram content: leader line vs 1 kHz reference; voice blob scaled by speed (shared by the flat face and the 3D screen)
+    const d = this.deck, lines = []; const rt = d.rate(); const c0 = this.tapeCue();
+    if (d.playing && c0) { if (c0 === 'T-02' && d.head < 3.3) lines.push({ hz: 1000 * rt, a: 0.9 }); else { for (const f0 of [180, 360, 720, 1440, 2600]) lines.push({ hz: f0 * rt, a: 0.6, blob: 10 }); } if (c0 === 'T-04_tails_out') for (let k = 0; k < 4; k++) lines.push({ hz: 300 + k * 500, a: 0.5, x0: (k * 0.23 + (this.t * 0.2) % 0.2), w: 0.06 }); }
+    return lines;
+  }
+  // B-40 hero model (deck3d.js): the NS deck only; the Studer AB keeps the flat face. Same state + same down()/up() logic, only the presentation changes.
+  r3dId(p) { return ({ knob: 'speed', toggle: 'route', rew: 'rew', play: 'play', stop: 'stop', hubL: 'hubL', hubR: 'hubR' })[p.id] || null; }
+  r3dState() {
+    const st = this.st, d = this.deck, dur = d.dur || 0;
+    return { ips: st.ips, route: st.route === 'speaker' ? 'speaker' : 'phones', playing: !!d.playing, rate: d.rate(), tailsOut: st.reel === 'JL-11' && !st.swapped, swapped: !!st.swapped, reel: !!st.reel, swapAnim: this.swapAnim > 0 ? this.swapAnim : 0,
+      prog: dur ? clamp((d.playing ? d.head : (st.head || 0)) / dur, 0, 1) : 0,
+      screen: (c, x, y, w, h, t) => spectro(c, x, y, w, h, t, this._specLines(), this.g.save.sub4k ? [3800, 4300] : null, null) };
+  }
+  draw3d(c, w) { // station + reel label over the model (the GLB carries no text for them)
+    const st = this.st; const box = st.reel === 'DEMO-HB' ? 'DEMO-HB · 7½ IPS · NAB · 1 kHz LEADER' : st.reel === 'TH-11' ? 'TH-11 · 14-11-88 · 3¾' : st.reel === 'JL-11' ? 'JL-11 · 18-11-88 · 3¾ · TAILS OUT' : 'no reel';
+    this.label(c, 'B-40 · NURSES’ STATION', w / 2, 46, 9, DIM, 'center'); this.label(c, box, w / 2, 62, 9, st.reel === 'JL-11' && (st.revPlays || 0) >= 2 && !st.swapped ? '#e8e0d8' : DIM, 'center');
+  }
   draw(c, w, h) {
     this.btn = []; const st = this.st, d = this.deck; const fx = 16, fy = 10, fw = w - 32, fh = h - 26; this.face(c, fx, fy, fw, fh);
     this.label(c, this.which === 'AB' ? 'STUDER · AUDIOMETRY BOOTH' : 'B-40 · NURSES’ STATION', fx + 14, fy + 18, 9);
@@ -234,8 +251,7 @@ class DeckOv extends Ov {
     this.button(c, 'rew', '◀◀', fx + fw - 186, cy + 4, 46, 28); this.button(c, 'play', d.playing ? '■' : '▶', fx + fw - 132, cy + 4, 50, 28, d.playing); this.button(c, 'stop', 'STOP', fx + fw - 74, cy + 4, 58, 28);
     // recorder spectrogram (auto-raised): leader line vs 1 kHz reference; voice blob scaled by speed
     const sy = cy + 58, sh = fy + fh - sy - 14; if (sh > 30) {
-      const lines = []; const rt = d.rate(); const c0 = this.tapeCue();
-      if (d.playing && c0) { if (c0 === 'T-02' && d.head < 3.3) lines.push({ hz: 1000 * rt, a: 0.9 }); else { for (const f0 of [180, 360, 720, 1440, 2600]) lines.push({ hz: f0 * rt, a: 0.6, blob: 10 }); } if (c0 === 'T-04_tails_out') for (let k = 0; k < 4; k++) lines.push({ hz: 300 + k * 500, a: 0.5, x0: (k * 0.23 + (this.t * 0.2) % 0.2), w: 0.06 }); }
+      const lines = this._specLines();
       spectro(c, fx + 14, sy, fw - 28, sh, this.t, lines, this.g.save.sub4k ? [3800, 4300] : null, this.which === 'AB' ? 1000 : null);
       if (this.which === 'AB' && st.locked) this.label(c, 'LOCK', fx + fw - 20, sy + 10, 9, RED, 'right');
     }
@@ -471,16 +487,16 @@ class ReadOv extends Ov {
 const KINDS = { cal: CalOv, surveyor: SurveyorOv, deck: DeckOv, dicta: DictaOv, doc: DocOv, slip: SlipOv, cabinet: CabinetOv, panel: PanelOv, recorder: RecorderOv, grille: GrilleOv, bolt: BoltOv, read: ReadOv };
 export class Puzzles {
   constructor(g) {
-    this.g = g; this.cur = null; this.stack = []; this.el = document.getElementById('overlay'); this.body = document.getElementById('ovBody'); this.closeBtn = document.getElementById('ovClose');
+    this.g = g; this.cur = null; this.dev = null; this.stack = []; this.el = document.getElementById('overlay'); this.body = document.getElementById('ovBody'); this.closeBtn = document.getElementById('ovClose');
     this.cv = document.createElement('canvas'); this.cv.className = 'ov-canvas'; this.body.appendChild(this.cv); this.c = this.cv.getContext('2d'); this.scale = Math.min(window.innerWidth, 500) / 390;
     const pt = (e) => { const r = this.cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
     // 3D recorder: taps resolve on the model; a tap off the device (or a downward swipe that starts off a control) closes, like the X
     this.cv.addEventListener('pointerdown', (e) => { e.preventDefault(); try { this.cv.setPointerCapture(e.pointerId); } catch (err) {} const [x, y] = pt(e);
-      if (this.r3dOn) { const p = this.g.rec3d.pick(x, y); this._g3 = { x, y, id: p ? p.id : null, out: !p }; this.g.rec3d.press = p && p.id; if (!p) return; }
+      if (this.r3dOn) { const p = this.dev.pick(x, y); this._g3 = { x, y, id: p ? p.id : null, out: !p }; this.dev.press = p && p.id; if (!p) return; }
       if (this.cur) this.cur.down(x, y, e.pointerId); });
     this.cv.addEventListener('pointermove', (e) => { e.preventDefault(); if (this.r3dOn && (!this._g3 || this._g3.out)) return; if (this.cur) this.cur.move(...pt(e), e.pointerId); });
     const up = (e) => { e.preventDefault(); const [x, y] = pt(e);
-      if (this.r3dOn) { const g3 = this._g3; this._g3 = null; this.g.rec3d.press = null; if (!g3) return; const dx = x - g3.x, dy = y - g3.y;
+      if (this.r3dOn) { const g3 = this._g3; this._g3 = null; this.dev.press = null; if (!g3) return; const dx = x - g3.x, dy = y - g3.y;
         if (g3.out) { if (e.type === 'pointerup' && (Math.hypot(dx, dy) < 14 || (dy > 70 && Math.abs(dx) < dy))) this.back(); return; }
         if (this.cur) this.cur.up(x, y, e.pointerId); if (e.type === 'pointerup' && (g3.id === 'body' || g3.id === 'vu') && dy > 90 && Math.abs(dx) < dy) this.back(); return; }
       if (this.cur) this.cur.up(x, y, e.pointerId); }; this.cv.addEventListener('pointerup', up); this.cv.addEventListener('pointercancel', up);
@@ -510,15 +526,18 @@ export class Puzzles {
   }
   // FR-88 overlays (cal / surveyor / recorder) use Sculptor's 3D recorder full-frame; ?r3d=0 falls back to the 2D faces
   _mode() {
-    const R = this.g.rec3d, want = !!(this.cur && R3D_KINDS.has(this.cur.kind) && R && !/[?&]r3d=0/.test(location.search) && R.ensure());
-    if (want) { if (R.ov !== this.cur) R.open(this.cur); } else if (R && R.on) R.close();
-    this.r3dOn = want; this._g3 = null; this.el.classList.toggle('r3d', want); if (this.cur) this._size();
+    const cur = this.cur, g = this.g, off = /[?&]r3d=0/.test(location.search);
+    const dev = !cur || off ? null : R3D_KINDS.has(cur.kind) ? g.rec3d : (cur.kind === 'deck' && cur.which === 'NS' && !/[?&]deck3d=0/.test(location.search)) ? g.deck3d : null; // B-40 hero deck: ?deck3d=0 -> flat face
+    const want = !!(dev && dev.ensure());
+    for (const d of [g.rec3d, g.deck3d]) if (d && d.on && !(want && d === dev)) d.close();
+    if (want && dev.ov !== cur) dev.open(cur);
+    this.dev = want ? dev : null; this.r3dOn = want; this._g3 = null; this.el.classList.toggle('r3d', want); if (cur) this._size();
   }
   _size() { const r = this.el.getBoundingClientRect(); const dpr = Math.min(2, window.devicePixelRatio || 1); this.w = r.width; this.h = r.height; this.cv.width = Math.round(r.width * dpr); this.cv.height = Math.round(r.height * dpr); this.c.setTransform(dpr, 0, 0, dpr, 0, 0); }
   update(dt) {
     for (const o of this.stack) if (o.kind === 'deck' || o.kind === 'dicta' || o.kind === 'surveyor') o.update(dt); // background transports keep running
     if (!this.cur) return; this.cur.update(dt); const c = this.c; c.clearRect(0, 0, this.w, this.h);
-    if (this.r3dOn && this.cur && this.g.rec3d.ov === this.cur) { this.g.rec3d.update(dt); const ht = this.cur.hintText && this.cur.hintText(); if (ht) { c.save(); c.translate(0, -26); this.cur.drawHint(c, this.w, this.h, ht); c.restore(); } return; }
+    if (this.r3dOn && this.cur && this.dev && this.dev.ov === this.cur) { this.dev.update(dt); if (this.cur.draw3d) this.cur.draw3d(c, this.w, this.h); const ht = this.cur.hintText && this.cur.hintText(); if (ht) { c.save(); c.translate(0, -26); this.cur.drawHint(c, this.w, this.h, ht); c.restore(); } return; }
     const gr = c.createLinearGradient(0, 0, 0, this.h); gr.addColorStop(0, 'rgba(5,5,7,0.0)'); gr.addColorStop(0.08, 'rgba(5,5,7,0.55)'); gr.addColorStop(1, 'rgba(5,5,7,0.8)'); c.fillStyle = gr; c.fillRect(0, 0, this.w, this.h);
     this.cur.draw(c, this.w, this.h);
     const ht = this.cur.hintText && this.cur.hintText(); if (ht) this.cur.drawHint(c, this.w, this.h, ht);

@@ -30,7 +30,7 @@ export const GLB_LIST = [
   'recorder_dat_surveyor', 'deck_speaker_ns', 'paper_document_stack', 'window_pass_slider', 'key_board_nurses', 'fire_panel_muted', 'cabinet_keyed_ns',
   'reel_rack_ns', 'hook_wall', 'wall_clock', 'reel_deck_studer', 'audiometer_console', 'binaural_playback_rig', 'stool_booth_r9', 'stool_booth_r9_charred',
   'calibration_kit_case', 'cart_medical', 'audiometry_headphones', 'reel_tape_hero', 'reel_tape_hero_melted', 'burnt_debris_pile', 'foam_baffle_loose', 'box_archive_crushed',
-  'fountain_recessed', 'payphone_1988', 'electrical_panel_wall', 'janitor_set', 'sign_wet_floor', 'chart_rack_wall', 'trash_bin_steel', 'microcassette',
+  'plaque_exit_pictogram', 'fountain_recessed', 'payphone_1988', 'electrical_panel_wall', 'janitor_set', 'sign_wet_floor', 'chart_rack_wall', 'trash_bin_steel', 'microcassette',
   'dictaphone_microcassette', 'polaroid_subj04', 'key_ring_obs', 'arch_acoustic_foam_panel_sooted',
 ];
 const DOOR_GLB = { S0: 'door_leaf_ext_pushbar', SD: 'door_leaf_ext_pushbar', V1: 'door_leaf_1p0_wired', V1A: 'door_leaf_1p0_wired', LIN: 'door_leaf_1p0_peeling', NS: 'door_leaf_1p0_frosted',
@@ -120,6 +120,9 @@ export class World {
     (this.seamFrames || (this.seamFrames = [])).push(this._seatFrame(this.put('arch_door_frame_ext_1p0', 0, 0, 2.6, 'N', { parent: g })), this._seatFrame(this.put('arch_door_frame_ext_1p0', 0, 0, 0.2, 'S', { parent: g })));
     const lamp = this.put('lamp_caged', 0, 2.6, 1.4, 'S', { parent: g, rx: Math.PI / 2 });
     this.put('sign_exit_1988', 0, 2.22, 2.57, 'N', { parent: g });
+    // Aged ISO-style emergency-exit (stairs down) wall plaque beside the S0/SD seam door, on the vestibule-side end wall
+    // right of the door when facing it. Back face on the wall plane z=2.60 (5 mm thick); eye height; non-emissive.
+    this.put('plaque_exit_pictogram', -0.80, 1.55, 2.60, 'N', { parent: g });
     this.put('radiator_cast', 1.24, 0, 1.5, 'W', { parent: g });
     this.fixtures.push({ id: name === 'VEST' ? 'CGB' : 'CGA', kind: 'cage', pos: new THREE.Vector3(0, 2.45, 1.4).add(o), obj: lamp, room: name });
   }

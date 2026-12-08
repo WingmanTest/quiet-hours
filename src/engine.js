@@ -38,7 +38,7 @@ export class Engine {
   async load(onProgress) {
     this.layout = await fetch('./data/layout.json').then((r) => r.json());
     this.grid = new LevelGrid(this.layout);
-    await this.assets.loadAll([...GLB_LIST, 'attendant_01_clipboard', 'attendant_02_wrench', 'attendant_03_keys', 'figure_tessa', 'decals_qh_01', 'decals_qh_02'], onProgress);
+    await this.assets.loadAll([...GLB_LIST, 'attendant_01_clipboard', 'attendant_02_wrench', 'attendant_03_keys', 'figure_tessa', 'deck_ns', 'decals_qh_01', 'decals_qh_02'], onProgress);
     const tl = new THREE.TextureLoader();
     const burnTex = await tl.loadAsync('./assets/tex/qh_arch_trim_burn_01_albedo.png'); burnTex.wrapS = burnTex.wrapT = THREE.RepeatWrapping; burnTex.colorSpace = THREE.SRGBColorSpace; BURN.tBurn.value = burnTex;
     const A = this.assets; const pick = (n, fb) => A.mat(n) || A.mat(fb) || new THREE.MeshStandardMaterial({ color: 0x6c6862, roughness: 0.8 });

@@ -202,7 +202,7 @@ export function setBurnFromPreset(PS, loop) {
   B.uBurnOn.value = BU.stage > 0 ? 1 : 0; B.uBurn.value = BU.stage;
 }
 // which shader family a GLB material gets (by Sculptor's material names)
-const NO_BURN = /tube_emissive|glass|exit_sign|exit_face|lamp_bulb|crt|vu_meter|lcd|led|skin|nurse_dress|gown|hair|face_|lens|decals|tape_label|chalk|slate|printer|cal_card|doc_|polaroid|keyboard_labels|dicta|recorder|flashlight|mic_black|hp_|lamp_red|lamp_amber|firepanel_face/;
+const NO_BURN = /tube_emissive|glass|exit_sign|exit_face|lamp_bulb|crt|vu_meter|lcd|led|skin|nurse_dress|gown|hair|face_|lens|decals|tape_label|chalk|slate|printer|cal_card|doc_|polaroid|keyboard_labels|dicta|recorder|qh_deck_(atlas|screen)|flashlight|mic_black|hp_|lamp_red|lamp_amber|firepanel_face/;
 export function burnKindFor(name) {
   if (NO_BURN.test(name)) return -1;
   if (/floor|vct|quarry|stair/.test(name)) return 2;
