@@ -12,7 +12,7 @@ const R = {
 };
 const KNOB = [0.040, 0.083, 0.024]; // centre x, z, touch radius
 const DEV = [-0.082, 0.082, -0.145, 0.235]; // device footprint incl. mic stub: taps outside close
-export const R3D_KINDS = new Set(['cal', 'surveyor', 'recorder']);
+export const R3D_KINDS = new Set([]); // B-43: all FR-88 close-ups (cal, surveyor, recorder) -> flat 2D faces until the 3D recorder glitch (tall mic, clipped screen, missing trim UI) is fixed
 export class Recorder3D {
   constructor(g) { this.g = g; this.on = false; this.ready = false; this.ov = null; this.t = 0; this.fr = 0; this.press = null; this.ray = new THREE.Raycaster(); this.pl = new THREE.Plane(new THREE.Vector3(0, 1, 0), -(HT + 0.003)); this.v2 = new THREE.Vector2(); this.hit = new THREE.Vector3(); }
   ensure() {
